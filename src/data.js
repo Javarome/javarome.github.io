@@ -448,6 +448,13 @@ export const SIDE = [
     sk: ["html", "vanillaTS", "nodejs", "npm"]
   },
   {
+    en: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — web feature support & code audit against a project's browser targets`,
+    fr: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — support des fonctionnalités web et audit de code selon les navigateurs ciblés par un projet`,
+    s: [2019, 10],
+    e: null,
+    sk: ["vanillaTS", "webComponents", "html", "css", "vite", "npm", "netlify", "claude"]
+  },
+  {
     en: `<a href="https://github.com/RR0/uDb">uDb</a> — API & tool to decode & browse a deprecated binary UFO database`,
     fr: `<a href="https://github.com/RR0/uDb">uDb</a> — API & outil pour décoder et afficher une base ufologique binaire obsolète`,
     s: [2017, 3],
