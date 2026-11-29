@@ -2,7 +2,7 @@
 // filter. Rebuilt on language load and on every filter change.
 
 import {CAREER_START, CATLBL, EDU, MODELBL, SIDE, WORK} from "./data.js"
-import {CAT_ORDER, expand, SKILLS, tag} from "./skills.js"
+import {CAT_ORDER, expand, SKILLS, succession, tag} from "./skills.js"
 
 // --- tiny DOM helper -------------------------------------------------------
 function el(t, attrs = {}, ...kids) {
@@ -197,9 +197,28 @@ function tagEl(key, {cloud = false, lang = "en", active = false} = {}) {
   return a
 }
 
+// A succession ("jest>vitest") renders as one group: the superseded tags struck through,
+// then the current one. They stay clickable, so filtering by a retired tool still finds the
+// items that once used it.
+function successionEl(entry, lang, opts) {
+  const keys = succession(entry)
+  const current = tag(keys[keys.length - 1], lang).name
+  const by = lang === "fr" ? "remplacé par " + current : "replaced by " + current
+  return el("span", {class: "tag-succ"}, keys.map((k, i) => {
+    const a = tagEl(k, {...opts, active: k === opts.activeKey})
+    if (i < keys.length - 1) {
+      a.classList.add("tag-past")
+      a.title += " · " + by
+    }
+    return a
+  }))
+}
+
 // opts.activeKey marks the tag matching the current filter with the "×" badge.
 function tagRow(keys, opts = {}) {
-  return el("div", {class: "tags"}, keys.map(k => tagEl(k, {...opts, active: k === opts.activeKey})))
+  return el("div", {class: "tags"}, keys.map(k => k.includes(">")
+    ? successionEl(k, opts.lang, opts)
+    : tagEl(k, {...opts, active: k === opts.activeKey})))
 }
 
 // Small remote / hybrid / on-site indicator shown in an experience header.

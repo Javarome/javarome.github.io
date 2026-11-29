@@ -434,6 +434,31 @@ button.skill-cat:hover {
   align-items: center;
 }
 
+/* A tool and the one that superseded it, read as one group: "jest \2192 vitest". */
+.tag-succ {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tag-succ > .tag + .tag::before {
+  content: "\2192";
+  position: absolute;
+  left: -0.45rem;
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.tag-succ > .tag + .tag {
+  position: relative;
+}
+
+/* Superseded: still listed, but visibly retired. */
+.tag-past {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
 .tag {
   font-size: 0.75rem;
   font-weight: 600;

@@ -94,6 +94,9 @@ export const SKILLS = {
   perforce: ["Perforce", "https://www.perforce.com/products/helix-core", "devops", "Version control system"],
   airflow: ["Airflow", "https://airflow.apache.org", "devops", "Workflow orchestration server"],
   jest: ["Jest", "https://jestjs.io", "devops", "JS/TS unit test framework"],
+  vitest: ["Vitest", "https://vitest.dev", "devops", "Vite-native JS/TS unit test framework"],
+  testscript: ["testscript", "https://github.com/Javarome/testscript", "devops", "TypeScript unit test framework of my own"],
+  nodeTest: ["Node test runner", "https://nodejs.org/api/test.html", "devops", "NodeJS' built-in unit test runner"],
   claude: ["Claude AI", "https://claude.ai", "ai", "Anthropic's AI assistant for development"],
   codex: ["Codex", "https://openai.com/codex", "ai", "OpenAI's AI coding agent"],
   nlp: ["NLP", "https://en.wikipedia.org/wiki/Natural_language_processing", "ai", "Natural Language Processing (ML on text)"],
@@ -191,6 +194,9 @@ export const DESC_FR = {
   perforce: "Système de gestion de versions",
   airflow: "Serveur d'orchestration de workflows",
   jest: "Framework de tests unitaires JS/TS",
+  vitest: "Framework de tests unitaires JS/TS, natif à Vite",
+  testscript: "Framework de tests unitaires TypeScript de mon cru",
+  nodeTest: "Lanceur de tests unitaires intégré à NodeJS",
   claude: "Assistant IA d'Anthropic pour le développement",
   codex: "Agent de développement IA d'OpenAI",
   nlp: "Traitement automatique du langage (ML sur texte)",
@@ -219,7 +225,8 @@ export const IMPLIES = {
   xcode: ["macos"], java: ["oop"], jndi: ["java"], rmi: ["java"], jogl: ["java", "openGL"],
   swing: ["java", "oop"], jdo: ["java"], jdbc: ["java"], oracle: ["java"], ejb: ["java"], j2ee: ["java"],
   nodejs: ["js"], fastify: ["ts", "nodejs"], express: ["js", "nodejs"], rest: ["http"],
-  webCrypto: ["js"], jest: ["js"], gitlab: ["git"], github: ["git"], css: ["html"], sass: ["css"],
+  webCrypto: ["js"], jest: ["js"], vitest: ["js", "vite"], testscript: ["ts"], nodeTest: ["nodejs"],
+  gitlab: ["git"], github: ["git"], css: ["html"], sass: ["css"],
   ethers: ["js"], walletConnect: ["ethers"], jbuilder: ["java"], livewire: ["nes"], nes: ["js"],
   delphi: ["pascal"], pwa: ["js"], keycloak: ["oauth"], oauth: ["http"], airflow: ["python"],
   gwt: ["java"], angular: ["ts"], angularJS: ["ts"],
@@ -230,6 +237,14 @@ export const IMPLIES = {
 // Order in which skill categories are listed in the Skills section.
 export const CAT_ORDER = ["lang", "frontend", "backend", "data", "java", "devops", "ai", "blockchain", "security", "management", "physics", "other"]
 
+// A tool that superseded another one inside the same item is written as a succession,
+// "old>new" (chains allowed, e.g. "jest>testscript>vitest"). Only the last key is current;
+// the earlier ones are still true of the item, so they are kept — struck through — instead
+// of being rewritten out of its history. Every key of a succession counts as practised.
+export function succession(entry) {
+  return entry.split(">")
+}
+
 // Expand a list of skill keys with everything they imply (transitively).
 // Duplicates are kept on purpose so counts reflect how often a skill applies.
 export function expand(keys) {
@@ -238,7 +253,7 @@ export function expand(keys) {
     out.push(k);
     (IMPLIES[k] || []).forEach(visit)
   }
-  keys.forEach(visit)
+  keys.forEach(e => succession(e).forEach(visit))
   return out
 }
 

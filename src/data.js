@@ -93,14 +93,14 @@ export const WORK = [
         fr: "Bibliothèque permettant le rendu des publicités dans différents formats originaux",
         dEn: "Built and led a library rendering bespoke ad formats across publishers, with a framework-agnostic runtime.",
         dFr: "Conception et pilotage d'une bibliothèque rendant des formats publicitaires sur mesure chez différents éditeurs, avec un runtime agnostique aux frameworks.",
-        sk: ["peopleManagement", "techLeading", "webComponents", "vanillaJS", "vanillaTS", "oop", "oauth", "github", "gcp", "css", "html", "jira", "vite", "claude", "codex"]
+        sk: ["peopleManagement", "techLeading", "webComponents", "vanillaJS", "vanillaTS", "oop", "oauth", "github", "gcp", "css", "html", "jira", "vite", "nodeTest>vitest", "claude", "codex"]
       },
       {
         en: "Graphical tool to create and manage ads",
         fr: "Outil graphique de création et gestion de publicités",
         dEn: "Led development of a browser-based visual editor letting teams compose and manage ad creatives, built on top of the rendering library.",
         dFr: "Pilotage d'un éditeur visuel dans le navigateur permettant aux équipes de composer et gérer les créations publicitaires, adossé à la bibliothèque de rendu.",
-        sk: ["peopleManagement", "techLeading", "webComponents", "vanillaJS", "vanillaTS", "oop", "oauth", "github", "gcp", "css", "html", "jira", "vite", "claude", "codex"]
+        sk: ["peopleManagement", "techLeading", "webComponents", "vanillaJS", "vanillaTS", "oop", "oauth", "github", "gcp", "css", "html", "jira", "vite", "nodeTest>vitest", "claude", "codex"]
       }
     ]
   },
@@ -445,21 +445,21 @@ export const SIDE = [
     fr: `<a href="https://github.com/Javarome/ssg-api">ssg-api</a> — API pour générer des sites web statiques`,
     s: [2022, 11],
     e: null,
-    sk: ["html", "vanillaTS", "nodejs", "npm"]
+    sk: ["html", "vanillaTS", "nodejs", "npm", "jest>testscript>vitest"]
   },
   {
     en: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — web feature support & code audit against a project's browser targets`,
     fr: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — support des fonctionnalités web et audit de code selon les navigateurs ciblés par un projet`,
     s: [2019, 10],
     e: null,
-    sk: ["vanillaTS", "webComponents", "html", "css", "vite", "npm", "netlify", "claude"]
+    sk: ["vanillaTS", "webComponents", "html", "css", "vite", "vitest", "npm", "netlify", "claude"]
   },
   {
     en: `<a href="https://github.com/RR0/uDb">uDb</a> — API & tool to decode & browse a deprecated binary UFO database`,
     fr: `<a href="https://github.com/RR0/uDb">uDb</a> — API & outil pour décoder et afficher une base ufologique binaire obsolète`,
     s: [2017, 3],
     e: [2025, 4],
-    sk: ["vanillaTS", "nodejs", "npm"]
+    sk: ["vanillaTS", "nodejs", "npm", "jest>vitest"]
   },
   {
     en: `<a href="https://github.com/Javarome/s4j">s4j</a> — Java port of the C++ project <a href="https://github.com/Stellarium/stellarium">Stellarium</a>`,
@@ -473,7 +473,7 @@ export const SIDE = [
     fr: `<a href="https://ufoathome.org">UFO@home</a> — composants web pour enregistrer et rejouer une observation d'ovni`,
     s: [2003, 1],
     e: null,
-    sk: ["vanillaTS", "webComponents", "threejs", "html", "css", "nodejs", "npm", "vite", "netlify", "java", "claude"]
+    sk: ["vanillaTS", "webComponents", "threejs", "html", "css", "nodejs", "npm", "vite", "vitest", "netlify", "java", "claude"]
   },
   {
     en: `<a href="https://github.com/RR0/rr0.org">RR0</a> — web encyclopaedia on unexplained phenomena`,
