@@ -1,5 +1,5 @@
-import {LINKS, TXT, TXT_PERSONAL} from "./data.js"
-import {detectSite, orderSections, SITES} from "./site.js"
+import {LINKS, SIDE, TXT, TXT_PERSONAL} from "./data.js"
+import {detectSite, orderSections, SITES, sortProjects} from "./site.js"
 import {renderAll} from "./render.js"
 import {initBackground} from "./background.js"
 
@@ -7,6 +7,7 @@ import {initBackground} from "./background.js"
 const siteName = detectSite(location)
 const site = SITES[siteName]
 orderSections(site.sections)
+const projects = sortProjects(SIDE, site.projects)
 
 // --- language --------------------------------------------------------------
 // Auto-detect from the browser, like the original site. ?lang=fr|en overrides.
@@ -78,7 +79,7 @@ function applyFilter(value, anchor) {
   updateUrl({skill: value})
   const keep = anchor && document.contains(anchor) ? anchor : null
   const before = keep ? keep.getBoundingClientRect().top : 0
-  renderAll(lang, txt, value)
+  renderAll(lang, txt, value, projects)
   if (keep) {
     const delta = keep.getBoundingClientRect().top - before
     // "instant" bypasses the page's smooth scroll-behavior: this is a correction, not a move.

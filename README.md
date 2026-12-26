@@ -21,6 +21,9 @@ The same `dist/` serves two sites, selected by hostname (see `src/site.js`):
 | javarome.org | personal: side projects first, own title & statement | Netlify (`netlify.toml`) |
 
 Two hosts are needed because GitHub Pages allows one custom domain per repository.
+Each site also sets the order of its ongoing side projects (`projects` in `src/site.js`);
+finished ones follow, most recently ended first.
+
 Use `?site=personal` or `?site=pro` to force a version locally.
 
 ## Structure

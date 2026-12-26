@@ -426,9 +426,10 @@ export const WORK = [
   }
 ]
 
-// Personal / side projects, most recent first.
+// Personal / side projects. Display order depends on the site (see sortProjects in site.js).
 export const SIDE = [
   {
+    id: "Cosmochrony",
     en: `<a href="https://cosmochrony.org">Cosmochrony</a> — a non-injective projection theory of emergent physics`,
     fr: `<a href="https://cosmochrony.org">Cosmochrony</a> — théorie de la physique émergente par projection non injective`,
     s: [2025, 7],
@@ -436,6 +437,7 @@ export const SIDE = [
     sk: ["theoreticalPhysics", "quantumMechanics", "generalRelativity", "quantumFieldTheory", "gaugeTheory", "cosmology", "spectralGeometry", "latex", "python", "claude", "codex"]
   },
   {
+    id: "time",
     en: `<a href="https://github.com/RR0/time">time</a> — API to represent date/time approximations (EDTF)`,
     fr: `<a href="https://github.com/RR0/time">time</a> — API pour représenter des dates approximatives (EDTF)`,
     s: [2024, 9],
@@ -443,6 +445,7 @@ export const SIDE = [
     sk: ["vanillaJS", "nodejs", "npm"]
   },
   {
+    id: "thesteps.to",
     en: `<a href="https://thesteps.to">thesteps.to</a> — SaaS to complete personal projects`,
     fr: `<a href="https://thesteps.to">thesteps.to</a> — SaaS d'accompagnement aux projets personnels`,
     s: [2023, 11],
@@ -450,6 +453,7 @@ export const SIDE = [
     sk: ["vanillaJS", "go", "css", "html", "gcp", "netlify"]
   },
   {
+    id: "testscript",
     en: `<a href="https://github.com/Javarome/testscript">testscript</a> — TypeScript unit test framework`,
     fr: `<a href="https://github.com/Javarome/testscript">testscript</a> — framework de test unitaire TypeScript`,
     s: [2023, 10],
@@ -457,6 +461,7 @@ export const SIDE = [
     sk: ["ts", "nodejs"]
   },
   {
+    id: "ssg-api",
     en: `<a href="https://github.com/Javarome/ssg-api">ssg-api</a> — API for statically generated websites`,
     fr: `<a href="https://github.com/Javarome/ssg-api">ssg-api</a> — API pour générer des sites web statiques`,
     s: [2022, 11],
@@ -464,6 +469,7 @@ export const SIDE = [
     sk: ["html", "vanillaTS", "nodejs", "npm", "jest>testscript>vitest"]
   },
   {
+    id: "caniuseonmyproject.com",
     en: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — web feature support & code audit against a project's browser targets`,
     fr: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — support des fonctionnalités web et audit de code selon les navigateurs ciblés par un projet`,
     s: [2019, 10],
@@ -471,6 +477,7 @@ export const SIDE = [
     sk: ["vanillaTS", "webComponents", "html", "css", "vite", "vitest", "npm", "netlify", "claude"]
   },
   {
+    id: "uDb",
     en: `<a href="https://github.com/RR0/uDb">uDb</a> — API & tool to decode & browse a deprecated binary UFO database`,
     fr: `<a href="https://github.com/RR0/uDb">uDb</a> — API & outil pour décoder et afficher une base ufologique binaire obsolète`,
     s: [2017, 3],
@@ -478,6 +485,7 @@ export const SIDE = [
     sk: ["vanillaTS", "nodejs", "npm", "jest>vitest"]
   },
   {
+    id: "s4j",
     en: `<a href="https://github.com/Javarome/s4j">s4j</a> — Java port of the C++ project <a href="https://github.com/Stellarium/stellarium">Stellarium</a>`,
     fr: `<a href="https://github.com/Javarome/s4j">s4j</a> — portage Java du projet C++ <a href="https://github.com/Stellarium/stellarium">Stellarium</a>`,
     s: [2006, 5],
@@ -485,6 +493,7 @@ export const SIDE = [
     sk: ["java", "cpp", "jogl", "swing"]
   },
   {
+    id: "UFO@home",
     en: `<a href="https://ufoathome.org">UFO@home</a> — web components to record & replay a UFO sighting`,
     fr: `<a href="https://ufoathome.org">UFO@home</a> — composants web pour enregistrer et rejouer une observation d'ovni`,
     s: [2003, 1],
@@ -492,6 +501,7 @@ export const SIDE = [
     sk: ["vanillaTS", "webComponents", "threejs", "html", "css", "nodejs", "npm", "vite", "vitest", "netlify", "java", "claude"]
   },
   {
+    id: "RR0",
     en: `<a href="https://github.com/RR0/rr0.org">RR0</a> — web encyclopaedia on unexplained phenomena`,
     fr: `<a href="https://github.com/RR0/rr0.org">RR0</a> — encyclopédie web sur les phénomènes inexpliqués`,
     s: [1998, 7],

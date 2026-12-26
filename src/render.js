@@ -312,10 +312,10 @@ function renderWork(lang, txt, q, key, cat) {
     })
 }
 
-function renderSide(lang, txt, q, key, cat) {
+function renderSide(lang, txt, q, key, cat, projects) {
   const root = document.getElementById("side-grid")
   clear(root)
-  const items = SIDE.filter(s => keep(s.sk, q, key, cat, lang))
+  const items = projects.filter(s => keep(s.sk, q, key, cat, lang))
   durBadge("side-dur", items, TOTAL_SIDE_MONTHS, lang)
   items.forEach(s => {
     root.append(el("article", {class: "card side-card"},
@@ -373,7 +373,7 @@ function renderTitles(lang, txt, key, cat, rawQuery) {
   }
 }
 
-export function renderAll(lang, txt, query) {
+export function renderAll(lang, txt, query, projects) {
   const raw = (query || "").trim()
   const q = raw.toLowerCase()
   const key = exactKey(q)
@@ -381,6 +381,6 @@ export function renderAll(lang, txt, query) {
   renderTitles(lang, txt, key, cat, raw)
   renderSkills(lang, q, key, cat)
   renderWork(lang, txt, q, key, cat)
-  renderSide(lang, txt, q, key, cat)
+  renderSide(lang, txt, q, key, cat, projects)
   renderEdu(lang, txt, q, key, cat)
 }
