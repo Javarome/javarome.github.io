@@ -1,6 +1,12 @@
-import {LINKS, TXT} from "./data.js"
+import {LINKS, TXT, TXT_PERSONAL} from "./data.js"
+import {detectSite, orderSections, SITES} from "./site.js"
 import {renderAll} from "./render.js"
 import {initBackground} from "./background.js"
+
+// --- site (professional or personal) ---------------------------------------
+const siteName = detectSite(location)
+const site = SITES[siteName]
+orderSections(site.sections)
 
 // --- language --------------------------------------------------------------
 // Auto-detect from the browser, like the original site. ?lang=fr|en overrides.
@@ -12,8 +18,13 @@ function detectLang() {
 }
 
 const lang = detectLang()
-const txt = TXT[lang]
+const txt = siteName === "personal" ? {...TXT[lang], ...TXT_PERSONAL[lang]} : TXT[lang]
 document.documentElement.lang = lang
+document.querySelector("meta[name=description]").content = `Jérôme Beau, ${txt.title}`
+
+// Footer link to the other version of the site.
+const otherSite = document.getElementById("other-site")
+otherSite.href = `https://${SITES[siteName === "personal" ? "pro" : "personal"].host}`
 
 // --- static i18n -----------------------------------------------------------
 for (const node of document.querySelectorAll("[data-i18n]")) {
@@ -28,7 +39,8 @@ for (const node of document.querySelectorAll("[data-i18n-ph]")) {
 
 // --- external links --------------------------------------------------------
 const linksRoot = document.getElementById("links")
-for (const l of LINKS) {
+for (const name of site.links) {
+  const l = LINKS.find(link => link.name === name)
   const a = document.createElement("a")
   a.className = "link-pill"
   a.href = l.url
@@ -107,7 +119,7 @@ document.addEventListener("click", e => {
 })
 
 // --- scrollspy: reflect the section in view in the URL hash ----------------
-const spySections = ["about", "skills", "experience", "projects", "education"]
+const spySections = site.sections
   .map(id => document.getElementById(id))
   .filter(Boolean)
 let currentSection = location.hash.slice(1) || null

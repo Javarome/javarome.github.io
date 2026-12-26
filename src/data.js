@@ -22,6 +22,7 @@ export const LINKS = [
 // UI strings + hero copy per language.
 export const TXT = {
   en: {
+    otherSite: "Personal site",
     title: "Senior developer & team leader",
     statement: "30+ years of front and back development, leading and motivating developer teams. I design my projects to stay maintainable and to welcome change quickly. Specialised in standard, vanilla web. I can take a project from requirements to production.",
     skills: "Skills",
@@ -36,6 +37,7 @@ export const TXT = {
     earlyExit: "click anywhere or press [ESC] to exit_"
   },
   fr: {
+    otherSite: "Site personnel",
     title: "Développeur sénior & responsable d'équipe",
     statement: "Plus de 30 ans de développement front et back, à encadrer et motiver des équipes de développeurs. Je conçois mes projets pour rester maintenables et accueillir le changement rapidement. Spécialisé dans le web standard & vanilla. Je peux prendre un projet en charge de l'expression des besoins jusqu'à la mise en production.",
     skills: "Compétences",
@@ -48,6 +50,20 @@ export const TXT = {
     present: "Aujourd'hui", searchPlaceholder: "Filtrer par compétence 🔎", filteredBy: "Filtré par",
     clear: "effacer", earlyLink: "j'ai commencé plus tôt", earlyTitle: " — mes débuts en informatique",
     earlyExit: "cliquez n'importe où ou [Échap] pour quitter_"
+  }
+}
+
+// Overrides of TXT for the personal site (see site.js).
+export const TXT_PERSONAL = {
+  en: {
+    otherSite: "Professional site",
+    title: "Developer, curious about physics & unexplained phenomena",
+    statement: "What I build on my own time: open-source web tools, a theory of emergent physics, and an encyclopaedia of unexplained phenomena started in 1998."
+  },
+  fr: {
+    otherSite: "Site professionnel",
+    title: "Développeur, curieux de physique & de phénomènes inexpliqués",
+    statement: "Ce que je construis sur mon temps libre : des outils web open source, une théorie de la physique émergente et une encyclopédie des phénomènes inexpliqués commencée en 1998."
   }
 }
 

@@ -11,8 +11,17 @@ npm run build    # outputs static site to dist/
 npm run preview  # serve the production build
 ```
 
-Deploy the contents of `dist/` (GitHub Pages, Netlify, …). The `CNAME`
-from the previous setup can be kept at the repo root as before.
+## Two sites, one build
+
+The same `dist/` serves two sites, selected by hostname (see `src/site.js`):
+
+| Domain | Version | Hosting |
+|---|---|---|
+| javarome.com | professional résumé (default) | GitHub Pages (`.github/workflows/main.yml`) |
+| javarome.org | personal: side projects first, own title & statement | Netlify (`netlify.toml`) |
+
+Two hosts are needed because GitHub Pages allows one custom domain per repository.
+Use `?site=personal` or `?site=pro` to force a version locally.
 
 ## Structure
 
@@ -21,6 +30,7 @@ index.html          Page shell (header, sections, "early" overlay), static i18n 
 public/avatar.png   Avatar (served at site root as /avatar.png)
 src/
   main.js           Entry: language detection, i18n, wiring, filter, overlay
+  site.js           Professional / personal site detection, section & link order
   data.js           Résumé content (person, links, work, side projects, education, translations)
   skills.js         Skill catalogue (name, URL, category, description) + implied-skill graph
   render.js         DOM rendering of every section + skill cloud + by-skill filter
