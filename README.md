@@ -50,7 +50,9 @@ src/
                       (`scroll-target-group`, `:target-current`), other browsers just show no highlight
   filter.js           Search by text and chips, used by both lists
   cards.js            Project, article and experience cards
-  tags.js, media.js, dates.js, dom.js, early.js   Smaller building blocks
+  media.js            Project visuals, enlarged after 2 s of hover with a view transition
+  live.js             Live sites shown in the enlarged view (`live` in `SIDE`), loaded ahead out of sight
+  tags.js, dates.js, dom.js, early.js   Smaller building blocks
   site.js             Professional / personal sites: page, link and project order
   data.js             Résumé content (links, work, side projects, education, translations)
   articles.js         Articles (title, URL, date, subjects, summaries) and the sites listing each of them

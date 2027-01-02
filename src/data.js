@@ -33,10 +33,9 @@ export const TXT = {
     articles: "Articles",
     articlesIntro: "With AI writing more and more of the code, what we have to say about our craft matters as much as what we produce.",
     cv: "Résumé", allCv: "Full résumé", allProjects: "All {n} projects", allArticles: "All {n} articles",
-    comment: "Comment on Medium", onMedium: "View on Medium", back: "Back to articles", toc: "In this article", anchor: "Link to this section", code: "Code excerpt", copy: "Copy", copied: "Copied", failed: "Failed", newer: "Newer: ", older: "Older: ",
+    comment: "Comment on Medium", onMedium: "View on Medium", back: "Back to articles", openSite: "Open the site", toc: "In this article", anchor: "Link to this section", code: "Code excerpt", copy: "Copy", copied: "Copied", failed: "Failed", newer: "Newer: ", older: "Older: ",
     print: "Print or save as PDF", chips: "Filter by subject", fewerChips: "fewer", noResult: "No match",
     searchProjects: "Search projects 🔎", searchArticles: "Search articles 🔎", follow: "Follow on Medium",
-    pause: "Pause the video", play: "Play the video",
     education: "Education",
     postBac: "(post-secondary)",
     present: "Present", searchPlaceholder: "Filter by skill 🔎", filteredBy: "Filtered by",
@@ -56,10 +55,9 @@ export const TXT = {
     articles: "Articles",
     articlesIntro: "Quand l'IA écrit une part croissante du code, ce que nous avons à dire de notre métier compte autant que ce que nous produisons.",
     cv: "CV", allCv: "CV complet", allProjects: "Les {n} projets", allArticles: "Les {n} articles",
-    comment: "Commenter sur Medium", onMedium: "Voir sur Medium", back: "Retour aux articles", toc: "Dans cet article", anchor: "Lien vers cette section", code: "Extrait de code", copy: "Copier", copied: "Copié", failed: "Échec", newer: "Plus récent : ", older: "Plus ancien : ",
+    comment: "Commenter sur Medium", onMedium: "Voir sur Medium", back: "Retour aux articles", openSite: "Ouvrir le site", toc: "Dans cet article", anchor: "Lien vers cette section", code: "Extrait de code", copy: "Copier", copied: "Copié", failed: "Échec", newer: "Plus récent : ", older: "Plus ancien : ",
     print: "Imprimer ou enregistrer en PDF", chips: "Filtrer par sujet", fewerChips: "moins", noResult: "Aucun résultat",
     searchProjects: "Chercher un projet 🔎", searchArticles: "Chercher un article 🔎", follow: "Suivre sur Medium",
-    pause: "Mettre la vidéo en pause", play: "Lire la vidéo",
     education: "Formation",
     postBac: "(post Bac)",
     present: "Aujourd'hui", searchPlaceholder: "Filtrer par compétence 🔎", filteredBy: "Filtré par",
@@ -444,11 +442,11 @@ export const WORK = [
 ]
 
 // Personal / side projects. media: video/image files are public/media/<name>.mp4|webp (a video also has its
-// <name>.webp poster). Display order depends on the site (see sortProjects in site.js).
+// <name>.webp poster). live: site shown in the enlarged view, if it allows to be framed. Display order depends on the site (see sortProjects in site.js).
 export const SIDE = [
   {
     id: "Cosmochrony",
-    media: {type: "video", name: "cosmochrony", en: "Graph of the papers of the programme, filtered by topic", fr: "Graphe des articles du programme, filtré par sujet"},
+    media: {type: "video", name: "cosmochrony", live: "https://cosmochrony.org/", en: "Graph of the papers of the programme, filtered by topic", fr: "Graphe des articles du programme, filtré par sujet"},
     en: `<a href="https://cosmochrony.org">Cosmochrony</a> — a non-injective projection theory of emergent physics`,
     fr: `<a href="https://cosmochrony.org">Cosmochrony</a> — théorie de la physique émergente par projection non injective`,
     s: [2025, 7],
@@ -474,7 +472,7 @@ year.end.value   // 1999`},
   },
   {
     id: "thesteps.to",
-    media: {type: "video", name: "thesteps", en: "Looking for a home-buying plan, then its steps", fr: "Recherche d'un plan d'achat de logement, puis ses étapes"},
+    media: {type: "video", name: "thesteps", live: "https://thesteps.to/", en: "Looking for a home-buying plan, then its steps", fr: "Recherche d'un plan d'achat de logement, puis ses étapes"},
     en: `<a href="https://thesteps.to">thesteps.to</a> — SaaS to complete personal projects`,
     fr: `<a href="https://thesteps.to">thesteps.to</a> — SaaS d'accompagnement aux projets personnels`,
     s: [2023, 11],
@@ -507,7 +505,7 @@ await ssg.start(context)`},
   },
   {
     id: "caniuseonmyproject.com",
-    media: {type: "video", name: "caniuseonmyproject", en: "Searching a web feature, then changing the browser targets", fr: "Recherche d'une fonctionnalité web, puis changement des navigateurs ciblés"},
+    media: {type: "video", name: "caniuseonmyproject", live: "https://caniuseonmyproject.com/", en: "Searching a web feature, then changing the browser targets", fr: "Recherche d'une fonctionnalité web, puis changement des navigateurs ciblés"},
     en: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — web feature support & code audit against a project's browser targets`,
     fr: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — support des fonctionnalités web et audit de code selon les navigateurs ciblés par un projet`,
     s: [2019, 10],
@@ -534,7 +532,7 @@ await ssg.start(context)`},
   },
   {
     id: "UFO@home",
-    media: {type: "video", name: "ufoathome", en: "The 2013 Chelyabinsk superbolide, replayed in real-time 3D", fr: "Le superbolide de Tcheliabinsk (2013), rejoué en 3D temps réel"},
+    media: {type: "video", name: "ufoathome", live: "https://ufoathome.org/", en: "The 2013 Chelyabinsk superbolide, replayed in real-time 3D", fr: "Le superbolide de Tcheliabinsk (2013), rejoué en 3D temps réel"},
     en: `<a href="https://ufoathome.org">UFO@home</a> — web components to record & replay a UFO sighting`,
     fr: `<a href="https://ufoathome.org">UFO@home</a> — composants web pour enregistrer et rejouer une observation d'ovni`,
     s: [2003, 1],
@@ -543,7 +541,7 @@ await ssg.start(context)`},
   },
   {
     id: "RR0",
-    media: {type: "image", name: "rr0", en: "RR0 home page, with its counts of facts, people and documents", fr: "Page d'accueil de RR0, avec ses décomptes de faits, personnes et documents"},
+    media: {type: "image", name: "rr0", live: "https://rr0.org/", en: "RR0 home page, with its counts of facts, people and documents", fr: "Page d'accueil de RR0, avec ses décomptes de faits, personnes et documents"},
     en: `<a href="https://github.com/RR0/rr0.org">RR0</a> — web encyclopaedia on unexplained phenomena`,
     fr: `<a href="https://github.com/RR0/rr0.org">RR0</a> — encyclopédie web sur les phénomènes inexpliqués`,
     s: [1998, 7],

@@ -1,4 +1,5 @@
 import {el} from "./dom.js"
+import {liveView, preloadWhenSeen} from "./live.js"
 
 // --- thumbnails --------------------------------------------------------------
 // A thumbnail leads to its project. Videos are silent loops that only load and play while visible,
@@ -38,44 +39,95 @@ export function mediaEl(media, url, lang, txt) {
 }
 
 // --- enlarged view -----------------------------------------------------------
-const HOVER_DELAY = 1000
+const HOVER_DELAY = 2000
 const MARGIN = 12
 
 function enlargeOnHover(node, media, url, lang, txt) {
   let timer
   const cancel = () => clearTimeout(timer)
+  const live = media.live && (() => liveView(media.live, txt))
+  if (live) preloadWhenSeen(node, live)
   node.addEventListener("pointerenter", e => {
     cancel()
-    if (e.pointerType !== "touch") timer = setTimeout(() => enlarge(node, media, url, lang, txt), HOVER_DELAY)
+    if (e.pointerType === "touch" || node === dismissed) return
+    live?.()
+    timer = setTimeout(() => enlarge(node, media, url, lang, txt), HOVER_DELAY)
   })
   node.addEventListener("pointerleave", cancel)
   node.addEventListener("click", cancel)
 }
 
-function toggleButton(video, txt) {
-  const button = el("button", {class: "media-toggle", type: "button"})
-  const update = () => {
-    button.classList.toggle("paused", video.paused)
-    button.title = video.paused ? txt.play : txt.pause
-    button.setAttribute("aria-label", button.title)
-  }
-  button.addEventListener("click", () => video.paused ? play(video) : video.pause())
-  video.addEventListener("play", update)
-  video.addEventListener("pause", update)
-  update()
-  return button
+const inside = (e, node) => {
+  const {left, right, top, bottom} = node.getBoundingClientRect()
+  return e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom
 }
 
-// Shown over the thumbnail until the pointer leaves both, the page scrolls or Esc is pressed.
+// A thumbnail whose view was closed with Esc doesn't open again until the pointer has left it.
+let dismissed = null
+
+function dismiss(node) {
+  dismissed = node
+  const listeners = new AbortController()
+  document.addEventListener("pointermove", e => {
+    if (inside(e, node)) return
+    dismissed = null
+    listeners.abort()
+  }, {signal: listeners.signal, passive: true})
+}
+
+// Makes an element seem to grow, or shrink, into another one which replaces it.
+const TRANSITION_NAME = "media-view" // see styles.css
+let transition = null
+
+function morph(from, to, update) {
+  if (!document.startViewTransition || reducedMotion.matches) return update()
+  from.style.viewTransitionName = TRANSITION_NAME
+  const current = transition = document.startViewTransition(() => {
+    from.style.viewTransitionName = ""
+    update()
+    to.style.viewTransitionName = TRANSITION_NAME
+  })
+  current.ready.catch(() => {}) // skipped by the next one
+  current.finished.finally(() => {
+    if (transition === current) to.style.viewTransitionName = ""
+  })
+}
+
+// Reaching the end of a site must not scroll the page behind it.
+function lockScroll(locked) {
+  const {style, clientWidth} = document.documentElement
+  style.paddingRight = locked ? innerWidth - clientWidth + "px" : ""
+  style.overflow = locked ? "hidden" : ""
+}
+
+// Shown over the thumbnail until the pointer leaves both, the page scrolls or Esc is pressed. It holds the site itself
+// when the project has one, covered by its picture until it is ready.
 function enlarge(node, media, url, lang, txt) {
   if (!node.isConnected) return
-  const thumbnail = node.firstElementChild
-  const large = visual(media, lang)
-  const isVideo = media.type === "video"
-  const view = el("div", {class: "media-view", popover: "manual"},
-    el("div", {class: "media-view-visual"}, el("a", {href: url}, large), isVideo && toggleButton(large, txt)),
+  const live = media.live && liveView(media.live, txt)
+  const covered = !live?.ready
+  const large = covered && visual(media, lang)
+  const isVideo = covered && media.type === "video"
+  const view = live ? live.element : el("div", {class: "media-view", popover: "manual"},
+    el("div", {class: "media-view-visual"}, el("a", {href: url}, large)),
     el("p", {}, media[lang]))
-  document.body.append(view)
+  morph(node, view, () => open(node, view, {live, large, isVideo}))
+}
+
+function open(node, view, {live, large, isVideo}) {
+  const thumbnail = node.firstElementChild
+  if (live) {
+    if (large) {
+      large.classList.add("media-cover")
+      live.visual.append(large)
+      live.loaded.then(() => {
+        large.classList.add("gone")
+        setTimeout(() => large.remove(), 300)
+      })
+    }
+    view.inert = false
+    lockScroll(true)
+  } else document.body.append(view)
   view.showPopover()
 
   // Centred on the thumbnail, but entirely in the window.
@@ -94,23 +146,37 @@ function enlarge(node, media, url, lang, txt) {
   }
 
   const listeners = new AbortController()
-  const close = () => {
-    listeners.abort()
+  const hide = () => {
     if (isVideo) {
       thumbnail.currentTime = large.currentTime
       large.pause()
       if (wasPlaying) play(thumbnail)
     }
-    view.remove()
+    if (!live) return view.remove()
+    // Otherwise the hidden site would keep getting the keys.
+    if (document.activeElement === live.frame) live.frame.blur()
+    view.hidePopover()
+    view.inert = true
+    large && large.remove()
+    lockScroll(false)
   }
-  const inside = (e, {left, right, top, bottom}) =>
-    e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom
+  const close = () => {
+    listeners.abort()
+    morph(view, node, hide)
+  }
   const on = (target, type, listener) => target.addEventListener(type, listener, {signal: listeners.signal, passive: true})
   on(document, "pointermove", e => {
-    if (!inside(e, view.getBoundingClientRect()) && !inside(e, node.getBoundingClientRect())) close()
+    if (!inside(e, view) && !inside(e, node)) close()
   })
   on(document.documentElement, "pointerleave", close)
-  on(document, "keydown", e => e.key === "Escape" && close())
+  on(document, "keydown", e => {
+    if (e.key !== "Escape") return
+    dismiss(node)
+    close()
+  })
   on(window, "scroll", close)
-  on(window, "pagehide", close)
+  on(window, "pagehide", () => {
+    listeners.abort()
+    hide()
+  })
 }
