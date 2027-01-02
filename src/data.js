@@ -14,7 +14,6 @@ export const LINKS = [
   {name: "GitHub", url: "https://github.com/javarome"},
   {name: "Stack Overflow", url: "https://stackoverflow.com/users/650104"},
   {name: "Codepen", url: "https://codepen.io/Javarome"},
-  {name: "Articles", url: "https://medium.com/@javarome"},
   {name: "X", url: "https://x.com/javarome"},
   {name: "Email", url: "mailto:javarome@gmail.com"}
 ]
@@ -30,6 +29,13 @@ export const TXT = {
     work: "Work Experience",
     workIn: "Experience in",
     projects: "Side Projects",
+    projectsIntro: "Now that AI writes more and more of the code, this may be the most important section. Side projects show what remains ours: spotting a real need, designing a product that meets it, making it appealing, and giving it an experience that is both pleasant and efficient.",
+    articles: "Articles",
+    articlesIntro: "With AI writing more and more of the code, what we have to say about our craft matters as much as what we produce.",
+    cv: "Résumé", allCv: "Full résumé", allProjects: "All {n} projects", allArticles: "All {n} articles",
+    print: "Print or save as PDF", chips: "Filter by subject", fewerChips: "fewer", noResult: "No match",
+    searchProjects: "Search projects 🔎", searchArticles: "Search articles 🔎", follow: "Follow on Medium",
+    pause: "Pause the video", play: "Play the video",
     education: "Education",
     postBac: "(post-secondary)",
     present: "Present", searchPlaceholder: "Filter by skill 🔎", filteredBy: "Filtered by",
@@ -45,6 +51,13 @@ export const TXT = {
     work: "Expérience",
     workIn: "Expérience en",
     projects: "Projets personnels",
+    projectsIntro: "Maintenant que l'IA écrit une part croissante du code, cette section est peut-être la plus importante. Un projet personnel montre ce qui reste de notre ressort : repérer un vrai besoin, concevoir un produit qui y répond, le rendre attrayant et offrir une expérience à la fois agréable et efficace.",
+    articles: "Articles",
+    articlesIntro: "Quand l'IA écrit une part croissante du code, ce que nous avons à dire de notre métier compte autant que ce que nous produisons.",
+    cv: "CV", allCv: "CV complet", allProjects: "Les {n} projets", allArticles: "Les {n} articles",
+    print: "Imprimer ou enregistrer en PDF", chips: "Filtrer par sujet", fewerChips: "moins", noResult: "Aucun résultat",
+    searchProjects: "Chercher un projet 🔎", searchArticles: "Chercher un article 🔎", follow: "Suivre sur Medium",
+    pause: "Mettre la vidéo en pause", play: "Lire la vidéo",
     education: "Formation",
     postBac: "(post Bac)",
     present: "Aujourd'hui", searchPlaceholder: "Filtrer par compétence 🔎", filteredBy: "Filtré par",
@@ -58,12 +71,14 @@ export const TXT_PERSONAL = {
   en: {
     otherSite: "Professional site",
     title: "Developer, curious about physics & unexplained phenomena",
-    statement: "What I build on my own time: open-source web tools, a theory of emergent physics, and an encyclopaedia of unexplained phenomena started in 1998."
+    statement: "What I build on my own time: open-source web tools, a theory of emergent physics, and an encyclopaedia of unexplained phenomena started in 1998.",
+    articlesIntro: "What these projects teach me: UFO data, replaying sightings, AI, and a few memories."
   },
   fr: {
     otherSite: "Site professionnel",
     title: "Développeur, curieux de physique & de phénomènes inexpliqués",
-    statement: "Ce que je construis sur mon temps libre : des outils web open source, une théorie de la physique émergente et une encyclopédie des phénomènes inexpliqués commencée en 1998."
+    statement: "Ce que je construis sur mon temps libre : des outils web open source, une théorie de la physique émergente et une encyclopédie des phénomènes inexpliqués commencée en 1998.",
+    articlesIntro: "Ce que ces projets m'apprennent : les données ovni, la reconstitution d'observations, l'IA et quelques souvenirs."
   }
 }
 
@@ -426,10 +441,12 @@ export const WORK = [
   }
 ]
 
-// Personal / side projects. Display order depends on the site (see sortProjects in site.js).
+// Personal / side projects. media: video/image files are public/media/<name>.mp4|webp (a video also has its
+// <name>.webp poster). Display order depends on the site (see sortProjects in site.js).
 export const SIDE = [
   {
     id: "Cosmochrony",
+    media: {type: "video", name: "cosmochrony", en: "Graph of the papers of the programme, filtered by topic", fr: "Graphe des articles du programme, filtré par sujet"},
     en: `<a href="https://cosmochrony.org">Cosmochrony</a> — a non-injective projection theory of emergent physics`,
     fr: `<a href="https://cosmochrony.org">Cosmochrony</a> — théorie de la physique émergente par projection non injective`,
     s: [2025, 7],
@@ -438,6 +455,15 @@ export const SIDE = [
   },
   {
     id: "time",
+    media: {type: "code", code: `const day = Level2Date
+  .fromString("1965-07-01~")
+day.year.value   // 1965
+day.approximate  // true
+
+const { year } = Level2Date
+  .fromString("199X")
+year.start.value // 1990
+year.end.value   // 1999`},
     en: `<a href="https://github.com/RR0/time">time</a> — API to represent date/time approximations (EDTF)`,
     fr: `<a href="https://github.com/RR0/time">time</a> — API pour représenter des dates approximatives (EDTF)`,
     s: [2024, 9],
@@ -446,6 +472,7 @@ export const SIDE = [
   },
   {
     id: "thesteps.to",
+    media: {type: "video", name: "thesteps", en: "Looking for a home-buying plan, then its steps", fr: "Recherche d'un plan d'achat de logement, puis ses étapes"},
     en: `<a href="https://thesteps.to">thesteps.to</a> — SaaS to complete personal projects`,
     fr: `<a href="https://thesteps.to">thesteps.to</a> — SaaS d'accompagnement aux projets personnels`,
     s: [2023, 11],
@@ -454,6 +481,7 @@ export const SIDE = [
   },
   {
     id: "testscript",
+    media: {type: "image", name: "testscript", en: "Test report in the terminal, with a failed comparison", fr: "Rapport de tests dans le terminal, avec une comparaison en échec"},
     en: `<a href="https://github.com/Javarome/testscript">testscript</a> — TypeScript unit test framework`,
     fr: `<a href="https://github.com/Javarome/testscript">testscript</a> — framework de test unitaire TypeScript`,
     s: [2023, 10],
@@ -462,6 +490,13 @@ export const SIDE = [
   },
   {
     id: "ssg-api",
+    media: {type: "code", code: `const ssg = new Ssg(config)
+  .add(firstStep)
+  .add(nextStep) // your own steps
+
+const context =
+  new SsgContextImpl("fr")
+await ssg.start(context)`},
     en: `<a href="https://github.com/Javarome/ssg-api">ssg-api</a> — API for statically generated websites`,
     fr: `<a href="https://github.com/Javarome/ssg-api">ssg-api</a> — API pour générer des sites web statiques`,
     s: [2022, 11],
@@ -470,6 +505,7 @@ export const SIDE = [
   },
   {
     id: "caniuseonmyproject.com",
+    media: {type: "video", name: "caniuseonmyproject", en: "Searching a web feature, then changing the browser targets", fr: "Recherche d'une fonctionnalité web, puis changement des navigateurs ciblés"},
     en: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — web feature support & code audit against a project's browser targets`,
     fr: `<a href="https://caniuseonmyproject.com">caniuseonmyproject.com</a> — support des fonctionnalités web et audit de code selon les navigateurs ciblés par un projet`,
     s: [2019, 10],
@@ -478,6 +514,7 @@ export const SIDE = [
   },
   {
     id: "uDb",
+    media: {type: "image", name: "udb", en: "Querying the database for sightings in France", fr: "Interrogation de la base sur des observations en France"},
     en: `<a href="https://github.com/RR0/uDb">uDb</a> — API & tool to decode & browse a deprecated binary UFO database`,
     fr: `<a href="https://github.com/RR0/uDb">uDb</a> — API & outil pour décoder et afficher une base ufologique binaire obsolète`,
     s: [2017, 3],
@@ -486,6 +523,7 @@ export const SIDE = [
   },
   {
     id: "s4j",
+    media: {type: "image", name: "s4j", en: "Stellarium for Java on a Mac in 2009: constellations at dusk", fr: "Stellarium for Java sur Mac en 2009 : constellations au crépuscule"},
     en: `<a href="https://github.com/Javarome/s4j">s4j</a> — Java port of the C++ project <a href="https://github.com/Stellarium/stellarium">Stellarium</a>`,
     fr: `<a href="https://github.com/Javarome/s4j">s4j</a> — portage Java du projet C++ <a href="https://github.com/Stellarium/stellarium">Stellarium</a>`,
     s: [2006, 5],
@@ -494,6 +532,7 @@ export const SIDE = [
   },
   {
     id: "UFO@home",
+    media: {type: "video", name: "ufoathome", en: "The 2013 Chelyabinsk superbolide, replayed in real-time 3D", fr: "Le superbolide de Tcheliabinsk (2013), rejoué en 3D temps réel"},
     en: `<a href="https://ufoathome.org">UFO@home</a> — web components to record & replay a UFO sighting`,
     fr: `<a href="https://ufoathome.org">UFO@home</a> — composants web pour enregistrer et rejouer une observation d'ovni`,
     s: [2003, 1],
@@ -502,6 +541,7 @@ export const SIDE = [
   },
   {
     id: "RR0",
+    media: {type: "image", name: "rr0", en: "RR0 home page, with its counts of facts, people and documents", fr: "Page d'accueil de RR0, avec ses décomptes de faits, personnes et documents"},
     en: `<a href="https://github.com/RR0/rr0.org">RR0</a> — web encyclopaedia on unexplained phenomena`,
     fr: `<a href="https://github.com/RR0/rr0.org">RR0</a> — encyclopédie web sur les phénomènes inexpliqués`,
     s: [1998, 7],

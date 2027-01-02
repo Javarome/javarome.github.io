@@ -1,85 +1,10 @@
-// DOM rendering for the résumé sections + the skill cloud and the by-skill
-// filter. Rebuilt on language load and on every filter change.
-
-import {CAREER_START, CATLBL, EDU, MODELBL, SIDE, WORK} from "./data.js"
-import {CAT_ORDER, expand, SKILLS, succession, tag} from "./skills.js"
-
-// --- tiny DOM helper -------------------------------------------------------
-function el(t, attrs = {}, ...kids) {
-  const n = document.createElement(t)
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null) continue
-    if (k === "class") n.className = v
-    else if (k === "html") n.innerHTML = v
-    else if (k === "style" && typeof v === "object") Object.assign(n.style, v)
-    else n.setAttribute(k, v)
-  }
-  for (const kid of kids.flat()) {
-    if (kid == null || kid === false) continue
-    n.append(kid.nodeType ? kid : document.createTextNode(kid))
-  }
-  return n
-}
-
-const clear = node => {
-  while (node.firstChild) node.removeChild(node.firstChild)
-}
-
-// --- date & duration formatting -------------------------------------------
-function fmt([y, m], lang) {
-  return new Date(y, m - 1, 1).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US", {year: "numeric", month: "short"})
-}
-
-function range(item, lang, present) {
-  return fmt(item.s, lang) + " – " + (item.e ? fmt(item.e, lang) : present)
-}
-
-// Inclusive month count: both the start and end months are counted (Nov 2024 – Jan 2025 = 3 months).
-function monthsBetween(s, e) {
-  const end = e || [new Date().getFullYear(), new Date().getMonth() + 1]
-  const months = (end[0] - s[0]) * 12 + (end[1] - s[1]) + 1
-  return months < 1 ? 1 : months
-}
-
-function fmtDur(months, lang) {
-  const y = Math.floor(months / 12), mo = months % 12
-  const fr = lang === "fr"
-  const yr = y ? `${y}${fr ? " an" + (y > 1 ? "s" : "") : " yr" + (y > 1 ? "s" : "")}` : ""
-  // With whole years, ~6/~9 months are shown as ½/¾ of a year; otherwise (no years, or 3 months) months are kept.
-  const frac = y ? {6: "½", 9: "¾"}[mo] : undefined
-  if (frac) return `${yr} ${frac}`
-  const moStr = mo ? (fr ? `${mo} mois` : `${mo} mo`) : ""
-  return [yr, moStr].filter(Boolean).join(" ")
-}
-
-function durStr(s, e, lang) {
-  return fmtDur(monthsBetween(s, e), lang)
-}
-
-// Calendar coverage (in months) of a set of entries: overlapping periods are counted once
-// by merging their [start, end] month intervals, so concurrent roles/projects don't double-count.
-function coveredMonths(items) {
-  const now = [new Date().getFullYear(), new Date().getMonth() + 1]
-  const idx = ([y, m]) => y * 12 + (m - 1)
-  const ranges = items
-    .map(it => [idx(it.s), idx(it.e || now)])
-    .sort((a, b) => a[0] - b[0])
-  let total = 0, start = null, end = null
-  for (const [s, e] of ranges) {
-    if (end === null) {
-      start = s
-      end = e
-    } else if (s <= end + 1) {
-      end = Math.max(end, e)
-    } else {
-      total += end - start + 1
-      start = s
-      end = e
-    }
-  }
-  if (end !== null) total += end - start + 1
-  return total
-}
+// The résumé (/cv/): skill cloud, experience, side projects and education, with a by-skill filter
+// that re-renders everything.
+import {coveredMonths, durStr, fmtDur, range} from "./dates.js"
+import {CATLBL, EDU, MODELBL, SIDE, WORK} from "./data.js"
+import {clear, el} from "./dom.js"
+import {CAT_ORDER, expand, SKILLS, tag} from "./skills.js"
+import {clearBadge, tagEl, tagRow} from "./tags.js"
 
 // Totals used as the denominator when filtering (professional experience, and side projects).
 const TOTAL_MONTHS = coveredMonths(WORK)
@@ -157,70 +82,6 @@ const groupedKeys = {}
 }
 const MAX_COUNT = Math.max(1, ...Object.values(COUNT))
 
-// --- tag element -----------------------------------------------------------
-// Small "×" badge shown on the tag/category currently used as the filter,
-// to make it obvious that clicking it again removes the filter. The cross is
-// drawn in CSS (see .tag-x) so it stays perfectly centred in its circle.
-// As a <button> (used in the Experience title) it clears the filter on its own.
-function clearBadge(lang, tagName = "span") {
-  const label = lang === "fr" ? "Retirer le filtre" : "Remove the filter"
-  const attrs = tagName === "button"
-    ? {class: "tag-x filter-clear", type: "button", "aria-label": label, title: label}
-    : {class: "tag-x", "aria-hidden": "true", title: label}
-  return el(tagName, attrs)
-}
-
-function tagEl(key, {cloud = false, lang = "en", active = false} = {}) {
-  const t = tag(key, lang)
-  // href is kept so Ctrl/Cmd/middle-click still opens the documentation; a plain click filters instead (see main.js).
-  // Category drives the background via a CSS class (so it can be themed for dark mode), not an inline colour.
-  const a = el("a", {
-    href: t.url,
-    target: "_blank",
-    rel: "noopener",
-    "data-skill": key,
-    "data-name": t.name,
-    class: (cloud ? "tag tag-cloud" : "tag") + " cat-" + t.cat + (active ? " tag-active" : "")
-  }, t.name)
-  if (cloud) {
-    const c = COUNT[key] || 1
-    a.style.fontSize = (0.78 + (c / MAX_COUNT) * 0.85).toFixed(2) + "rem"
-    const label = lang === "fr" ? (c > 1 ? c + " projets" : "1 projet") : (c > 1 ? c + " projects" : "1 project")
-    a.title = t.title + " · " + label
-  } else {
-    a.title = t.title
-  }
-  if (active) {
-    a.title += lang === "fr" ? " · cliquer pour retirer le filtre" : " · click to remove the filter"
-    a.append(clearBadge(lang))
-  }
-  return a
-}
-
-// A succession ("jest>vitest") renders as one group: the superseded tags struck through,
-// then the current one. They stay clickable, so filtering by a retired tool still finds the
-// items that once used it.
-function successionEl(entry, lang, opts) {
-  const keys = succession(entry)
-  const current = tag(keys[keys.length - 1], lang).name
-  const by = lang === "fr" ? "remplacé par " + current : "replaced by " + current
-  return el("span", {class: "tag-succ"}, keys.map((k, i) => {
-    const a = tagEl(k, {...opts, active: k === opts.activeKey})
-    if (i < keys.length - 1) {
-      a.classList.add("tag-past")
-      a.title += " · " + by
-    }
-    return a
-  }))
-}
-
-// opts.activeKey marks the tag matching the current filter with the "×" badge.
-function tagRow(keys, opts = {}) {
-  return el("div", {class: "tags"}, keys.map(k => k.includes(">")
-    ? successionEl(k, opts.lang, opts)
-    : tagEl(k, {...opts, active: k === opts.activeKey})))
-}
-
 // Small remote / hybrid / on-site indicator shown in an experience header.
 function modeBadge(mode, lang) {
   const m = mode && MODELBL[mode]
@@ -229,7 +90,7 @@ function modeBadge(mode, lang) {
 }
 
 // --- section renderers -----------------------------------------------------
-// Category label, rendered as a button so a click filters by that category (see main.js).
+// Category label, rendered as a button so a click filters by that category (see cv.js).
 // When it is the active filter, it carries the "×" badge like an active skill tag.
 function catEl(c, lang, active = false) {
   const b = el("button", {
@@ -254,7 +115,7 @@ function renderSkills(lang, q, key, cat) {
     root.append(el("div", {class: "skill-row skill-focus"},
       CATLBL[c] ? catEl(c, lang) : el("div", {class: "skill-cat"}, ""),
       el("div", {class: "skill-focus-body"},
-        tagEl(key, {cloud: true, lang, active: true}),
+        tagEl(key, {cloud: true, lang, active: true, count: COUNT[key], maxCount: MAX_COUNT}),
         el("span", {class: "skill-sep"}, ":"),
         el("a", {href: t.url, target: "_blank", rel: "noopener", class: "skill-doc"}, desc)
       )
@@ -270,7 +131,7 @@ function renderSkills(lang, q, key, cat) {
     if (!keys.length) return
     root.append(el("div", {class: "skill-row"},
       catEl(c, lang, c === cat),
-      el("div", {class: "tags cloud"}, keys.map(k => tagEl(k, {cloud: true, lang})))
+      el("div", {class: "tags cloud"}, keys.map(k => tagEl(k, {cloud: true, lang, count: COUNT[k], maxCount: MAX_COUNT})))
     ))
   })
 }
@@ -346,10 +207,6 @@ function renderEdu(lang, txt, q, key, cat) {
 }
 
 // --- public API ------------------------------------------------------------
-export function totalDuration(lang) {
-  return durStr(CAREER_START, null, lang)
-}
-
 // Re-render every dynamic area for the given language and query.
 // Any filter qualifies the Experience title ("Experience in <term>"): the recognised skill name when the
 // filter matches one exactly, otherwise the raw query. The Skills title only turns singular on an exact match.

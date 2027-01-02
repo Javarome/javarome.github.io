@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Jérôme Beau — CV</title>
+  <meta content="Jérôme Beau, Senior software developer & team leader" name="description">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+  <section class="card about" id="about">
+    <p class="loc">📍 <a href="https://www.google.com/maps/place/Nanterre,+France" rel="noopener" target="_blank">Nanterre
+      (92), France</a></p>
+    <img alt="Jérôme Beau" class="avatar" height="164" src="/avatar.png" width="164">
+    <div class="about-body">
+      <h1 class="name">Jérôme Beau <span class="aka">a.k.a. Javarome</span></h1>
+      <p class="role-title" data-i18n="title"></p>
+      <p class="statement" data-i18n="statement"></p>
+      <div class="links" id="links"></div>
+      <button class="button" data-i18n="print" id="print" type="button"></button>
+    </div>
+  </section>
+
+  <section class="card" id="skills">
+    <div class="section-head">
+      <h2 data-i18n="skills"></h2>
+      <input aria-label="Filter by skill" data-i18n-ph="searchPlaceholder" id="search" type="search">
+    </div>
+    <div id="skill-rows"></div>
+  </section>
+
+  <section id="experience">
+    <div class="section-head bare">
+      <h2 data-i18n="work"></h2>
+      <span class="total-dur" id="total-dur"></span>
+    </div>
+    <div class="exp-list" id="exp-list"></div>
+  </section>
+
+  <section id="projects">
+    <div class="section-head bare">
+      <h2 data-i18n="projects"></h2>
+      <span class="total-dur" id="side-dur"></span>
+    </div>
+    <div class="side-grid" id="side-grid"></div>
+    <p class="early-p">
+      <button class="early-link" id="early-link" type="button">↳ <span data-i18n="earlyLink"></span></button>
+    </p>
+  </section>
+
+  <section id="education">
+    <div class="section-head bare">
+      <h2><span data-i18n="education"></span> <span class="post-bac" data-i18n="postBac"></span></h2>
+      <span class="total-dur" id="edu-dur"></span>
+    </div>
+    <div class="edu-list" id="edu-list"></div>
+  </section>
+</main>
+
+<script src="/src/cv.js" type="module"></script>
+</body>
+</html>

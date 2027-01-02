@@ -157,7 +157,7 @@ abbr[title] {
   pointer-events: none;
 }
 
-.page {
+.wrap {
   position: relative;
   z-index: 1;
 }
@@ -205,6 +205,11 @@ abbr[title] {
   color: var(--text-3);
   font-size: 0.9rem;
   font-weight: 500;
+}
+
+.nav a[aria-current] {
+  color: var(--accent-strong);
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
 }
 
 #search {
@@ -344,7 +349,7 @@ abbr[title] {
   padding: 2rem 2.2rem;
 }
 
-#experience, #projects, #education, .spy + #skills {
+#experience, #projects, #education, .preview {
   margin-top: 3rem;
 }
 
@@ -752,6 +757,68 @@ button.skill-cat.cat-active .tag-x {
   gap: 0.7rem;
 }
 
+.section-intro {
+  margin: -0.4rem 0 1.5rem;
+  max-width: 72ch;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+/* Visual at the top of a project card, edge to edge. */
+.side-media {
+  position: relative;
+  margin: -1.3rem -1.4rem 0.3rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 1.1rem 1.1rem 0 0;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--pill-bg);
+}
+
+.side-media img,
+.side-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.side-code {
+  overflow: auto;
+  padding: 1.3rem 1.4rem;
+  background: #1b1e27;
+  color: #dfe3ee;
+  font: 0.76rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.media-toggle {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 20, 25, 0.65);
+  cursor: pointer;
+}
+
+/* Two bars while playing, a triangle once paused. */
+.media-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0.7rem 0.75rem;
+  border: solid #fff;
+  border-width: 0 0.22rem;
+}
+
+.media-toggle.paused::before {
+  inset: 0.65rem 0.65rem 0.65rem 0.8rem;
+  border: 0;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
 .side-desc {
   line-height: 1.5;
   color: var(--strong);
@@ -773,9 +840,130 @@ button.skill-cat.cat-active .tag-x {
 }
 
 .early-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   cursor: pointer;
   color: var(--accent);
   font-weight: 600;
+}
+
+/* --- articles ----------------------------------------------------- */
+.article-card {
+  padding: 0.5rem 1.7rem 1.2rem;
+  border-radius: 1.2rem;
+  box-shadow: 0 6px 28px rgba(20, 30, 60, 0.07);
+}
+
+.article-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.article {
+  padding: 1.1rem 0;
+}
+
+.article + .article {
+  border-top: 1px solid var(--hairline);
+}
+
+.article-date {
+  margin-left: 0.7rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.article-title {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.article-summary {
+  margin: 0.3rem 0 0;
+  max-width: 75ch;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+
+.article .tags {
+  margin-top: 0.6rem;
+}
+
+.follow {
+  margin: 1.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* --- buttons and filters ------------------------------------------- */
+.button {
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: oklch(0.52 0.14 256);
+  color: #fff;
+  font: 600 0.88rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 0.8rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.see-all {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.page-title {
+  margin: 0 0 1.2rem;
+  font-family: var(--display);
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.filter {
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.4rem;
+  border-radius: 1.1rem;
+}
+
+.filter #search {
+  width: 100%;
+  font-size: 1rem;
+}
+
+.filter-chips {
+  margin-top: 0.9rem;
+}
+
+button.tag {
+  border: 0;
+  font-family: inherit;
+}
+
+.tag-count {
+  margin-left: 0.35em;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.filter-status {
+  display: flex;
+  gap: 0.8rem;
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 /* --- education ---------------------------------------------------- */
@@ -824,10 +1012,6 @@ button.skill-cat.cat-active .tag-x {
   text-shadow: 0 0 6px #7dff7d;
   font-size: 1.65rem;
   letter-spacing: 0.02em;
-}
-
-.early-overlay[hidden] {
-  display: none;
 }
 
 .early-scan {
@@ -900,74 +1084,23 @@ button.skill-cat.cat-active .tag-x {
   }
 }
 
-@keyframes navspy {
-  0%, 100% {
-    color: var(--text-3);
-    background: rgba(47, 111, 214, 0);
-  }
-  8%, 92% {
-    color: var(--accent-strong);
-    background: rgba(47, 111, 214, 0.13);
-  }
-}
-
-/* --- CSS-only scrollspy (scroll-driven animations) ---------------- *
- * Each section owns a view-timeline; the matching nav link animates
- * along it. The detection band sits ~35px below the sticky header so
- * a clicked section lands squarely inside its "active" range. Falls
- * back to no highlight where scroll-driven animations are unsupported.
- * ------------------------------------------------------------------ */
-@supports (animation-timeline: view()) {
-  .page {
-    timeline-scope: --sec-skills, --sec-experience, --sec-projects, --sec-education;
-  }
-
-  .spy {
-    view-timeline-axis: block;
-    view-timeline-inset: 104px calc(100% - 128px);
-  }
-
-  #skills {
-    view-timeline-name: --sec-skills;
-  }
-
-  #experience {
-    view-timeline-name: --sec-experience;
-  }
-
-  #projects {
-    view-timeline-name: --sec-projects;
-  }
-
-  #education {
-    view-timeline-name: --sec-education;
-  }
-
-  .nav a[href="#skills"],
-  .nav a[href="#experience"],
-  .nav a[href="#projects"],
-  .nav a[href="#education"] {
-    animation: navspy linear;
-  }
-
-  .nav a[href="#skills"] {
-    animation-timeline: --sec-skills;
-  }
-
-  .nav a[href="#experience"] {
-    animation-timeline: --sec-experience;
-  }
-
-  .nav a[href="#projects"] {
-    animation-timeline: --sec-projects;
-  }
-
-  .nav a[href="#education"] {
-    animation-timeline: --sec-education;
-  }
-}
-
 @media (max-width: 640px) {
+  .header-inner {
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+
+  .nav {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .nav a {
+    padding-inline: 0.45rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
   .dates-wrap {
     text-align: left;
   }
@@ -979,5 +1112,197 @@ button.skill-cat.cat-active .tag-x {
   /* Full-width filter under the title on mobile, so it never crowds "Compétences". */
   #search {
     width: 100%;
+  }
+}
+
+/* --- print: a condensed résumé (/cv/) ------------------------------ */
+@media print {
+  @page {
+    size: A4;
+    margin: 11mm 13mm;
+  }
+
+  :root {
+    color-scheme: light;
+    --accent: #234f9e;
+    --accent-light: #234f9e;
+    --ink: #111;
+    --strong: #222;
+    --text-2: #333;
+    --text-3: #333;
+    --text-4: #444;
+    --muted: #444;
+    --faint: #555;
+    --faint-2: #555;
+    --bg: #fff;
+    --card-bg: #fff;
+    --hairline: #ddd;
+    --proj-rule: #ccc;
+    --tag-ink: #333;
+  }
+
+  html {
+    font-size: 9.8px;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  #bg-shader, .site-header, .footer, #search, #print, .early-p, .tag-x, .mode, .org-desc, .proj-detail {
+    display: none !important;
+  }
+
+  .wrap {
+    max-width: none;
+    padding: 0;
+  }
+
+  .card, .exp-card, .side-card, .edu-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .about {
+    gap: 1.5rem;
+    flex-wrap: nowrap;
+  }
+
+  .avatar {
+    width: 90px;
+    height: 90px;
+    box-shadow: none;
+  }
+
+  .loc {
+    top: 0;
+    right: 0;
+  }
+
+  .statement {
+    margin-bottom: 0.6rem;
+    max-width: none;
+  }
+
+  .links {
+    gap: 0.2rem 1.2rem;
+    margin: 0;
+  }
+
+  .link-pill {
+    padding: 0;
+    background: none;
+    font-size: 0;
+  }
+
+  .link-pill::after {
+    content: attr(data-address);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  #skills, #experience, #projects, #education {
+    margin-top: 1.5rem;
+    padding: 0;
+  }
+
+  .section-head, .section-head.bare {
+    margin-bottom: 0.6rem;
+    border-bottom: 1px solid #999;
+    break-after: avoid;
+  }
+
+  .section-head h2, .section-head.bare h2 {
+    font-size: 1.5rem;
+  }
+
+  .skill-row {
+    flex-wrap: nowrap;
+    padding: 0.2rem 0;
+  }
+
+  .skill-cat {
+    flex-basis: 120px;
+  }
+
+  /* Skills as plain comma-separated text. */
+  .tags, .tags.cloud {
+    display: block;
+    line-height: 1.45;
+  }
+
+  .tag, .tag-cloud {
+    padding: 0;
+    background: none;
+    font-size: 1rem !important;
+    font-weight: 400;
+    white-space: normal;
+  }
+
+  .tags > :not(:last-child)::after {
+    content: ", ";
+  }
+
+  .tag-succ {
+    display: inline;
+  }
+
+  .tag-past, .tag-succ > .tag + .tag::before {
+    display: none;
+  }
+
+  .exp-list, .edu-list {
+    gap: 0.9rem;
+  }
+
+  .exp-card, .side-card, .edu-card, .proj {
+    break-inside: avoid;
+  }
+
+  .card-head, .edu-card .card-head {
+    margin-bottom: 0.3rem;
+  }
+
+  .org {
+    font-size: 1.25rem;
+  }
+
+  .role {
+    display: inline;
+    margin-left: 0.6rem;
+  }
+
+  .dates, .dur {
+    display: inline;
+    margin-left: 0.5rem;
+  }
+
+  .proj-list {
+    gap: 0.35rem;
+  }
+
+  .proj-title {
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .proj .tags {
+    color: var(--muted);
+  }
+
+  .side-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem 1.5rem;
+  }
+
+  .side-card {
+    gap: 0.1rem;
+  }
+
+  .side-card .tags {
+    margin: 0;
   }
 }

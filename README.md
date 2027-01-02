@@ -29,33 +29,48 @@ Use `?site=personal` or `?site=pro` to force a version locally.
 ## Structure
 
 ```
-index.html          Page shell (header, sections, "early" overlay), static i18n hooks
-public/avatar.png   Avatar (served at site root as /avatar.png)
+index.html            Home: introduction and a preview of each page
+cv/index.html         Résumé: skills, experience, side projects, education; prints as a condensed PDF
+projects/index.html   Side projects, searchable
+articles/index.html   Articles, searchable
+public/media/         Project visuals: <name>.webp images, <name>.mp4 silent loops with their .webp poster
+public/avatar.png     Avatar (served at site root as /avatar.png)
 src/
-  main.js           Entry: language detection, i18n, wiring, filter, overlay
-  site.js           Professional / personal site detection, section & link order
-  data.js           Résumé content (person, links, work, side projects, education, translations)
-  skills.js         Skill catalogue (name, URL, category, description) + implied-skill graph
-  render.js         DOM rendering of every section + skill cloud + by-skill filter
-  background.js     Animated WebGL gradient background
-  styles.css        All styles (incl. CSS-only scrollspy via scroll-driven animations)
+  shell.js            Shared by all pages: site & language detection, header, footer, translations, URL parameters
+  home.js             Home page
+  cv.js, render.js    Résumé page: by-skill filter and rendering
+  projects.js         Side projects page
+  articles-page.js    Articles page
+  filter.js           Search by text and chips, used by both lists
+  cards.js            Project, article and experience cards
+  tags.js, media.js, dates.js, dom.js, early.js   Smaller building blocks
+  site.js             Professional / personal sites: page, link and project order
+  data.js             Résumé content (links, work, side projects, education, translations)
+  articles.js         Articles (title, URL, date, subjects, summaries) and the sites listing each of them
+  skills.js           Skill catalogue (name, URL, category, description) + implied-skill graph
+  background.js       Animated WebGL gradient background
+  styles.css          All styles, print included
 ```
 
 ## Notes
 
 - **Language** is auto-detected from the browser (`navigator.language`); `?lang=fr`
   or `?lang=en` forces one.
-- **Skill filter**: the search box in the header filters skills, experiences,
-  side projects and education by skill name (implied skills included).
-- **Skill cloud**: in the Skills section, tag size reflects how many projects a
-  skill was practised on (hover for the exact count).
-- **Scrollspy**: the active section is highlighted in the header purely in CSS
-  (`view-timeline` + `animation-timeline`); unsupported browsers simply show no
-  highlight.
-- **"I started earlier"** opens a retro CRT terminal overlay (the old
-  `early.html`), closed by clicking anywhere or pressing Esc.
+- **Printable résumé**: print `/cv/` (or use its button) to get a condensed A4 version. An active skill
+  filter applies to the printed version too.
+- **Résumé filter** (`/cv/?skill=Java`): filters skills, experiences, side projects and education by skill
+  name (implied skills included).
+- **Project and article search** (`?q=text&tags=a,b`): an item must contain every word and carry every
+  selected chip.
+- **Skill cloud**: in the résumé, tag size reflects how many projects a skill was practised on.
+- **Former addresses** (`/?skill=…`, `/#experience`, `/#projects`…) lead to the matching page.
+- **"I started earlier"** opens a retro CRT terminal overlay, closed by clicking anywhere or pressing Esc.
 
 ## Editing content
+
+- **Articles**: add an entry to `src/articles.js`. `topic`, `tags` and `sk` (skills) are its chips, `sites` says where it is listed: javarome.com only lists those of
+  medium.com/@javarome. Once an article is hosted here, only its `url` has to change.
+- **Project visuals**: the `media` of a project in `src/data.js` is a `video`, an `image` or a `code` excerpt.
 
 All résumé data lives in `src/data.js` (and skill definitions in `src/skills.js`).
 Add or edit an experience/project there; the page re-renders automatically.

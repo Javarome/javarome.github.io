@@ -10,101 +10,26 @@
   <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
       rel="stylesheet">
-  <link href="src/styles.css" rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
 </head>
 <body>
-<canvas aria-hidden="true" id="bg-shader"></canvas>
-
-<div class="page">
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="#about">Javarome</a>
-      <nav class="nav">
-        <a data-i18n="skills" href="#skills"></a> <a data-i18n="work" href="#experience"></a> <a data-i18n="projects"
-          href="#projects"></a> <a data-i18n="education" href="#education"></a>
-      </nav>
+<main class="wrap">
+  <section class="card about" id="about">
+    <p class="loc">📍 <a href="https://www.google.com/maps/place/Nanterre,+France" rel="noopener" target="_blank">Nanterre
+      (92), France</a></p>
+    <img alt="Jérôme Beau" class="avatar" height="164" src="/avatar.png" width="164">
+    <div class="about-body">
+      <h1 class="name">Jérôme Beau <span class="aka">a.k.a. Javarome</span></h1>
+      <p class="role-title" data-i18n="title"></p>
+      <p class="statement" data-i18n="statement"></p>
+      <div class="links" id="links"></div>
     </div>
-  </header>
+  </section>
 
-  <main class="wrap">
-    <section class="card about" id="about">
-      <p class="loc">📍 <a href="https://www.google.com/maps/place/Nanterre,+France" rel="noopener" target="_blank">Nanterre
-        (92), France</a></p>
-      <img alt="Jérôme Beau" class="avatar" height="164" src="avatar.png" width="164">
-      <div class="about-body">
-        <h1 class="name">Jérôme Beau <span class="aka">a.k.a. Javarome</span></h1>
-        <p class="role-title" data-i18n="title"></p>
-        <p class="statement" data-i18n="statement"></p>
-        <div class="links" id="links"></div>
-      </div>
-    </section>
 
-    <section class="card spy" id="skills">
-      <div class="section-head">
-        <h2 data-i18n="skills"></h2>
-        <input aria-label="Filter by skill" data-i18n-ph="searchPlaceholder" id="search" type="search">
-      </div>
-      <div id="skill-rows"></div>
-    </section>
+  <div id="home"></div>
+</main>
 
-    <section class="spy" id="experience">
-      <div class="section-head bare">
-        <h2 data-i18n="work"></h2>
-        <span class="total-dur" id="total-dur"></span>
-      </div>
-      <div class="exp-list" id="exp-list"></div>
-    </section>
-
-    <section class="spy" id="projects">
-      <div class="section-head bare">
-        <h2 data-i18n="projects"></h2>
-        <span class="total-dur" id="side-dur"></span>
-      </div>
-      <div class="side-grid" id="side-grid"></div>
-      <p class="early-p">
-        <span class="early-link" id="early-link" role="button" tabindex="0">↳ <span data-i18n="earlyLink"></span></span>
-      </p>
-    </section>
-
-    <section class="spy" id="education">
-      <div class="section-head bare">
-        <h2><span data-i18n="education"></span> <span class="post-bac" data-i18n="postBac"></span></h2>
-        <span class="total-dur" id="edu-dur"></span>
-      </div>
-      <div class="edu-list" id="edu-list"></div>
-    </section>
-
-    <footer class="footer">
-      <p>Jérôme Beau — <span data-i18n="title"></span> · <a data-i18n="otherSite" href="https://javarome.org" id="other-site"></a>
-      </p>
-    </footer>
-  </main>
-
-  <div class="early-overlay" hidden id="early">
-    <div aria-hidden="true" class="early-scan"></div>
-    <div class="early-inner">
-      <h1 class="early-title">Jérôme Beau<span data-i18n="earlyTitle"></span></h1>
-      <ul class="early-list">
-        <li><a href="https://en.wikipedia.org/wiki/Thomson_TO7" rel="noopener" target="_blank">TO7</a>: <a
-            href="https://en.wikipedia.org/wiki/Microsoft_Basic_1.0" rel="noopener" target="_blank">BASIC 1.0</a> (1983)
-        </li>
-        <li><a href="https://en.wikipedia.org/wiki/Amstrad_CPC" rel="noopener" target="_blank">Amstrad CPC</a> 464: <a
-            href="https://en.wikipedia.org/wiki/Locomotive_BASIC" rel="noopener" target="_blank">Locomotive BASIC</a>
-        </li>
-        <li><a href="https://en.wikipedia.org/wiki/PC1512" rel="noopener" target="_blank">PC-1512</a> &amp; other PC
-          clones: <a href="https://en.wikipedia.org/wiki/GW-BASIC" rel="noopener" target="_blank">GW-BASIC</a>/<a
-              href="https://en.wikipedia.org/wiki/IBM_BASIC#IBM_Advanced_BASIC" rel="noopener"
-              target="_blank">BASICA</a>, <a href="https://en.wikipedia.org/wiki/Turbo_Pascal" rel="noopener"
-              target="_blank">Turbo/Borland Pascal</a>, <a href="https://en.wikipedia.org/wiki/Delphi_(software)"
-              rel="noopener" target="_blank">Delphi</a>, Java</li>
-        <li>MacBook: Java, JavaScript &amp; TypeScript (AngularJS/Angular, NodeJS), Python, Swift<span aria-hidden="true"
-            class="cursor"></span></li>
-      </ul>
-      <p class="early-exit" role="button" tabindex="0">&gt; <span data-i18n="earlyExit"></span></p>
-    </div>
-  </div>
-</div>
-
-<script src="src/main.js" type="module"></script>
+<script src="/src/home.js" type="module"></script>
 </body>
 </html>
