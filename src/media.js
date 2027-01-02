@@ -39,7 +39,7 @@ export function mediaEl(media, url, lang, txt) {
 }
 
 // --- enlarged view -----------------------------------------------------------
-const HOVER_DELAY = 2000
+const HOVER_DELAY = 1500
 const MARGIN = 12
 
 function enlargeOnHover(node, media, url, lang, txt) {

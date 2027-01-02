@@ -50,7 +50,7 @@ src/
                       (`scroll-target-group`, `:target-current`), other browsers just show no highlight
   filter.js           Search by text and chips, used by both lists
   cards.js            Project, article and experience cards
-  media.js            Project visuals, enlarged after 2 s of hover with a view transition
+  media.js            Project visuals, enlarged after 1.5 s of hover with a view transition
   live.js             Live sites shown in the enlarged view (`live` in `SIDE`), loaded ahead out of sight
   tags.js, dates.js, dom.js, early.js   Smaller building blocks
   site.js             Professional / personal sites: page, link and project order

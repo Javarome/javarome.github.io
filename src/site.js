@@ -10,7 +10,7 @@ export const SITES = {
     nav: ["cv", "projects", "articles"],
     medium: "https://medium.com/@javarome",
     links: ["LinkedIn", "GitHub", "Stack Overflow", "Codepen", "X", "Email"],
-    projects: ["caniuseonmyproject.com", "ssg-api", "time", "thesteps.to", "testscript", "Cosmochrony", "UFO@home", "RR0"]
+    projects: ["caniuseonmyproject.com", "thesteps.to", "s4j", "ssg-api", "time", "testscript", "Cosmochrony", "UFO@home", "RR0"]
   },
   personal: {
     host: "javarome.org",
