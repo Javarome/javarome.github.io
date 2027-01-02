@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Development: A simple vanilla monorepo — Jérôme Beau</title>
+  <meta content="Setting up a monorepo with npm workspaces alone, without any dedicated tool." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/a-simple-vanilla-monorepo/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Development: A simple vanilla monorepo" property="og:title">
+  <meta content="Setting up a monorepo with npm workspaces alone, without any dedicated tool." property="og:description">
+  <meta content="https://javarome.com/articles/a-simple-vanilla-monorepo/" property="og:url">
+  <meta content="https://javarome.com/media/articles/a-simple-vanilla-monorepo/1.webp" property="og:image">
+  <meta content="2024-06-06" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Development: A simple vanilla monorepo</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-06">June 6, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Interest for mono-repositories has grown since 2016, when people learned with astonishment that <a href="https://research.google/pubs/why-google-stores-billions-of-lines-of-code-in-a-single-repository/">Google stored the major part of its code lines into a single repository</a>, using <a href="https://bazel.build/">Bazel</a>.</p>
+<p>But the main trend about using them started in 2021, with the introduction of <a href="https://docs.npmjs.com/cli/using-npm/workspaces">npm workspaces</a>, and <a href="https://classic.yarnpkg.com/lang/en/docs/workspaces/">yarn supported it since its first version</a>. Since then, a number of products were built on those foundations, like <a href="https://lerna.js.org/">Lerna</a>, <a href="https://turbo.build/repo">Turbo</a>, <a href="https://nx.dev/">Nx</a> and <a href="https://bazel.build/">many others</a> since then.</p>
+<h2 id="why">Why</h2>
+<p>A most common motivation for using a monorepo is to reference common types between a client and a server: when some request or response payload format changes, you don’t want to (forget to) update it on both sides.</p>
+<figure>
+  <img alt="One directory per workspace under the main app root, and one single directory to host packages dependencies. Packages dependencies are in red." height="424" loading="lazy" src="/media/articles/a-simple-vanilla-monorepo/1.webp" width="320">
+  <figcaption>One directory per workspace under the main app root, and one single directory to host packages dependencies. Packages dependencies are in red.</figcaption>
+</figure>
+<p>To do so, you’ll typically want to create some “common” or “shared” package that both your client and server would reference. However, publishing and referencing a new version of such a package any time a change occurs in common types (even in a private repository) would be as much a pain during development than updating the types manually on each side.</p>
+<h2 id="how">How</h2>
+<p><em>Here we will describe monorepo setup using npm, as this is the (less hyped but) </em><a href="https://dev.to/wojtekmaj/package-manager-wars-the-real-picture-e9p"><em>most popular</em></a><em> package manager (with the advantage of being </em><a href="https://nodejs.org/en/learn/getting-started/an-introduction-to-the-npm-package-manager"><em>shipped with Node</em></a><em>).</em></p>
+<p>To avoid publishing changes in packages, files from other packages should be accessible just like any local path. Before built-in support for “workspaces”, package managers allowed this through <a href="https://en.wikipedia.org/wiki/Symbolic_link">symbolic linking</a>, which could be configured using commands like <code><a href="https://docs.npmjs.com/cli/v10/commands/npm-link">npm link</a></code>.</p>
+<h3 id="using-workspaces">Using workspaces</h3>
+<p>All you have to do is to declare modules in the <code>workspaces</code> property your main <code>package.json</code>:</p>
+<pre><code class="language-json">{
+  "name": "app",
+  "workspaces": [
+    "client",
+    "common",
+    "server"
+  ]
+}</code></pre>
+<p>Then just create modules sub-directories with their own <code>package.json</code> with references to dependent workspaces. For instance:</p>
+<pre><code class="language-json">{
+  "name": "@app/client",
+  "dependencies": {
+    "@app/common": "*"
+  }
+}</code></pre>
+<p>Of course, each workspace will also have its own dependencies, which will be implicitly installed <em>at the root level</em> in a single <code>node_modules</code> directory when running <code>npm install</code> from that root.</p>
+<p>and reference other packages using the app name. For instance a source file from the <code>client</code> package might contain:</p>
+<pre><code class="language-ts">import { CommonType } from "@app/common/src/index.js"</code></pre>
+<p>To insert such import, just type the name, and IDEs like JetBrains WebStorm <a href="https://www.jetbrains.com/help/webstorm/settings-auto-import.html">will be able to import such a full path for you</a>.</p>
+<h3 id="building">Building</h3>
+<p>Now, what about building for production? Both <code>client</code> and <code>server</code> need to be deployed along with their dependent <code>common</code> code.</p>
+<p>Hopefully, build tools like <a href="https://vitejs.dev/">vite</a> will detect dependencies from sources and generate production code including such dependencies:</p>
+<pre><code class="language-json">{
+  "name": "@app/client",
+  "type": "module",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build --mode production"
+  },
+  "dependencies": {
+    "@app/common": "*"
+  }
+  "devDependencies": {
+    "vite": "^5.2.12"
+  }
+}</code></pre>
+<p>Should you target ES modules (and you should) like in this example, just specify it in <code>vite.config.js</code>:</p>
+<pre><code class="language-ts">export default {
+  build: {
+    target: 'esnext'
+  }
+}</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p>With no other tool or package than a standard Node install, it is simple to setup a monorepo. A build tool remains required to build for production.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

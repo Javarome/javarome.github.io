@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>UI/UX: Myths and misconceptions — Jérôme Beau</title>
+  <meta content="UI is not about looks, CSS is coding, and the interface should come first: a few received ideas put right." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/ui-ux-myths-and-misconceptions/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="UI/UX: Myths and misconceptions" property="og:title">
+  <meta content="UI is not about looks, CSS is coding, and the interface should come first: a few received ideas put right." property="og:description">
+  <meta content="https://javarome.com/articles/ui-ux-myths-and-misconceptions/" property="og:url">
+  <meta content="https://javarome.com/media/articles/ui-ux-myths-and-misconceptions/1.webp" property="og:image">
+  <meta content="2020-06-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>UI/UX: Myths and misconceptions</h1>
+<p class="post-subtitle">Appearances can be deceptive</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-06-25">June 25, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="The “Unix” 3D file system featured in Jurassik Park (1993) dumfounded many developers as a beautiful but impracticable one. It was a real (demo) SGI software though, known as FSN or “Fusion”." height="554" loading="lazy" src="/media/articles/ui-ux-myths-and-misconceptions/1.webp" width="1015">
+  <figcaption>The “Unix” 3D file system <a href="https://www.youtube.com/watch?v=dxIPcbmo1_U">featured in Jurassik Park</a> (1993) dumfounded many developers as a beautiful but impracticable one. It was a real (demo) SGI software though, known as <a href="https://en.wikipedia.org/wiki/Fsn_%28file_manager%29">FSN or “Fusion”</a>.</figcaption>
+</figure>
+<p>Some years ago I stepped in my manager’s office to tell him that I decided to leave the company to do frontend development: I lacked real experience in that field and I wanted to be better at it. He replied to me that frontend development was not “real development” and that comforted me in my decision: frontend deserved to be better known.</p>
+<h2 id="it-is-not-about-aesthetics">It is not about aesthetics</h2>
+<p>If you’re building UI/UX based on what is considered “beautiful” or not, you’re in trouble. Someone will “like” it, someone else will not, and you might never be able to understand why, because all these terms are <strong>subjective</strong>. As a result, <em>you won’t be able to explain and justify your choice </em>in an understandable (objective, shareable) way.</p>
+<h3 id="primary-goals">Primary goals</h3>
+<p>So the <em>primary</em> goal of an UI is not to please some user’s eye but rather:</p>
+<ol>
+  <li><strong>drive the user</strong> toward what you want her/him to do: understand a message or some information (provide visual hints), engage <em>actions</em> (buy, subscribe, etc) ;</li>
+  <li><strong>ease the User</strong>’s eXperience (reduce number of clicks, etc.) so that the first objective can be fulfilled. The more the UX will be practicable, the more your UI will reach the goals you expect it to reach.</li>
+</ol>
+<p>So what you have to focus <em>first</em> is <strong>usability</strong>, because a “beautiful” interface can be unusable (whereas it is easy to make a usable interface look beautiful).</p>
+<p>Once you start to approach UX this way, making decisions becomes <a href="/articles/design-what-is-simple/">simpler</a>: there are less debates because you speak of objective, ideally <em>mesurable</em> arguments (number of clicks, number of visual elements and possible actions, etc.).</p>
+<p>If something is deemed “better”, you must be able to explain <em>why</em> with a concrete usage example. Ideally, you should be able to compare your proposal with others on a given use case, and demonstrate that your proposal is better for most use cases.</p>
+<h3 id="secondary-goal">Secondary goal</h3>
+<p>This is not like saying that having your users find your UI to be “cool” or “looks nice” is not a good thing. Making users appreciate or even <em>be proud of using something cool </em>will probably boosts the User Experience, but atop of good usability.</p>
+<h2 id="polling-is-risky">Polling is risky</h2>
+<p>A common technique to get feedback on a design proposal is the poll. However in most cases it will be highly biased, because:</p>
+<ol>
+  <li>you often <strong>asks your colleagues instead of the targeted users </strong>as it is far more easy to do and a convenient way to get approval of your management at the same time. Of course your colleagues are humans and can qualify as any application end users, but they probably do not match the <a href="https://fr.wikipedia.org/wiki/Persona_%28marketing%29"><em>personas</em></a> of the design project.</li>
+  <li>you ask a <strong>too small panel</strong> (typically the size of your project team) to be significant. So another poll would probably yield different results if asked to a different panel.</li>
+</ol>
+<h2 id="css-is-coding">CSS is coding</h2>
+<p>This is something very hard to admit for developers, but this is something important to acknowledge because, if not, CSS work <em>will never be done correctly</em>, as too technical for most designers and too clumsy for most developers.</p>
+<h3 id="technically-speaking">Technically speaking</h3>
+<p>Indeed, many developers argue that CSS is not coding because when using it:</p>
+<ul>
+  <li>they can’t use <strong>imperative</strong> programming instructions ;</li>
+  <li><a href="/articles/implementation-a-better-css/">it seems ill-designed and inconsistent to them</a>.</li>
+</ul>
+<p><em>Are blinds ill-designed or is the Family Guy not used to them?</em></p>
+<p>As a result, they’re having a hard time mastering it. But <em>liking a language or not is not what makes it a language or not</em>.</p>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/mikeal/status/1105166813871058944">
+    <p lang="en">Many people seem to think CSS is “easy” or at least easier than the things they do. These people are *always* terrible at CSS and somehow don’t respect a discipline they have not been able to attain.<br><br>I’ve been trying to do CSS for 15 years and am, at best, mediocre. It’s hard.</p>
+    <footer>Mikeal Rogers (@mikeal), <a href="https://x.com/mikeal/status/1105166813871058944">March 11, 2019</a></footer>
+  </blockquote>
+</figure>
+<p>So, let’s face it: <code>color: red</code> is a <strong>declarative</strong> instruction to set the color to red. It is just a different way of writing the <code>setColor(red)</code> imperative instruction. For sure, you won’t build a database using CSS (but you can build a <a href="https://codepen.io/Knogobert/pen/bEMbdr">calculator</a> or even <a href="https://stackoverflow.com/a/5239256/650104">show it is Turing-complete</a>) because <em>it is not intended to be</em>. <a href="https://notlaura.com/css-is-a-programming-language">It is a Domain-Specific Language (DSL)</a> and that domain is User Interfaces (UI).</p>
+<p>Aside of all this, one may find more traditional programming language features in the latest versions of CSS (like <code><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@import">@import</a></code>, <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties"><strong>variables</strong></a>, <code><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/calc">calc()</a></code><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/calc">ulated</a> values) or <a href="https://developer.mozilla.org/en-US/docs/Glossary/CSS_preprocessor">CSS <strong>pre-processors</strong></a> (which include <a href="https://sass-lang.com/documentation/at-rules/function"><strong>functions</strong></a> or <a href="https://sass-lang.com/documentation/at-rules/control/for"><strong>loops</strong></a> and <a href="https://sass-lang.com/documentation/at-rules/control/if"><strong>ifs</strong></a> imperative statements for instance).</p>
+<h3 id="why-does-it-matter">Why does it matter?</h3>
+<p>That misconception would not be more worth discussing as the gender of angels if it hadn’t bad consequences on how CSS is handled is projects:</p>
+<ul>
+  <li><strong>CSS is not handled but workarounded</strong>: Because of the way CSS is badly considered by many developers, they <em>fallback</em> on pre-coded design systems (such as <a href="https://getbootstrap.com/docs/3.4/css/">Bootstrap</a>) which promise to do nice things without getting your hands dirty. But as you don’t masterize CSS, <a href="/articles/design-third-party-dependencies/">you end up doing <em>their</em> stuff</a>: you don’t use Bootstrap to build you website, you adapt your website to what Bootstrap does and supports. You get limited, and fail to build a User eXperience that makes you look different from competitors.</li>
+  <li><strong>(Real) CSS workload is underestimated</strong>: As programming is reputed the most complicated part of a project, considering CSS as <em>not</em> programming is putting it in the “easy” bucket. But, as for any language, you can achieve expected results with more or less code, more or less effort, and more or less and quality. CSS coding, like any coding activity, it is not only about the <em>what</em> (the result in terms of appearance but also rendering <strong>performance</strong>) but also about the <em>how</em>: the <strong>reusability </strong>and the <strong>maintainability </strong>of the CSS code, and maintaining stylesheets correctly on big projects is one of the toughest task I ever did. I requires <em>a lot</em> or rigor.<br>The consequence is that it is far from being a negligible task in terms of time (if you don’t want to write a mess, but it will be even more costly to maintain a mess). Even when using an off-the-shelf design system, it can be very difficult to make it do something out of its tracks. So book that time correctly, don’t underestimate it.</li>
+</ul>
+<p>So if you didn’t already, <em>learn</em> CSS instead of dodging it. There is no easy path to do it (especially with a confusing language like CSS) but you gain a better freedom of implementation and will not be a <a href="/articles/design-third-party-dependencies/">slave of your dependencies</a> anymore.</p>
+<p><em>“People brag about sucking at CSS just like they brag about sucking at maths” told me a colleague once. How true.</em></p>
+<h2 id="it-should-come-first">It should come first</h2>
+<p>No development starts with absolute <strong>abstractions </strong>out of thin air, as all of them aim to fit a <strong>use case</strong>. Provided this software is aimed for humans, every such a use case implies an UI to convey its inputs and outputs in an efficient and convenient manner (UX).</p>
+<p>So as the first link of the software chain that produces added value, a User Interface is far from being some kind of lipstick you put on your app at the end of its development.</p>
+<p>Drawing wireframes is a way of writing the requirements for your app, and this will drive all the rest: which backend API you need, what structure data should have, and so forth. If you don’t approach development <em>from</em> the UI, you will find yourself <strong>adapting</strong> your UI to your backend or, worse, tweaking your UI to match your backend constraints (data granularity, push/pull issues). <em>Often exploring UI cases reveals misses in your backend design</em>.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

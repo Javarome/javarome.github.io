@@ -766,7 +766,7 @@ button.skill-cat.cat-active .tag-x {
 
 /* Visual at the top of a project card, edge to edge. */
 .side-media {
-  position: relative;
+  display: block;
   margin: -1.3rem -1.4rem 0.3rem;
   aspect-ratio: 16 / 10;
   overflow: hidden;
@@ -784,11 +784,61 @@ button.skill-cat.cat-active .tag-x {
 }
 
 .side-code {
-  overflow: auto;
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
   padding: 1.3rem 1.4rem;
   background: #1b1e27;
   color: #dfe3ee;
   font: 0.76rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Enlarged view of a thumbnail, as large as the window and the file allow. */
+.media-view {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(1040px, 100vw - 24px, (100vh - 6rem) * 1.6);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--card-border);
+  border-radius: 1.1rem;
+  background: var(--card-bg);
+  color: var(--text-2);
+  box-shadow: 0 24px 80px rgba(10, 15, 35, 0.45);
+  transition: opacity 0.18s, scale 0.18s;
+}
+
+@starting-style {
+  .media-view:popover-open {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-view {
+    transition: none;
+  }
+}
+
+.media-view-visual {
+  position: relative;
+}
+
+.media-view img,
+.media-view video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.media-view p {
+  margin: 0;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.9rem;
 }
 
 .media-toggle {
@@ -964,6 +1014,447 @@ button.tag {
   margin: 0.8rem 0 0;
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+/* --- article page --------------------------------------------------- */
+/* One column, so that wide code scrolls inside its block. */
+.post {
+  min-width: 0;
+  padding: 2.4rem clamp(1.2rem, 6vw, 4.5rem);
+  overflow-wrap: break-word;
+  line-height: 1.7;
+}
+
+.post > * {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.post > header {
+  margin-bottom: 2rem;
+}
+
+.post h1, .post h2, .post h3 {
+  font-family: var(--display);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  scroll-margin-top: 5rem;
+}
+
+.post h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 5vw, 2.4rem);
+}
+
+.post h2 {
+  margin-top: 2.6rem;
+  font-size: 1.5rem;
+}
+
+.post h3 {
+  margin-top: 2rem;
+  font-size: 1.15rem;
+}
+
+.anchor {
+  margin-left: 0.4em;
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+:is(h2, h3):hover > .anchor, .anchor:focus-visible {
+  opacity: 1;
+}
+
+.post-subtitle {
+  margin: 0.6rem 0 0;
+  color: var(--text-4);
+  font-size: 1.15rem;
+}
+
+.post-lead {
+  font-size: 1.1rem;
+}
+
+.post-meta {
+  margin: 0.8rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.post-medium a {
+  white-space: nowrap;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.post-medium a:hover {
+  color: var(--accent-strong);
+}
+
+.post li {
+  margin-block: 0.35rem;
+}
+
+.post hr {
+  width: 6rem;
+  margin-block: 2.5rem;
+  border: 0;
+  border-top: 1px solid var(--field-border);
+}
+
+.post blockquote {
+  margin-block: 1.5rem;
+  padding-left: 1.2rem;
+  border-left: 3px solid var(--accent);
+  color: var(--text-3);
+}
+
+.post .tweet {
+  margin: 0;
+  text-align: left;
+}
+
+.post .tweet footer {
+  font-size: 0.85rem;
+}
+
+.post code {
+  padding: 0.1em 0.3em;
+  border-radius: 0.3em;
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  font: 0.88em ui-monospace, Menlo, Consolas, monospace;
+}
+
+.post pre {
+  margin-block: 1.4rem;
+  padding: 1.1rem 1.3rem;
+  border-radius: 0.8rem;
+  background: #1b1d27;
+  color: #e4e6ef;
+  overflow-x: auto;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.post pre code {
+  padding: 0;
+  background: none;
+}
+
+.post figure {
+  margin-block: 2rem;
+  text-align: center;
+}
+
+.post img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+.post iframe {
+  width: 100%;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.post .video {
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.post figcaption, .embed-link {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.post-nav {
+  margin-top: 1.5rem;
+  font-size: 0.92rem;
+}
+
+.post-nav p {
+  margin: 0.4rem 0;
+}
+
+.code {
+  position: relative;
+  margin-block: 1.4rem;
+}
+
+.code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #454a5e;
+  border-radius: 0.5rem;
+  background: #2b2e3c;
+  color: #e4e6ef;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.code-copy::before {
+  content: "";
+  width: 0.95rem;
+  height: 0.95rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8.5' height='8.5' rx='1.5'/%3E%3Cpath d='M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.code-copy-labels {
+  display: grid;
+  text-align: left;
+}
+
+.code-copy-labels > * {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.code-copy[data-state="copy"] [data-label="copy"],
+.code-copy[data-state="copied"] [data-label="copied"],
+.code-copy[data-state="failed"] [data-label="failed"] {
+  visibility: visible;
+}
+
+/* Inverted once copied. */
+.code-copy[data-state="copied"] {
+  border-color: #e4e6ef;
+  background: #e4e6ef;
+  color: #1b1d27;
+}
+
+.code-copy[data-state="copied"]::before {
+  background: #1f7a3a;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+
+.code-copy:not([data-state="copied"]):hover {
+  background: #3a3e50;
+}
+
+/* Shown when hovering the code, and always where nothing can hover it. */
+@media (hover: hover) {
+  .code-copy {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .code:hover > .code-copy, .code:focus-within > .code-copy {
+    opacity: 1;
+  }
+}
+
+.post .cm-editor {
+  overflow: hidden;
+  border-radius: 0.8rem;
+  font-size: 0.836rem;
+}
+
+/* --- back to the list ------------------------------------------------ */
+.post-back {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  margin-bottom: 1.2rem;
+  padding: 0.5rem 0.9rem;
+  border: var(--card-border);
+  border-radius: 0.8rem;
+  background: var(--card-bg);
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.post-back:hover {
+  color: var(--accent-strong);
+}
+
+/* --- structure of an article ----------------------------------------- */
+.toc {
+  margin-bottom: 1.2rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.toc summary {
+  padding: 0.35rem 0.7rem;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toc-label {
+  display: inline-block;
+  position: relative;
+  vertical-align: bottom;
+}
+
+.toc-title {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toc-label.titled > * {
+  visibility: hidden;
+}
+
+.toc-label.titled > .toc-title {
+  display: block;
+  visibility: visible;
+}
+
+/* The links of the group know which of their targets the page is scrolled to. */
+.toc nav {
+  scroll-target-group: auto;
+}
+
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc ol ol {
+  padding-left: 0.9rem;
+}
+
+.toc a {
+  display: block;
+  padding: 0.28rem 0.7rem;
+  border-left: 2px solid transparent;
+  color: var(--text-3);
+}
+
+.toc a:target-current {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+@media (max-width: 1099.98px) {
+  /* On the same line as the label of the structure. */
+  .post-layout {
+    position: relative;
+  }
+
+  .post-layout > .post-back {
+    position: absolute;
+  }
+
+  .toc {
+    position: sticky;
+    top: 3.9rem;
+    z-index: 5;
+    width: fit-content;
+    margin-left: auto;
+    border: var(--card-border);
+    border-radius: 0.8rem;
+    background: var(--card-bg);
+    box-shadow: 0 6px 20px rgba(20, 30, 60, 0.14);
+  }
+
+  .toc summary {
+    padding: 0.5rem 0.9rem;
+    white-space: nowrap;
+  }
+
+  .toc nav {
+    position: absolute;
+    /* Touches the label, so that the pointer can go from one to the other. */
+    inset: 100% -1px auto auto;
+    box-sizing: border-box;
+    width: min(22rem, 100vw - 3rem);
+    max-height: 65vh;
+    padding: 0.6rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: var(--card-border);
+    border-radius: 0.8rem;
+    background: var(--card-bg);
+    box-shadow: 0 16px 50px rgba(10, 15, 35, 0.35);
+  }
+
+  .toc a {
+    padding-block: 0.5rem;
+  }
+
+  /* Sections stop below both the header and the label. */
+  .post h2, .post h3 {
+    scroll-margin-top: 8rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .wrap-wide {
+    max-width: 1320px;
+  }
+
+  .post-layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .post-layout > .post-back {
+    grid-column: 1 / -1;
+    margin-bottom: -0.5rem;
+  }
+
+  .toc {
+    position: sticky;
+    top: 4.6rem;
+    box-sizing: border-box;
+    max-height: calc(100vh - 6rem);
+    margin: 0;
+    padding: 1rem 0.6rem;
+    overflow-y: auto;
+    border: var(--card-border);
+    border-radius: 1.1rem;
+    background: var(--card-bg);
+  }
+
+  /* Always unfolded here: no marker. */
+  .toc summary {
+    list-style: none;
+  }
+
+  .toc-label {
+    display: block;
+  }
+
+  .toc summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Only the current section shows its subsections, so that the whole structure stays in view. */
+  @supports selector(:target-current) {
+    .toc li:not(:has(:target-current)) > ol {
+      display: none;
+    }
+  }
 }
 
 /* --- education ---------------------------------------------------- */
@@ -1149,7 +1640,7 @@ button.tag {
     background: #fff;
   }
 
-  #bg-shader, .site-header, .footer, #search, #print, .early-p, .tag-x, .mode, .org-desc, .proj-detail {
+  #bg-shader, .site-header, .footer, .post-nav, .toc, .anchor, .code-copy, .post-back, .post-medium, .post iframe, #search, #print, .early-p, .tag-x, .mode, .org-desc, .proj-detail {
     display: none !important;
   }
 

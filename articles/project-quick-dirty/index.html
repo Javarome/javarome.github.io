@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Project: Quick &amp; dirty — Jérôme Beau</title>
+  <meta content="Speed today against cost tomorrow: how technical debt builds up, when to deal with it, and how long the product is meant to last." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/project-quick-dirty/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Project: Quick &amp; dirty" property="og:title">
+  <meta content="Speed today against cost tomorrow: how technical debt builds up, when to deal with it, and how long the product is meant to last." property="og:description">
+  <meta content="https://javarome.com/articles/project-quick-dirty/" property="og:url">
+  <meta content="https://javarome.com/media/articles/project-quick-dirty/1.webp" property="og:image">
+  <meta content="2020-06-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Project: Quick &amp; dirty</h1>
+<p class="post-subtitle">Dijkstra would not like it</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-06-25">June 25, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="“I mean, if 10 years from now, when you are doing something quick and dirty, you suddenly visualize that I am looking over your shoulders and say to yourself “Dijkstra would not have liked this”, well, that would be enough immortality for me.” — Edsger W. Dijkstra, both leader in the pursuit of simplicity and the abolition of the GOTO statement from programming." height="500" loading="lazy" src="/media/articles/project-quick-dirty/1.webp" width="437">
+  <figcaption>“I mean, if 10 years from now, when you are doing something quick and dirty, you suddenly visualize that I am looking over your shoulders and say to yourself “Dijkstra would not have liked this”, well, that would be enough immortality for me.” — Edsger W. Dijkstra, both leader in the pursuit of <a href="/articles/design-what-is-simple/">simplicity</a> and the abolition of the GOTO statement from programming.</figcaption>
+</figure>
+<p>Nine times out of ten, when you ask managers to pick among different implementation options, they answer:</p>
+<blockquote>The <a href="/articles/design-what-is-simple/">simpler</a>.</blockquote>
+<p>which is a shy way to say:</p>
+<blockquote>The quicker.</blockquote>
+<p>which sounds frustrating as if they didn’t pick attention to the pros and cons you just described, as if the only criterion was <strong>speed</strong>. All they have in mind at this time is the next delivery date and they just compare two short-term costs:</p>
+<pre><code class="language-text">cost (quick) &lt; cost (clean)</code></pre>
+<p>Which is usually true. However this is using the “quick” part of the equation only. The full equation goes like this:</p>
+<pre><code class="language-text">  cost (quickAndDirty) 
+= cost (quick) 
++ <strong>cost (dirty)</strong></code></pre>
+<p>What is <code>cost (dirty)</code> exactly? It is the time developers will spend to re-write or refactor the <code>quick</code> code in a way that it is <strong>maintainable</strong>, so that further developments will not slow down.</p>
+<p>However, as that cleanup operation implies <em>re-writing</em> (i.e. dumping the quick code and replacing it by the <em>clean</em> version), we can state that:</p>
+<pre><code class="language-text">  cost (quickAndDirty) 
+= cost (quick) 
++ <strong>cost (clean)</strong></code></pre>
+<p>and so that:</p>
+<pre><code class="language-text">cost (quickAndDirty) &gt; cost (clean)</code></pre>
+<h2 id="impact-over-time">Impact over time</h2>
+<p>To illustrate this approach and alternatives, we built a <a href="https://docs.google.com/spreadsheets/d/1L-c_pKrpIXxFgj9YyHDnbKvLecSnHD8EB61yK0c574g/edit?usp=sharing">model</a> to simulate:</p>
+<ul>
+  <li>the <strong>cost</strong> (time spent) of development ;</li>
+  <li>the technical <strong>debt</strong>, which is the sum of all quick code ;</li>
+  <li>the codebase <strong>maintainability</strong>, i.e. the ability to read/understand it and change it.</li>
+  <li>the <strong>delivery</strong> pace as the amount of features shipped without regressions.</li>
+</ul>
+<figure>
+  <img alt="Even when coded “cleanly” (debt is zero here), the complexity of the built software increases over time along with the code size (accumulation of new features delivered). Without regular refactoring, the maintainability decreases as the code gets more and more complex and the cost of adding new features in such a poor code increases. The curve of delivery flattens and in the end you cannot deliver anymore (logarithmic scales are used here to better show evolutions over time)." height="539" loading="lazy" src="/media/articles/project-quick-dirty/2.webp" width="872">
+  <figcaption>Even when coded “cleanly” (debt is zero here), the complexity of the built software increases over time along with the code size (accumulation of new features delivered). Without regular refactoring, the <strong>maintainability decreases as the code gets more and more complex</strong> and the cost of adding new features in such a poor code increases. The curve of <strong>delivery flattens</strong> and in the end you cannot deliver anymore (logarithmic scales are used here to better show evolutions over time).</figcaption>
+</figure>
+<p>Now let’s look at the worse-case scenario of doing only quick &amp; dirty development instead of clean ones:</p>
+<figure>
+  <img alt="As the technical debt increases, maintainability decreases half earlier, down to a level where no delivery can be done anymore (flatline of shipping) as the code got too hard to maintain without breaking things. The cost of development curve steepens for the same reasons: because of the poor quality code, it takes longer and longer to produce new features without breaking existing ones." height="523" loading="lazy" src="/media/articles/project-quick-dirty/3.webp" width="846">
+  <figcaption>As the technical debt increases, <strong>maintainability decreases half earlier</strong>, down to a level where <strong>no delivery can be done anymore</strong> (flatline of shipping) as the code got too hard to maintain without breaking things. The cost of development curve steepens for the same reasons: because of the poor quality code, it takes longer and longer to produce new features without breaking existing ones.</figcaption>
+</figure>
+<p>So even with speed as the single criterion, we can see that repeated <em>local</em> speed (the “quick” part with “dirty” effects) impairs <em>global</em> speed (delivery pace).</p>
+<h3 id="when-to-handle-technical-debt">When to handle technical debt?</h3>
+<p>Actually the cost of a technical debt can only be accounted to a subsequent development iteration (which makes it even less noticeable at start). This can be the immediate next one:</p>
+<pre><code class="language-text">  cost (quickNDirt1) 
+= cost (quick1)</code></pre>
+<pre><code class="language-text">  cost (cleanDev2)
+= <strong>cost (dirty1) 
+</strong>+ cost (dev2)</code></pre>
+<p>In that scenario systematic immediate cleanup of the dirty code make things better:</p>
+<figure>
+  <img alt="With systematic cleanup the debt never increases more than one iteration. Maintainability gets jagged (because of each dirty-then-cleanup cycle) but keeps an acceptable level longer, allowing to deliver longer as well. Cost is sometimes higher tough, as cleaning is more costly (=2) than dirtying (=1)." height="533" loading="lazy" src="/media/articles/project-quick-dirty/4.webp" width="863">
+  <figcaption>With systematic cleanup <strong>the debt never increases more than one iteration</strong>. Maintainability gets jagged (because of each dirty-then-cleanup cycle) but <strong>keeps an acceptable level longer</strong>, allowing to <strong>deliver longer</strong> as well. Cost is sometimes higher tough, as cleaning is more costly (=2) than dirtying (=1).</figcaption>
+</figure>
+<p>However cleanup phases (accounted as the “cost of dirty”) can also be delayed (they are often), and occur to some later iteration:</p>
+<pre><code class="language-text">  cost (quickNDirt1)
+= cost (quick1)</code></pre>
+<pre><code class="language-text">  cost (dev2)
+= cost (dev2)</code></pre>
+<pre><code class="language-text">  cost (cleanDev3)
+= <strong>cost (dirty1) 
+</strong>+ cost (dev3)</code></pre>
+<p>But each new quick &amp; dirty code in the interim will add up to the debt:</p>
+<pre><code class="language-text">  cost (quickNDirt1)
+= cost (quick1)</code></pre>
+<pre><code class="language-text">  cost (quickNDirt2)
+= cost (quick2)</code></pre>
+<pre><code class="language-text">  cost (cleanDev3)
+= <strong>cost (dirty1) 
+</strong>+ <strong>cost (dirty2) 
+</strong>+ cost (dev3)</code></pre>
+<p>Now let’s test a fool hypothesis: could letting the debt increase be beneficial in any way?</p>
+<figure>
+  <img alt="Not resolving all the debt makes it increase progressively. The cost saved by not cleaning up all the debt (quick dev) is actually increased by the bad consequences on maintainability, which falls earlier, thus impairing the delivery capability more quickly." height="541" loading="lazy" src="/media/articles/project-quick-dirty/5.webp" width="876">
+  <figcaption>Not resolving all the debt makes it increase progressively. The <strong>cost saved by not cleaning up all the debt</strong> (quick dev) is actually increased by the bad consequences on <strong>maintainability, which falls earlier</strong>, thus impairing the delivery capability more quickly.</figcaption>
+</figure>
+<p>This doesn’t seem to be a good solution as increasing letting the debt grow costs you more in the end (as any debt does). One could say that you pay maintainability “interests” in this case.</p>
+<h2 id="even-clean-code-requires-refactoring">Even clean code requires refactoring</h2>
+<p>But that is not enough. As we saw in the first graph, writing only “clean” code warrants a good delivery but still at an increasing cost, because even clean code requires periodic <a href="https://refactoring.com"><strong>refactoring</strong></a> so that new features can be integrated, not just as additions (thus adding complexity), but merged into <strong>concepts</strong> shared by the whole codebase. You can see that as keeping a room clean but, as new furnitures are added in, wanting to move or replace some of them to make the whole thing more practicable.</p>
+<p>Once again, even if refactoring is costly, it should be seen as beneficial to the whole project’s <strong>maintainability </strong>(and so lifespan). Thus, on the long run, the cost of refactoring will be balanced by the increased maintainability:</p>
+<figure>
+  <img alt="Avoiding quick &amp; dirty to avoid debt is not enough: another kind of “implicit” debt with the increasing complexity of the product, and adding periodic refactorings allow to mitigate the loss of maintainability while keeping a good delivery pace, while not making costs worse." height="539" loading="lazy" src="/media/articles/project-quick-dirty/6.webp" width="872">
+  <figcaption>Avoiding quick &amp; dirty to avoid <strong>debt</strong> is not enough: another kind of “implicit” debt with the increasing complexity of the product, and adding periodic refactorings allow to mitigate the loss of <strong>maintainability</strong> while keeping a good <strong>delivery</strong> pace, while not making <strong>costs</strong> worse.</figcaption>
+</figure>
+<p>Now, what if the quick &amp; dirty + cleanup (the other “no debt” approach) would include such periodic refactoring as well?</p>
+<figure>
+  <img alt="Quick &amp; dirty, if cleaned up, look similar to the clean code approach when including refactorings, but is a bit more costly and fails in maintainability earlier, because of the time lost in a subsequent cleaning up iteration (instead of writing clean version directly). As a result, delivery is less optimal." height="539" loading="lazy" src="/media/articles/project-quick-dirty/7.webp" width="872">
+  <figcaption>Quick &amp; dirty,<em> if cleaned up</em>, look similar to the clean code approach when including refactorings, but is a bit more <strong>costly</strong> and fails in <strong>maintainability</strong> earlier, because of the time lost in a subsequent cleaning up iteration (instead of writing clean version directly). As a result, <strong>delivery</strong> is less optimal.</figcaption>
+</figure>
+<h2 id="it-s-not-only-about-code">It’s not only about code</h2>
+<p>Think about some codebase that was not cleaned up enough and consequently suffers from huge maintainability issues. Would you feel motivated to work on it? Probably not, or you might ask a lot of money as a compensation for your expected suffering. Depending on project’s management about the quick &amp; dirty approach, you would also put more or less hope in the perspective of getting things better, which could lead to even more frustration and even less motivation. No one wants to build on sand.</p>
+<p>You would probably be motivated by rewriting a new fresh version of the app using the <a href="/articles/design-noframework/">latest hyped framework</a>, but possibly nervous about the size of such an enormous task ahead.</p>
+<p>In the end, both cases — refactor or rewrite — will be bigger challenges than maintaining the existing app for good.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p><strong>Maintainability is key in project development as it impacts both cost and delivery capability</strong>. Poor maintainability imply some unacknowledged effects such as bad stability (i.e. more and more regressions as the code is getting more and more obscure) and developers productivity (coding is getting harder and more stressful). In induces a vicious circle where <em>developers are less and less motivated in maintaining something that is bad and hurtful</em>.</p>
+<figure>
+  <img alt="Releasing time pressure is not enough to avoid « quick and dirty » syndrome. You also have to build trust and confidence with the company." height="384" loading="lazy" src="/media/articles/project-quick-dirty/8.webp" width="356">
+  <figcaption>Releasing time pressure is not enough to avoid « quick and dirty » syndrome. You also have to build trust and confidence with the company.</figcaption>
+</figure>
+<p>In real life, “quick &amp; dirty” iterations cannot be avoided for both business reasons (deliver a feature to close a deal typically) and developers laziness (it’s dirty but “it works”) but their effect is detrimental on maintainability.</p>
+<p>As in any building activity (like an entrepreneurial one when you “build” a company), <strong>productivity cannot stay high without investment</strong>, and the only way to <em>mitigate</em> the maintainability damage of quick &amp; dirty iterations is to compensate them by “cleanup” iterations. However, because those cleanup additional iterations result in time loss, <strong>cleaned-up quick &amp; dirty code can be summed up as “clean code in twice iterations”</strong>.</p>
+<p>However, another dimension of maintainability loss is the “natural” tendency of any code to get more complex (and so less maintainable) as it gets bigger and bigger (as a result of features additions). That means that <strong>any “no debt” approach </strong>(either “quick &amp; dirty + cleanup” or “clean”)<strong> require periodic refactoring to keep a reasonable maintainability rate</strong>.</p>
+<p>In the end, <strong>both the amount of quick &amp; dirty and refactoring iterations will dictate the product life expectancy</strong>, that is, the time when the code base will be deemed not maintainable anymore and will stop the delivery capability. At this point the only options will be either product freeze/discontinuation or full rewrite. As the saying goes:</p>
+<blockquote>— Why refactor it, since we’ll rewrite it from scratch in two years?</blockquote>
+<blockquote>— To avoid rewriting it from scratch in two years.</blockquote>
+<p>Another cause for full rewrites is <a href="/articles/design-noframework/">frameworks hype and deprecation</a>. For that matter as well as going quick &amp; dirty or not, the approach of your choice will dictate how long your product is expected to live.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -33,7 +33,9 @@ index.html            Home: introduction and a preview of each page
 cv/index.html         Résumé: skills, experience, side projects, education; prints as a condensed PDF
 projects/index.html   Side projects, searchable
 articles/index.html   Articles, searchable
+articles/<slug>/      Articles hosted here, one static page each
 public/media/         Project visuals: <name>.webp images, <name>.mp4 silent loops with their .webp poster
+public/media/articles/<slug>/   Images of an article
 public/avatar.png     Avatar (served at site root as /avatar.png)
 src/
   shell.js            Shared by all pages: site & language detection, header, footer, translations, URL parameters
@@ -41,6 +43,11 @@ src/
   cv.js, render.js    Résumé page: by-skill filter and rendering
   projects.js         Side projects page
   articles-page.js    Articles page
+  article.js          Page of an article: chips, neighbours, link to its original
+  code.js             Code excerpts of an article, as read-only CodeMirror editors
+  toc.js              Structure of an article, beside it, or unfolding from a label at the top right;
+                      the current section follows the scroll in CSS only
+                      (`scroll-target-group`, `:target-current`), other browsers just show no highlight
   filter.js           Search by text and chips, used by both lists
   cards.js            Project, article and experience cards
   tags.js, media.js, dates.js, dom.js, early.js   Smaller building blocks
@@ -68,8 +75,10 @@ src/
 
 ## Editing content
 
-- **Articles**: add an entry to `src/articles.js`. `topic`, `tags` and `sk` (skills) are its chips, `sites` says where it is listed: javarome.com only lists those of
-  medium.com/@javarome. Once an article is hosted here, only its `url` has to change.
+- **Articles**: write `articles/<slug>/index.html` (copy an existing one: head, `<article class="card post">`,
+  code as `<pre><code class="language-ts">`, or html, scss, json, sh, pascal, text), then
+  add an entry to `src/articles.js`: `topic`, `tags` and `sk` (skills) are its chips, `sites` says where it is listed.
+  javarome.com only lists those of medium.com/@javarome. An article hosted elsewhere only needs the entry, with its `url`.
 - **Project visuals**: the `media` of a project in `src/data.js` is a `video`, an `image` or a `code` excerpt.
 
 All résumé data lives in `src/data.js` (and skill definitions in `src/skills.js`).

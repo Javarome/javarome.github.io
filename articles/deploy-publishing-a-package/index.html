@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Deploy: Publishing a package — Jérôme Beau</title>
+  <meta content="Everything it takes to publish an npm package properly: exports, types, executables, scripts and what to leave out." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/deploy-publishing-a-package/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Deploy: Publishing a package" property="og:title">
+  <meta content="Everything it takes to publish an npm package properly: exports, types, executables, scripts and what to leave out." property="og:description">
+  <meta content="https://javarome.com/articles/deploy-publishing-a-package/" property="og:url">
+  <meta content="2024-06-11" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Deploy: Publishing a package</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-11">June 11, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Publishing an package is a kind of milestone for a developer: it assumes that you reached a level of maturity and code quality that makes you pretend to bring some added value to others.</p>
+<p>Basically, this consists in uploading your project executable code to a <a href="https://www.npmjs.com/">public registry</a>, so that others can reference it in the <code>dependencies</code> of their own project.</p>
+<p>In the JavaScript world, this is something that is natively supported by the <code>npm</code> CLI tool, using this command:</p>
+<pre><code class="language-sh">npm publish</code></pre>
+<p>This would publish the current directory. But wait. Is that simple? Almost, but not exactly. Before, you need to:</p>
+<ul>
+  <li>set up <strong>access </strong>to the packages registry</li>
+  <li>define the <strong>built</strong> form of your package</li>
+  <li>define what you <strong>exports </strong>from your package</li>
+  <li>define what is the main <strong>executable</strong> of your package (if any)</li>
+  <li>define your exported <strong>types</strong> (if any)</li>
+  <li>setup your build <strong>scripts</strong>.</li>
+</ul>
+<h2 id="access">Access</h2>
+<h3 id="public-registry">Public registry</h3>
+<p>First of all, you need to be registered as a valid user of the registry, who is allowed to publish packages in it. The NPM registry allows you to <a href="https://www.npmjs.com/signup">create an account</a>, so that you’ll be able to authenticate yourself in the command line, as a package author:</p>
+<pre><code class="language-sh">npm login</code></pre>
+<h3 id="project">Project</h3>
+<p>Secondly, you need to explicitly declare your project as publishable (by default all projects are private). To do so, edit the <code>publishConfig</code> property of your <code>package.json</code>. For instance:</p>
+<pre><code class="language-json">{
+  "name": "@myname/mypackage",
+  "publishConfig": {
+    "access": "public"
+  }
+}</code></pre>
+<h2 id="building">Building</h2>
+<p>The published form of your package will usually not be the same of your source code, depending on:</p>
+<ul>
+  <li>Source language(i.e. TypeScript or not);</li>
+  <li>Targeted JavaScript version and <a href="/articles/javascript-modules/">module system</a> (ESM, UMD, CJS…);</li>
+  <li>Minification/obfuscation.</li>
+</ul>
+<p>Depending on these parameters, your build process may vary from just packaging your sources to building them in a separate build output directory. In such a case, you should specify where the packaged files are. For instance:</p>
+<pre><code class="language-json">{
+  "name": "@myname/mypackage",
+  "files": [
+    "dist"
+  ]
+}</code></pre>
+<h2 id="exports">Exports</h2>
+<p>The next step is to explicitly declare what will be visible from your package. This can be done in two, non exclusive ways.</p>
+<h3 id="barrel-files">Barrel files</h3>
+<p>You may declare a full set of <code>export</code> mappings in your <code>package.json</code>:</p>
+<pre><code class="language-json">{
+  "exports": "./dist/index.js"
+}</code></pre>
+<p>However a more simple (but controversed) option is to just declare a main file that might contain its own exports:</p>
+<pre><code class="language-json">{
+  "main": "index.js"
+}</code></pre>
+<p>The idea behind this file pattern is that all directory default files (<code>index.js</code>) exports every public item that this directory contains, and so on recursively. For instance, a root<code>index.js</code> may contain:</p>
+<pre><code class="language-ts">export * from "./MyAPI.js"
+export * from "./MyOtherFile.js"</code></pre>
+<p>Then, should you have a <code>sub</code> directory with other things to export, you’d add <code>export * from "./sub/index.js"</code> to this main export file, then declare the own export of that sub-dir in the <code>sub/index.js</code> file:</p>
+<pre><code class="language-ts">export * from "./SubFile.js"
+export * from "./subsub/index.js</code></pre>
+<p>This way your declarations are really modular (i.e. the children directories do not know about the parent one, and vice versa).</p>
+<p>This is a very convenient file pattern for developers, but <a href="https://dev.to/tassiofront/barrel-files-and-why-you-should-stop-using-them-now-bc4">not the most optimal one</a>, however: importing such indexes implies loading all types declared in it. At worse, importing your “@yourusername/yourpackage” package <em>will load every types in it, even if you use only one</em>.</p>
+<p>To avoid this, you should import specific files directly.</p>
+<h3 id="typescript">TypeScript</h3>
+<p>For some reason the transpilation of TS exports (in barrel files, typically) doesn’t specify file extension, and so your generated JS files will fail at runtime in importing such directories without files, or files without a <code>.js</code> extension.</p>
+<pre><code class="language-ts">export * from "./SomeType"  // .ts extension assumed
+export * from "./subdir"    // subdir/index.ts assumed</code></pre>
+<p>To workaround this, you should add a <code>.js</code> extension in your TS sources imports, which is silently torrelated by TypeScript:</p>
+<pre><code class="language-ts">export * from "./SomeType.js"      // Works even if the file is .ts
+export * from "./subdir/index.js"  // Explicit import of index.ts</code></pre>
+<h2 id="executable">Executable</h2>
+<p>Should you package being a CLI tool, it’s usually convenient to allow to run it just as any other regular shell command.</p>
+<p>To do so, you need to provide an implementation of your command, with a “sha-bang” referencing your Node install, so that the shell will know which executable will be able to interpret your JavaScript command. For instance in a <code>src/cli/index.js</code> source file:</p>
+<pre><code class="language-ts">#!/usr/bin/env node
+
+import { MyTool } from '../MyTool.js'
+const param = process.argv[2]
+new MyTool(param).execute()</code></pre>
+<p>then declare this code as a <code>bin</code>ary command in your <code>package.json</code>:</p>
+<pre><code class="language-json">"bin": {
+  "mytool": "cli/index.js"
+},</code></pre>
+<p>Note that the path is expected from the built root. Also note you can describe multiple commands. In case of TypeScript, you can even choose to execute TypeScript code directly, provided you require a TypeScript interpreter like <code>tsx</code> to be installed:</p>
+<pre><code class="language-ts">#!/usr/bin/env tsx
+
+// TypeScript CLI tool code...</code></pre>
+<p>This will make sure the installation process of your package will add an additional shortcut, you users will be able to run <code>mytool</code> with args directly from the command line.</p>
+<h2 id="scripts">Scripts</h2>
+<p>You can add in your <code>package.json</code> :</p>
+<pre><code class="language-json">  "scripts": {
+    "prebuild": "npm install",
+    "build": "rm -Rf dist &amp;&amp; cp -R src dist &amp;&amp; cp README.md dist &amp;&amp; cp package*.json dist",
+    "test": "node --test",
+    "prepublishOnly": "npm test",
+    "publish": "npm run build &amp;&amp; npm publish dist"
+  },</code></pre>
+<h2 id="types">Types</h2>
+<p>It’s always a good idea to publish your package along with types declarations to make your users life easier.</p>
+<p>Those can be generated by the TypeScript compiler (<code>tsc</code>) if you ask it in your <code>tsconfig.json:</code></p>
+<pre><code class="language-json">{
+  "compilerOptions": {
+    "declaration": true
+  }
+}</code></pre>
+<p>Then declare their root in your <code>package.json</code> :</p>
+<pre><code class="language-json">"types": "./dist/index.d.ts",</code></pre>
+<h3 id="javascript">JavaScript</h3>
+<p>Even when not using TypeScript, to can declare many typing hints through <a href="https://jsdoc.app/">JSDoc</a> comments that will help both your IDE and the TypeScript compiler to generate typing files for your users.</p>
+<p>To do so, just add a <code>tsconfig.json</code> file as if you were writing typescript, but <code>allowJs</code> and ask to <code>emitDeclarationOnly</code>:</p>
+<pre><code class="language-json">{
+  "include": ["src/**/*"],
+  "compilerOptions": {
+    "allowJs": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "declarationMap": true,
+    "target": "ES2020",
+    "module": "NodeNext",
+    "moduleResolution": "nodenext"
+  }
+}</code></pre>
+<p>then run <code>tsc</code>.</p>
+<h2 id="publish-process">Publish process</h2>
+<p>As said in the beginning of this article, publishing goes with a <code>npm publish</code> after login. At this time, the tool reads your <code>package.json</code> for a possible <code>prepublish</code> script to execute, which is a good opportunity to trigger a quality chain (publish implies build which implies install and test).</p>
+<pre><code class="language-json">{
+  "scripts": {
+    "prebuild": "npm install",
+    "build": "npm test &amp;&amp; rm -Rf dist &amp;&amp; cp -R src dist &amp;&amp; tsc &amp;&amp; cp README.md dist &amp;&amp; cp package*.json dist",
+    "test": "node --test src/**/*.test.js src/*.test.js",
+    "publish": "npm run build &amp;&amp; cd dist &amp;&amp; npm publish &amp;&amp; cd .."
+  }
+}</code></pre>
+<h3 id="npmignore">.npmignore</h3>
+<p>It’s also a good idea to think twice about what is really needed in your published package: you may not want to add a number of things in your published package to add unnecessary weight to your package:</p>
+<ul>
+  <li>confidential info (should already be in <code>.gitignore</code>)</li>
+  <li>test code</li>
+  <li>Linters config</li>
+  <li>non-JS original source files (<code>.ts</code> files for instance, but dont exclude typing <code>.d.ts</code> ones)</li>
+</ul>
+<p>Use <code>.npmignore</code> for that. For instance:</p>
+<pre><code class="language-text">.idea/**/*
+.circleci/*
+jest*.*
+*.test.*
+**/*Test.*
+test/**/*
+src/**/*
+dist/test/**/*</code></pre>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

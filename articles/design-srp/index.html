@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: Single Responsibility Principle — Jérôme Beau</title>
+  <meta content="The single responsibility principle, illustrated from widgets to data structures, and well beyond software." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-srp/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: Single Responsibility Principle" property="og:title">
+  <meta content="The single responsibility principle, illustrated from widgets to data structures, and well beyond software." property="og:description">
+  <meta content="https://javarome.com/articles/design-srp/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-srp/1.webp" property="og:image">
+  <meta content="2020-07-12" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: Single Responsibility Principle</h1>
+<p class="post-subtitle">Probably the best principle to follow in software engineering, and in life in general.</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-07-12">July 12, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Poster: “Do one thing and do it well”." height="700" loading="lazy" src="/media/articles/design-srp/1.webp" width="600">
+</figure>
+<p>John is your unicorn employee. He is as good at developing software as he is at selling it. So he’s doing both. One may find this organization <a href="/articles/design-what-is-simple/">simpler</a> than having multiple people doing it, but <strong>changes</strong> can have a detrimental impact to John’s activities:</p>
+<ul>
+  <li>If you assign a new task (sales or development) to John, you need to <strong>make sure that it doesn’t interfere</strong> with his other planned tasks. Does he have a proper time slot to do it? Could he confuse an API contract with a sales contract? Could he pollute a development task with sales considerations or the other way around?</li>
+  <li>when John is not available for work (on vacation, training or sick), <strong>all of his tasks are impacted</strong>. No more development <em>and</em> no more sales.</li>
+  <li>If you want to understand John’s work to know where to include a new business rule, you’ll have to <strong>review a number of different things</strong> that may not be related to your rule, like expense reports, source code, sales proposals, architecture documents, contracts, <a href="/articles/project-testing/">test</a> coverage, and so on.</li>
+</ul>
+<p>So maybe if John is great, it looks that making him handle multiple responsibilities is not the most efficient, most agile nor <a href="/articles/design-what-is-simple/">simplest</a> option after all.</p>
+<hr>
+<p>In a way, John is a piece of the software that runs your company. And, indeed, software development shares exactly the same concerns: in the seek of <strong>agility </strong>(tolerance to change), we need <em>a rule of thumb</em> to design things that have a high acceptation for <strong>change</strong>. One way to find such a rule is to identify <em>what makes change difficult</em>.</p>
+<p>Basically, the more a change impacts your system, the more it is difficult to handle it. You don’t want it to cause a chain reaction: if you’re being asked to update some business rule or technical behavior, you don’t want to discover that it means changing a lot of things 😱. Not only it increases the <strong>cost</strong> of the change, but the widened scope of your work also increases the risk of breaking other things, a.k.a. produce <strong>regressions</strong>.</p>
+<p>To avoid this, any design should make sure that any of those change targets, or “<strong>responsibilities</strong>” are located at a <strong>single place</strong>.</p>
+<p>Let’s take our unicorn employee example again, and design it like the octopus-guy we initially described:</p>
+<pre><code class="language-ts">class SuperEmployee {
+
+  projects: Set&lt;Project&gt;
+
+  /**
+   * Sales attribute
+   */
+  contracts: Map&lt;Contract, Client&gt;
+
+  constructor(vcs) {
+    this.vcs = vcs
+  }
+  
+  /**
+   * Development capability
+   */
+  commit(proj, code) {
+    this.vcs.commit(proj, code)
+  }
+   
+  /**
+   * Sales capability
+   */
+  sign(contract, client) {
+    this.contracts.put(contract, client)
+  }
+}</code></pre>
+<p>Looks like this “super” employee is doing a number of different things, right? Actually a newcomer may have a hard time determining what is the purpose of this class… as <em>it has several</em>. It may also be confusing to read the <code>commit</code> or <code>sign</code> API which can be interpreted both development or sales operation (you can “commit” to a sale deal, or “sign” cryptographically).</p>
+<p>Another oddity appears if we want to perform a couple of sales task for instance:</p>
+<pre><code class="language-ts">var vcs = new Git()
+var john = new SuperEmployee(vcs)
+var client1 = new InsurCorp()
+var contract1 = new Contract()
+john.sign(contract1, client1)</code></pre>
+<p>Why on earth would an employee need a VCS to sign a contract? This is requiring too many resources to perform a simple task: if I want to test this software call, we don’t want to instantiate a VCS that we won’t use. Maybe someone who is not familiar with development acronyms could be confused assuming that a “VCS” is some kind of sales thing.</p>
+<p>Now let’s add a method to allow such an employee to take some rest and let another employee take over:</p>
+<pre><code class="language-ts">class SuperEmployee {
+
+  projects: Set&lt;Project&gt;
+
+  contracts: Map&lt;Contract, Client&gt;
+
+  constructor(vcs) {
+    this.vcs = vcs
+  }
+   
+  commit(proj, code) {
+    this.vcs.commit(proj, code)
+  }
+   
+  sign(contract, client) {
+    this.contracts.put(contract, client)
+  }
+
+  // Added method
+  goVacation(backup: SuperEmployee) { 
+    backup.projects.add(this.projects)
+    backup.contracts.putAll(this.contracts)
+  }
+}</code></pre>
+<p>Hey, wait! Now that we allow more than one employee, we realize that it means that <em>all employees should be unicorns</em> able to handle both sales and development. It also looks that <em>we cannot hand over an employee contracts without handing over its projects as well</em>. Some <strong>coupling</strong> between development and sales arises here… along with the need for a better design.</p>
+<p>Let’s refactor it as <em>two classes</em> with distinct responsibilities:</p>
+<pre><code class="language-ts">class Developer {
+
+  projects: Set&lt;Project&gt;
+
+  constructor(vcs) {
+    this.vcs = vcs
+  }
+   
+  commit(proj, code) {
+    this.vcs.commit(proj, code)
+  }
+   
+  goVacation(backup: Developer) {
+    backup.projects.add(this.projects)
+  }
+}</code></pre>
+<p>Obviously this class is <a href="/articles/design-what-is-simple/">simpler</a> to <em>understand</em> that the previous one. No wonder what <code>commit</code> is related to. Also, I can make sure that his projects will be handed over to another <code>Developer</code> that will be able to handle them.</p>
+<p>The other class looks even more <a href="/articles/design-what-is-simple/">simple</a>:</p>
+<pre><code class="language-ts">class Salesman {
+
+  contracts: Map&lt;Contract, Client&gt;
+     
+  sign(contract, client) {
+    this.contracts.put(contract, client)
+  }
+
+  goVacation(backup: Saleman) {
+    backup.contracts.putAll(this.contracts)
+  }
+}</code></pre>
+<p>No more need for a VCS to instantiate a Salesman, and this make more sense indeed.</p>
+<p>As the result of the refactoring, both <code>Developer</code> and <code>Salesman</code> classes are now <a href="/articles/design-what-is-simple/">simpler</a> in themselves (so, more maintainable) and more <strong>cohesive</strong> (their code is using all their state, not a part of it). Also, <em>specialized</em> teams can now focus on working with their expertise of each domain.</p>
+<hr>
+<p>This refactoring follows the <strong>Single Responsibility Principle</strong>, coined by <a href="https://en.wikipedia.org/wiki/Robert_C._Martin">Robert C. Martin, a.ka. “Uncle Bob”</a> and author of the <a href="https://www.amazon.fr/Clean-Code-Handbook-Software-Craftsmanship/dp/0132350882"><em>Clean Code</em></a> best seller. It states that:</p>
+<blockquote><em>A class should have only one reason to change.</em></blockquote>
+<p>As we’ll see, “class” could be replaced by many things actually, as this principle applies in many areas.</p>
+<p>Basically that means that a class (or a component, or a function, or a package, it depends on the <strong>abstraction </strong>level you’re talking from) should take care of a one single <strong>concern*</strong>, no more.</p>
+<p>This principle <em>promotes</em> <a href="/articles/design-what-is-simple/">simplicity</a> as, the less concerns you’ll have:</p>
+<ul>
+  <li>the <a href="/articles/design-what-is-simple/"><strong>simpler</strong></a> the code will be (i.e. handling <em>less concepts</em> and <em>reducing code size</em>, which will make your code quality metrics happy) ;</li>
+  <li>the <strong>less dependencies</strong> it will have (thus reducing <em>coupling</em> and easing <a href="/articles/project-testing/">testing</a>).</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>The story of John was more a metaphor, a personification of a software piece. More concretely, here are several examples of applying the SRP.</p>
+<h3 id="widgets">Widgets</h3>
+<p>UI Components are good examples of SRP because they are usually “dumb”, i.e. they don’t know what they are used for. A button’s code will never include the implementation of the action it triggers for instance. Instead, it provides an asynchronous API that allows to specify what to execute when the button will be pressed.</p>
+<p>The same principle should apply to every <em>reusable</em> component of your own. If you build a more complex component such as a <code>ContactList</code>, it should focus on displaying a contact list and <em>that only</em>. It should not care about what happens when a contact is selected, added or deleted. Instead it should allow callers of this <code>ContactList</code> to specify some routines to <em>call back</em> when those events occur.</p>
+<p>What is the benefit of this?</p>
+<ul>
+  <li>the code is <strong>simpler</strong>. It just calls callback functions. This eliminates the need for <em>dependencies</em> such as a <code>ContactService</code> or whatever should be called. The component’s contract is limited to call its subscribers in a general way, not a specific, concrete object. That also eases <a href="/articles/project-testing/"><em>testing</em></a> as you don’t have to mock such dependencies.</li>
+  <li>the code is more <strong>flexible</strong>. Maybe the action will not call a <code>ContactService</code> after all. Maybe it will do something totally different (for <a href="/articles/project-testing/">testing</a> at least), and, indeed, your widget is ready to handle any of those case.</li>
+</ul>
+<h3 id="layering">Layering</h3>
+<p>When you split a design (an architecture typically) in <strong>layers</strong>, it is a way to split responsibilities to lessen coupling between those layers. Typically you don’t want a business rule to span across those layers, as changing it would require a consistent set of changes in different places.</p>
+<h3 id="data-structure">Data structure</h3>
+<p>The danger here is about hacking/patching a structure to allow conveying data about different things instead of clearly defining different structures.</p>
+<p>There could be multiple examples of this, but one of the most common is about hacking a model because of the way it is stored. Suppose you have some Customer data you want to save in a database:</p>
+<pre><code class="language-ts">interface Customer {
+   id: UUID
+   data: CustomerData
+}</code></pre>
+<p>Every field is mandatory because it doesn’t make sense to store a Customer if you haven’t any data about it, and even more if you haven’t any key to find it.</p>
+<p>But the problem is: you choose the IDs to be database generated. That is, at insertion time, the database will decide of the id value. So you can’t require your insertion code to have it before.</p>
+<pre><code class="language-ts">interface Customer {
+   id?: UUID           // Database generated
+   data: CustomerData
+}</code></pre>
+<p>For sure it can work, but what you got now is a totally corrupted notion of what a <code>Customer</code> is: something without a mandatory <code>id</code>. This is plainly false, and other developers could take it for granted. Even if not, they will now have to check that <code>id</code> is defined <em>everywhere in the code</em> (or worse, tell the compiler to not care about it). You have just ruined your design.</p>
+<p>Why this? Because you wanted that data structure to play<em> two roles</em> at the same time (customer definition and customer persistence). You should have rather added a <strong>separate</strong> data structure to convey the second information.</p>
+<h3 id="functional-programming">Functional programming</h3>
+<p>Think SRP only applies to Object-Oriented design?</p>
+<blockquote>A function for every action</blockquote>
+<p>is a pretty good translation of it for the functional paradigm, to help you avoid mixing multiple responsibilities in a single code unit.</p>
+<h2 id="extending-it">Extending it</h2>
+<p>As we mentioned before, as all principles the SRP should be applied at the relevant level of abstraction. Let‘s look at other levels than objects:</p>
+<ul>
+  <li><strong>Functions</strong> and algorithms in general can also mix multiple concerns or stick to a single one. <em>For instance, see the </em><a href="/articles/refactoring-optional-parameter/"><em>case for optional parameters</em></a>.</li>
+  <li><strong>Storing</strong> data from multiple but different concepts in the same storage location unit (in the same table row for instance) can imply some unwanted adherence (I cannot delete one concept without deleting another for instance).</li>
+  <li><a href="/articles/programming-naming/"><strong>Naming</strong></a> things implicitly require that you clearly identify their purpose. If you’re having a hard time naming something, it is likely that it is because it serves too many different purposes and fails to apply the SRP.</li>
+  <li><strong>Encapsulation</strong> is a programming principle that helps separate public and private (or protected) contracts. The public contract is often insulated in an <em>interface </em>definition.</li>
+  <li><strong>Exceptions</strong> are a way to separate the business contract from the error handling contract, so that the latter doesn’t pollute the former. Another typical mistake is to <a href="/articles/refactoring-resource-management/">mix error handing and resource releasing contracts</a>.</li>
+  <li><strong>Files</strong> containing <em>multiple</em> type definitions are longer to read and may imply unsolicited loading of unnecessary code (a typical example being <a href="https://dev.to/tassiofront/barrel-files-and-why-you-should-stop-using-them-now-bc4">barrel files</a>), and may induce circular dependencies that would not have happened by sticking on type per file.</li>
+</ul>
+<h3 id="beyond-code">Beyond code</h3>
+<ul>
+  <li><strong>UX</strong> is also notoriously <a href="https://anthonyalicea.com/blog/dotw-do-one-thing-well/">inefficient when displaying or asking too many things</a> at a time to the user, and should always tend to focus the user attention on <em>one</em> task without any other distractions.</li>
+  <li>In <strong>architecture,</strong> doesn’t it make sense for a server to be responsible for a given service, and no more? This is one of the ideas behind <strong>micro-services</strong>.</li>
+</ul>
+<figure>
+  <img alt="As one of the most complex and critical software, OS design follows SRP" height="544" loading="lazy" src="/media/articles/design-srp/2.webp" width="1600">
+  <figcaption>As one of the most complex and critical software, OS design follows SRP</figcaption>
+</figure>
+<ul>
+  <li>When using a <strong>VCS</strong>, you don’t want to handle multiple topics in a commit, because we won’t be able to individually cherry pick or revert them.</li>
+  <li>In <a href="/articles/project-testing/"><strong>testing</strong></a>, it also make sense that each test checks <em>one </em>feature only, not many (this is why it is recommended to mock the dependencies of the tested object). Because if it checks more than one, you may not know which one has failed.</li>
+</ul>
+<h3 id="beyond-software">Beyond software</h3>
+<ul>
+  <li>Any<strong> writing</strong> is usually easily read when it is about a single topic. Not only because it will be shorter, but because speaking about multiple topics would make the point fuzzier, and readers might be confused about what message you intend to convey.</li>
+  <li>In <strong>democracy</strong>, it is critical that justice, legislative and executive powers be independent one from each other (as one influencing the other would impair the goals of equality and freedom), while collaborating to rule the same country.</li>
+  <li>Even <strong>talking</strong> can be impaired by including too many different topics at the same time. In such a case, people will have a harder time understanding and remembering all of them, the consistency of your whole talk, and responding might incomplete and uncomfortable.</li>
+</ul>
+<p>Overall speaking, in everyday’s <strong>tasks</strong>, it is usually more efficient to focus on one task (and finish it) than to switch between them (because it avoids the cost of context switching). This doesn’t mean that parallel processing is less efficient that a sequential one (it is the opposite actually), but that a given processing (parallel or not) should only deal with one task at a time.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>If one only, the SRP should be the principle that every developer should follow, as it promotes:</p>
+<ul>
+  <li><strong>Readability</strong>: code is shorter, and speaks about one thing only.</li>
+  <li><a href="/articles/project-testing/"><strong>Testability</strong></a>: when there is one single subject, there are less dependencies to mock.</li>
+  <li><strong>Maintainability</strong>: the simpler the code, the easier it is to update or replace.</li>
+</ul>
+<hr>
+<p><em>*SRP should not be confused with </em><a href="https://en.wikipedia.org/wiki/Separation_of_concerns#Origin"><em>Separation of Concerns (SoC)</em></a><em>. While the latter sounds better and even more intuitively close to what this article aim to express, it was not meant to it. When he formulated it first in 1974, </em><a href="https://en.wikipedia.org/wiki/Edsger_W._Dijkstra"><em>Dijkstra</em></a><em> was talking about the different steps of software development, and recommended to isolate the concerns of each of those steps (“what is expected”, “how to do it”, “is it valuable”, etc.) one from each other.</em></p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

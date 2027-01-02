@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Framework or Library — Jérôme Beau</title>
+  <meta content="Two words often mixed up, two very different impacts on an application: who calls whom, and who keeps control." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/framework-or-library/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Framework or Library" property="og:title">
+  <meta content="Two words often mixed up, two very different impacts on an application: who calls whom, and who keeps control." property="og:description">
+  <meta content="https://javarome.com/articles/framework-or-library/" property="og:url">
+  <meta content="https://javarome.com/media/articles/framework-or-library/1.webp" property="og:image">
+  <meta content="2022-01-23" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Framework or Library</h1>
+<p class="post-subtitle">What is the difference, and should we care?</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2022-01-23">January 23, 2022</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="A framed view of the French National Library" height="310" loading="lazy" src="/media/articles/framework-or-library/1.webp" width="700">
+  <figcaption>A framed view of the French National Library</figcaption>
+</figure>
+<p>When speaking about <a href="/articles/design-third-party-dependencies/"><strong>dependencies</strong></a>, both terms can be used, sometimes in a (dangerous) interchangeable way. Is <a href="https://reactjs.org/">React</a> a framework or a library? What about <a href="https://getbootstrap.com/">Bootstrap</a>, or <a href="https://lodash.com/">Lodash</a>? Both are “<a href="https://www.npmjs.com/">packages</a>” after all, right?</p>
+<p>Sure thing, but they definitely not have the same impact on your app.</p>
+<h2 id="libraries">Libraries</h2>
+<p>A library (“bibliothèque” in french, but most french people say “librairie” which actually means “bookstore” in french, but matches the english pronunciation of “library”) is a set of functions for general purposes (like <a href="https://underscorejs.org/">underscore.js</a>) or specialized ones (like <a href="https://momentjs.com/">moment.js</a>).</p>
+<p>You call library functions whenever you need them, like you pick tools in a toolbox. <em>They do not require any changes in your software design</em>.</p>
+<figure>
+  <img alt="Using a library is performing a imperative call to it" height="257" loading="lazy" src="/media/articles/framework-or-library/2.webp" width="521">
+  <figcaption>Using a library is performing a imperative call to it</figcaption>
+</figure>
+<h3 id="proprietary-calls">Proprietary calls</h3>
+<p>As a dependency, however, they require you to call their proprietary API, thus “locking” your code with them (or even possibly a <em>version</em> of them), so that a library call should rather look like this:</p>
+<figure>
+  <img alt="In reality your code depends on library’s API" height="258" loading="lazy" src="/media/articles/framework-or-library/3.webp" width="520">
+  <figcaption>In reality your code <em>depends</em> on library’s API</figcaption>
+</figure>
+<p>Such locking will increase with the number of calls you’re issuing: the more you call the library, the more your code is being dependent to it (or to a version of it):</p>
+<figure>
+  <img alt="The more you call the library, the more your code is “polluted” with proprietary calls" height="335" loading="lazy" src="/media/articles/framework-or-library/4.webp" width="570">
+  <figcaption>The more you call the library, the more your code is “polluted” with proprietary calls</figcaption>
+</figure>
+<h3 id="single-point-of-dependency">Single point of dependency</h3>
+<p>To limit such a dependency however, you can hide it behind a wrapper:</p>
+<figure>
+  <img alt="Using an adapter keeps your calls library-independent" height="331" loading="lazy" src="/media/articles/framework-or-library/5.webp" width="848">
+  <figcaption>Using an adapter keeps your calls library-independent</figcaption>
+</figure>
+<p>Such a wrapper can actually serve more than one purpose. Aside reducing locking to a single point in your code base, it allows you to <strong>expose your own api</strong> to callers. Such an adaptation of the library will only feature the API that make sense for your app, as well as I/O types that are specific not your app, not to the library.</p>
+<p>However, implementation speaking, step by step, your code is still dependent to the library’s.</p>
+<h3 id="business-api">Business API</h3>
+<p>Hopefully, as the late David J. Wheeler used to say:</p>
+<blockquote>All problems in computer science can be solved by another level of <a href="https://en.wikipedia.org/wiki/Indirection">indirection</a>.</blockquote>
+<p>Indeed, you can avoid such dependency by adding an <strong>interface</strong>:</p>
+<figure>
+  <img alt="Referring API interface instead of implementation allows to keep app code independent" height="259" loading="lazy" src="/media/articles/framework-or-library/6.webp" width="792">
+  <figcaption>Referring API interface instead of implementation allows to keep app code independent</figcaption>
+</figure>
+<ul>
+  <li>callers will depend on that API declaration ;</li>
+  <li>the adapter will have to implement it (note that this would also ease mocking libraries when testing).</li>
+</ul>
+<p>But your app code can now compile without the library. You are now able to replace/upgrade the library without changing caller’s code. All you may have to do is to replace the adapter’s implementation.</p>
+<h2 id="frameworks">Frameworks</h2>
+<p>Frameworks (“quadriciels” in official french, but everybody says “framework”) are different, as they provide a different type of service: they offer to <strong>manage</strong> things for you, instead of letting you devise what to do.</p>
+<h3 id="handing-over-control">Handing over control</h3>
+<p>To do so, they implement the backbone (the “frame”) of an application, and let you fill the blanks. But those blanks are left in defined places and have defined shapes.</p>
+<p>That means that:</p>
+<ul>
+  <li><strong>the app starts with the framework</strong>: you have to hand over the steering wheel.</li>
+  <li>since the framework drives the app, you’re not the one making calls anymore: instead, <strong>you will be called</strong> <strong>back</strong> by the framework when appropriate.</li>
+</ul>
+<p>This is the principle of <a href="https://en.wikipedia.org/wiki/Inversion_of_control">Inversion of Control (IoC)</a> or, more trivially, the “Hollywood principle”.</p>
+<figure>
+  <img alt="“Don’t call us, we’ll call you”, a.k.a. the Hollywood principle" height="404" loading="lazy" src="/media/articles/framework-or-library/7.webp" width="348">
+  <figcaption>“Don’t call us, we’ll call you”, a.k.a. the Hollywood principle</figcaption>
+</figure>
+<h3 id="contracts">Contracts</h3>
+<p>Of course nothing prevents you to manually call some code of your own, a third-party library or even some framework API, but <em>at your own risks</em>. This may or may not work as you expect. Frameworks have <strong>rules</strong> that you are supposed to follow and, should you break them, the framework could not be accounted responsible for any failure.</p>
+<p>Typically a framework will allow you to write <strong>components</strong> that will fit into their <strong>containers </strong>through the implementation of a <strong>contract</strong>:</p>
+<figure>
+  <img alt="Every component is required to comply with the framework’s contract." height="260" loading="lazy" src="/media/articles/framework-or-library/8.webp" width="623">
+  <figcaption>Every component is required to comply with the framework’s contract.</figcaption>
+</figure>
+<p>The container will then be able to handle your code as a framework-compatible software piece whose <strong>life cycle</strong> can be managed, and will call you back at times that are relevant to perform some kind of operation or another.</p>
+<p>As you can see, this is a much more structural choice that libraries for your application design: all your components become <em>specific</em> to that framework. The won’t be portable (i.e. not understood by another framework) nor interoperable (i.e. an Angular component will hardly interact with a React component).</p>
+<p>One may argue, however, that the adapter pattern could be used to limit framework dependency, just like we did to limit the dependency on libraries:</p>
+<figure>
+  <img alt="Insulation of framework components make hardly a difference" height="261" loading="lazy" src="/media/articles/framework-or-library/9.webp" width="892">
+  <figcaption>Insulation of framework components make hardly a difference</figcaption>
+</figure>
+<p>This may look as useful… if the dependency direction was the same. But it is not: libraries adapters used to take a shape required by the app, whereas here component adapters can only take the shape of what the framework expects. As a result, the supposedly “free” app component can only mimic the initial contract (lifecycle, semantic, granularity).</p>
+<p>Inside frameworks, components adapters would be unnecessary layering then.</p>
+<h3 id="framework-libraries">Framework libraries</h3>
+<p>Libraries can also comply with frameworks. Instead of providing an API, they provide components implementations for a given framework.</p>
+<figure>
+  <img alt="Diagram: in an app, a framework container calls a library component through the framework contract, and gets its result." height="261" loading="lazy" src="/media/articles/framework-or-library/10.webp" width="623">
+</figure>
+<p>As frameworks bacome popular, a number of framework libraries became available. Most of them are about widgets, though: for instance the <a href="https://www.material.io/">Material Design</a> components have been ported from <a href="https://www.material.io/develop/android">Android</a> to <a href="https://github.com/material-components/material-web">Web Components</a>, <a href="https://material.angular.io/">Angular</a>, <a href="https://mui.com/">React</a>, <a href="https://vuetifyjs.com/">Vue</a> and even <a href="https://www.material.io/develop/ios">iOS</a> frameworks.</p>
+<h3 id="standard-frameworks">Standard frameworks</h3>
+<p>Anybody can imagine the tremendous cost of porting the same library (and its subsequent versions) on each of those frameworks.</p>
+<p><a href="https://github.com/carbon-design-system/issue-tracking/issues/121">IBM has devised a solution about this</a>: instead of porting they <a href="https://www.carbondesignsystem.com/">Carbon Design System</a> on each of the past, current and future hyped frameworks, they invested in <a href="https://github.com/carbon-design-system/carbon-web-components">a port on the standard Web Component framework</a>, which can be used in any context.</p>
+<p>So, not only this allows to use their components from frameworks:</p>
+<figure>
+  <img alt="The web component is just part of the framework component’s view" height="261" loading="lazy" src="/media/articles/framework-or-library/11.webp" width="893">
+  <figcaption>The web component is just part of the framework component’s view</figcaption>
+</figure>
+<p>But the same components can also be used from a plain app:</p>
+<figure>
+  <img alt="Web components can be inserted as tags even in simple web apps" height="258" loading="lazy" src="/media/articles/framework-or-library/12.webp" width="498">
+  <figcaption>Web components can be inserted as tags even in simple web apps</figcaption>
+</figure>
+<h2 id="conclusion">Conclusion</h2>
+<p>Frameworks and libraries are very different third-party options:</p>
+<ul>
+  <li><strong>frameworks</strong> provide you application blueprints with built-in services but enforces predefined <em>contracts</em> to call your code. As such, they imply a <em>strong dependency</em>.</li>
+  <li><strong>libraries</strong> won’t help you design your application, but can be called only when you need them. You can devise a design that limits dependency to them.</li>
+</ul>
+<p>They are not mutually exclusive, but it is recommended that libraries called from frameworks are framework-compatible.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

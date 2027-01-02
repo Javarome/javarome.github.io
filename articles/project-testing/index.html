@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Project: Testing — Jérôme Beau</title>
+  <meta content="Tests do more than find bugs: they improve the design and enforce a contract. What to test, how far, and how." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/project-testing/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Project: Testing" property="og:title">
+  <meta content="Tests do more than find bugs: they improve the design and enforce a contract. What to test, how far, and how." property="og:description">
+  <meta content="https://javarome.com/articles/project-testing/" property="og:url">
+  <meta content="https://javarome.com/media/articles/project-testing/1.webp" property="og:image">
+  <meta content="2024-09-20" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Project: Testing</h1>
+<p class="post-subtitle">The real way to sign a contract</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-09-20">September 20, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="“Mock” everything… but your test target of course." height="728" loading="lazy" src="/media/articles/project-testing/1.webp" width="852">
+  <figcaption>“Mock” everything… but your test target of course.</figcaption>
+</figure>
+<p>I once had a job interview where I got my turn asking questions: I asked about the tests coverage of the company’s product, and they replied to me:</p>
+<blockquote>We don’t have tests.</blockquote>
+<p>Seeing the stupefaction on my face, they quickly added:</p>
+<blockquote>…because we don’t have bugs!</blockquote>
+<p>It could be have been — moderately — funny if it was a joke, but it wasn’t. Surprisingly, they seemed to be both confident and proud about it.</p>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/alexbunardzic/status/1838974003098382780">
+    <p lang="en">I&#39;ve seen teams of software professionals who take pride in the fact that they have no automated tests. They feel that automated tests are for developers who don&#39;t know how to write good code.</p>
+    <footer>Attention Alchemist (@alexbunardzic), <a href="https://x.com/alexbunardzic/status/1838974003098382780">September 25, 2024</a></footer>
+  </blockquote>
+  <figcaption>Those “professionals” with a “testing is doubting” tatoo are anything but professional. Even excellent developers will not be the only developers maintaining a code.</figcaption>
+</figure>
+<h2 id="why-testing">Why testing?</h2>
+<p>Of course they had bugs; any software has. They just <em>didn’t know it, because they didn’t have tests</em>. Unsurprisingly, when I got the job and added tests, the unsuspected bugs showed up.</p>
+<h3 id="spotting-bugs">Spotting bugs</h3>
+<p>Obviously this is the first goal of tests, or at least the first that comes to your mind. But there’s a lot more beyond that:</p>
+<ul>
+  <li><strong>fixing</strong> them is just part of the story. Tests would allow you to quickly <em>reproduce</em> and <em>isolate</em> the bug. Once fixed, this would become a <a href="https://en.wikipedia.org/wiki/Regression_testing"><em>Non-Regression Test (NRT)</em></a> that will make sure it never occurs again (in production).</li>
+  <li><strong>non-fixed bugs</strong> may exist for some time (because they’re minor or rarely occurring, or require some heavy refactoring) but at least once spotted we <em>know they are there, and where</em>. We are now able to plan the fix, and anticipate responses to bug reports in the interim. It is just a matter of time for the team to work on the tickets that will fix them;</li>
+  <li><strong>other tasks</strong> can now be reconsidered and refined in the light of the spotted bugs. Aside planning, you learned from them what you should avoid in the future (in terms of implementation, design, flexibility, security... but also testing).</li>
+</ul>
+<h3 id="improve-your-design">Improve your design</h3>
+<p>Hopefully you don’t write tests when bugs are spotted only; and this may be where the most value stems from tests. Because writing them:</p>
+<ul>
+  <li><strong>put yourself in the user’s shoes</strong>: this is a opportunity to check that your API is understandable/well documented, usable and practicable;</li>
+  <li><strong>reveal design flaws</strong> and weaknesses that you would not have spotted if you’d integrated the component in the codebase right away. For instance, you’ll realize <em>how many dependencies</em> requires, and find out that not all of them should be required in isolation. As your test is growing in complexity, you may also realize that the component being tested is <a href="/articles/design-srp/">doing too many things</a>. Overall, most of the time, testing will result in a <em>simplification</em> of your component.</li>
+</ul>
+<p>All in all, if you can write tests easily, your design is probably good. However:</p>
+<ul>
+  <li>such improvements will remain limited to the component level and its immediate surroudings. Tests <a href="https://www.infoq.com/interviews/coplien-martin-tdd/">will <em>not</em> influence your design up to make an architecture “emerge</a>”;</li>
+  <li>beware of not confusing “improving design” with “twisting design”: David Heinemeier Hansson (a.k.a. “DHH”, creator of Ruby on Rails), once <a href="https://dhh.dk/2014/test-induced-design-damage.html">complained about how testing requirements could <em>sometimes</em> negatively impact design</a>, just because of some <a href="https://dhh.dk/2014/tdd-is-dead-long-live-testing.html">testing dogma</a>.</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<p>It’s unfortunately easy to write code that dramatically degrades your performance… until you add performance tests. Should you run only unit or end-to-end (e2e) tests that execute scenarios <em>only one time</em>, you probably won’t detect the doubling of your response time from 200 to 400 ms. As a result, you’re putting yourself at risk of discovering the problem in production, when thousands of users will do that test for you.</p>
+<p>So don’t forget performance tests, and make sure they perform scenarios with your maximum concurrent users. If your design requires it, also plan a warmup/ramp-up phase.</p>
+<figure>
+  <img alt="Bad testing can even impact testers, by Randal Munroe (XKCD)" height="408" loading="lazy" src="/media/articles/project-testing/2.webp" width="255">
+  <figcaption>Bad testing can even impact testers, by Randal Munroe (<a href="https://xkcd.com/2928/">XKCD</a>)</figcaption>
+</figure>
+<h2 id="what-to-test">What to test?</h2>
+<h3 id="the-contract">The contract</h3>
+<p>What you want to test is if the system is behaving as expected. That is, if some given inputs (explicit or implicit/contextual) yield expected outputs/behavior. This has nothing to do with <em>how</em> those outputs are computed and produced. You want to always test a <strong>black box</strong>, because i<strong>mplementation can change</strong> for various reasons (bug fixing, refactoring, new technology choices) without affecting the contractualized result.</p>
+<p>What you aim to test is <em>not</em> the “how” but the “<em>what</em>”: an I/O <strong>contract</strong> represented by an API (whether local or remote).</p>
+<h3 id="the-case-for-coverage">The case for coverage</h3>
+<p>At first the question of how much your code should be tested sounds silly: why wouldn’t you aim to test 100% of your code? There’s actually real-world reasons for that:</p>
+<ul>
+  <li><strong>productivity</strong>: writing tests takes time, so you have to <em>ponder</em> this with the consequences of <em>not</em> testing some code: Is it likely to fail? What would be the commercial impact? How quick would a problem be fixed in that area?</li>
+  <li><strong>agility</strong>: By definition, tests depends on code. This means that refactoring your code will likely imply refactoring your tests. Because passing those tests are required to pass to produce builds, is this “friction to change” worth adding at the moment?</li>
+</ul>
+<p>Don’t take the above reasons as pretexts to <em>not</em> writing tests, but rather as constraints for the journey that aims to a maximum coverage. <strong>Coverage should be <em>dynamic</em>, a <em>goal</em> that depends on the maturity of your codebase</strong>:</p>
+<ol>
+  <li>If you’re starting a new code base, it’s expected to have, if no tests at all, only a few ones;</li>
+  <li>As your codebase grows, some parts will become mature/stable, and you should add tests for them <em>so that this stability does not degrade</em>. Other, more recent parts will still be changing frequently and should not be tested too early. Of course adding new code will decrease the overall code coverage ratio.</li>
+  <li>If you’ve released a first version and planning others, you could target a minimum of 60% coverage, but less than 80% could be ok to keep a decent ratio of flexibility over quality. This will allow you to embraces expected changes without impairing productivity;</li>
+  <li>If you’re app is not expected to change much in the future, you should aim for a 90% coverage minimum.</li>
+</ol>
+<p>So tests coverage is always a <em>tradeoff</em> between <strong>quality </strong>and <strong>productivity+flexibility</strong>: the more you write tests, the higher quality you get, but also the less productive and agile you are, because of the time writing and refactoring tests.</p>
+<p>On the other hand, quality through test coverage is an <em>investment</em> to allow you to:</p>
+<ul>
+  <li>make <strong>quick and serene deployments</strong>;</li>
+  <li><strong>refactor more confidently</strong>: if your — possibly refactored — tests pass, you can be confident your refactoring didn’t broke things;</li>
+  <li><strong>spot new bugs</strong>: the more you cover, the more you find unsuspected bugs.</li>
+</ul>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/allenholub/status/1847748484130332857">
+    <p lang="en">100% (or any other percent) code coverage is a worthless goal. You can have 100% coverage and the code still might not do what anybody needs. However, TDD gives you close to 100% coverage, not as a goal, but as a side effect of building exactly what&#39;s necessary to get the test to…</p>
+    <footer>Allen Holub (@allenholub), <a href="https://x.com/allenholub/status/1847748484130332857">October 19, 2024</a></footer>
+  </blockquote>
+  <figcaption>TDD can bring you 100% coverage by focusing on what’s needed</figcaption>
+</figure>
+<h3 id="scope-and-axis">Scope and axis</h3>
+<p>The debate about whether to use unit tests, integration or “end-to-end” tests is often thought as a “scope” issue: is it better to tests small components or a whole scenario using them?</p>
+<p>Of course, you don’t have to chose one over another, but you have to start somewhere. The question may be reified as “what should we prioritize?”, since all of these strategies have benefits and drawbacks:</p>
+<ul>
+  <li><strong>Testing a large (e2e) scope does <em>not</em> imply to test dependent smaller components </strong>properly: Actually this is usually the opposite. Think of test-driving a car: a driving session might give you (at your own risks!) an idea of the quality of the car’s components, but is it enough to thoroughly test tires, the trunk or headlights? No; because your driving test used only a <em>subset of the possible</em> test cases for each of those components: you didn’t drive with both sunny and rainy weather at the same time, nor by daylight and night. You didn’t even test all the combinative of them. So you got it: <em>the larger is the test scope, the larger is the combinative to cover all possible paths in it</em>. It is also quite difficult to reproduce some situations through a e2e scenario (while it is easy to mock in unit tests), not speaking of the execution time of a combinative of e2e scenarios.</li>
+  <li><strong>unit tests benefits are not only about testing</strong> but also about usually lead to design improvement of the tested components, as stated before.</li>
+</ul>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/alexbunardzic/status/1839033823537016928">
+    <p lang="en">The most important role of automated tests is to drive the design. Their nice side effect is to prevent regression.<br><br>You cannot drive the design with integration tests. Only unit tests offer the necessary constraints that will drive good system design.</p>
+    <footer>Attention Alchemist (@alexbunardzic), <a href="https://x.com/alexbunardzic/status/1839033823537016928">September 25, 2024</a></footer>
+  </blockquote>
+</figure>
+<p>There are different levels to test:</p>
+<ul>
+  <li><strong>unitary</strong> (object/<a href="/articles/design-srp/">SRP</a> level)</li>
+  <li><strong>integration</strong> (multiple components assembled)</li>
+  <li><strong>end-to-end</strong> (E2E) from a user to actual data.</li>
+</ul>
+<figure>
+  <img alt="Mike Cohn’s “test pyramid” reminds you that you should write tests of different granularity, but more of the finest granularity. But you shouldn’t start building the top without the foundations." height="246" loading="lazy" src="/media/articles/project-testing/3.webp" width="466">
+  <figcaption><a href="https://www.mountaingoatsoftware.com/blog/the-forgotten-layer-of-the-test-automation-pyramid">Mike Cohn’s “test pyramid”</a> reminds you that <a href="https://martinfowler.com/articles/practical-test-pyramid.html#TheTestPyramid">you should write tests of different granularity, but more of the finest granularity</a>. But you shouldn’t start building the top without the foundations.</figcaption>
+</figure>
+<p>Resorting to E2E/UI tests only is also too often <em>a pretext to avoid unit testing </em>(which requires writing more code) and so to avoid the refactoring components to be testable. If your code is an ugly mess of spaghetti code, yes, the only way to test it would be end-to-end. That should be a smell to you.</p>
+<figure>
+  <img alt="A combinative of unit tests can provide you a good coverage more easily than a set of end-to-end specific paths" height="452" loading="lazy" src="/media/articles/project-testing/4.webp" width="703">
+  <figcaption>A combinative of unit tests can provide you a good coverage more easily than a set of end-to-end specific paths</figcaption>
+</figure>
+<p>In any case, beware of not crossing your system boundaries. Don’t waste time and effort testing writes in a database, for instance. The database is <em>not</em> your system, and be assured that the database provider has already tested his product for you.</p>
+<h3 id="normal-behavior">Normal behavior</h3>
+<p>Sometimes <a href="/articles/project-quick-dirty/">quick &amp; dirty</a> fixes can bring support for edge cases that were not expected/tested before, but lead to <em>regressions</em> on “normal” cases. So make sure to check normal behaviors in your tests, aside error and edge cases.</p>
+<h3 id="range-of-values">Range of values</h3>
+<p>Variables, even typed, can hold many values. This explains why even a “100% test coverage” might not cover 100% of possibilities: you can go through all the code paths, but not will all possible values as parameters.</p>
+<p>But this usually makes sense. Most of the time you won’t test for all string values for instance, or all possible numbers. Because you’ll know that values “A” and “B” will have no different impact.</p>
+<p>It’s worth testing values <strong>boundaries</strong> however. This may be about crossing a type range (min/max, negative or not), handling special values (the “nullish” or “falsy” ones) to make sure they are properly handled (through proper <a href="/articles/implementation-errors/">error handling</a> typically).</p>
+<h3 id="too-many-cases">Too many cases</h3>
+<p>Once in a while I’ve seen the “too big combinative” problem handled as a “best effort” using random values: you don’t want to test all values from 0 to 100K (if only because of the execution time) so you’ll test only 1K among them. And because testing only and always 0..999 would not cover all the possibilities, you make sure that the tested 1K values sample will change every time you run the test. Or this can be because of a more complex and huge <em>combinative</em> of possible values.</p>
+<p>However randomness in tests has a number of drawbacks:</p>
+<ul>
+  <li><strong>You don’t know what you’re testing</strong>: Sometime it will be some values, sometime others. As a result, the same test may pass once, then fail on the next run (because using different test values). You should rather characterize the passing and non-passing values, and test them both, but <em>once</em>.</li>
+  <li><strong>On the long run, such tests won’t be trusted</strong>: if you repeatedly see a test passing and failing alternatively, you will end up ignoring its failures, assuming it’s more “bad luck” in an badly-designed test than a real problem to fix.</li>
+  <li><strong>It will slow down the CI process </strong>because even reducing the scope of a huge combinative remains a significant number of attempts/values.</li>
+</ul>
+<p>It’s better to defined a fixed combinative: at least you known what you’re testing. And actually you don’t need to test all the combinative values: just test normal, edge and error cases.</p>
+<h3 id="user-interface">User Interface</h3>
+<p>Most often “UI” tests are not testing the User Interface: they are <a href="http://thethinkingtester.blogspot.com/2019/07/stop-writing-so-many-ui-tests.html">actually testing the app use cases</a>, i.e. they are not checking that a button’s margin or color is correct, but that a click on this button is enabled and triggers some page change as expected. As such, “UI” test actually are usually more end-to-end tests.</p>
+<p>However, they suffer a number a drawbacks:</p>
+<ol>
+  <li>They are usually <strong>brittle</strong>, depending on location/resolution and response time, thus leading to false negatives and false positives.</li>
+  <li>During project development, usually <strong>UI is changing too fast</strong> for UI tests to cope, thus leading to a high maintenance cost/time. You can mitigate this by using semantic selectors (unique #id or .class instead of structure/path), though, instead of text (which will vary at development but also run time because of internationalization).</li>
+  <li>Web &amp; testing <a href="/articles/design-noframework/">frameworks</a> you use may not be well suited together (because one expects the other behave some way), leading in tricky test code and brittle tests (Selenium with newer React based inputs such as text dropdown w/search for instance).</li>
+  <li>They take longer to write and execute than other types of tests.</li>
+</ol>
+<p>Pure UI tests, however — checking visual features — could be useful to prevent visual regressions, but I’ve never seen them effectively adopted.</p>
+<h3 id="not-private-stuff">Not private stuff</h3>
+<p>As said earlier, you don’t want to test implementation, and private methods are part of it. If you nevertheless feel that you should, it probably means that your component should be split. For instance if you have this class with a private method:</p>
+<pre><code class="language-ts">class ToBeTested {
+
+  publicMethod() {
+    // ...
+    privateMethod() // Call private method
+    // ...
+  }
+
+  #privateMethod() {
+    // ...
+  }
+}</code></pre>
+<p>And want to test <code>#privateMethod()</code> it rather means that you should either:</p>
+<ul>
+  <li><strong>test it <em>indirectly</em></strong> through the testing of <code>publicMethod()</code> (but this will test more than you expect)</li>
+  <li><strong>refactor it</strong> to be testable. That does <em>not</em> mean to change the method’s visibility to <code>public</code> but rather to delegate to a testable component, like below:</li>
+</ul>
+<pre><code class="language-ts">class ToBeTested {
+  
+  // The component instance remains private
+  private subComponent = new SubComponent()
+  
+  publicMethod() {
+    subComponent.subPrivate()
+  }
+}
+
+class SubComponent {
+  subPrivate() {  // public
+    // ...
+  }
+}</code></pre>
+<h2 id="how-to-test">How to test?</h2>
+<blockquote>You need to make sure that you test one feature at a time, and you want to be notified as soon as any problem occurs.<br> — Tim Mackinnon, Steve Freeman, Philip Craig: <a href="https://www2.ccs.neu.edu/research/demeter/related-work/extreme-programming/MockObjectsFinal.PDF">Endo-Testing: Unit Testing with Mock Objects</a></blockquote>
+<h3 id="expectations-independence">Expectations independence</h3>
+<p>Sometimes what you want to check is readily available from the tested object. For instance, take this class:</p>
+<pre><code class="language-ts">class FullName {
+
+   constructor(...names) {
+     this.name = this.buildFullName(names)
+   }
+
+   buildFullName(firstName, lastName) {
+     return names.join(" ")
+   }
+}</code></pre>
+<p>And you test goes like this:</p>
+<pre><code class="language-ts">const toBeTested = new FullName("John", "Doe") 
+assert.equals(toBeTested.name, "John Doe")</code></pre>
+<p>Right. But then you might be tempted to avoid redundancy and improve consistency by writing instead:</p>
+<pre><code class="language-ts">const names = "John", "Doe"
+const toBeTested = new FullName(names)
+assert.equals(toBeTested.name, toBeTested.buildFullName(names)</code></pre>
+<p>This would be a great mistake, because:</p>
+<ul>
+  <li><strong>you are testing more than one thing</strong>: the constructor and a public call to a method. You are assuming here the <em>implementation</em> of the constructor, which breaks encapsulation (maybe it will evolve as doing more/less/different things) whereas a test should only check public contract.</li>
+  <li><strong>You are not testing the component, but asking it to test itself:</strong> It may have internal consistency, but that consistent behavior may not be what is expected from the outside. It’s like asking a potential liar if he’s telling the truth.</li>
+</ul>
+<h3 id="don-t-twist-your-code-for-tests">Don’t twist your code for tests</h3>
+<p>We talked about the influence of testing on design, and we saw that there can be a fine line between “improving my design thanks to tests” and “twisting my design for better testing”. Indeed, among the worsts things to do would is <em>changing your code because of test constraints </em>💀<em>. </em>For instance:</p>
+<ul>
+  <li>adding <code>if (testMode) doSomething() else doSomethingElse()</code> in regular runtime code. Note that this is different from <em>instantiating</em> different objects depending on the environment, using a provider/factory pattern, which makes sense to build an app foundation that won’t change;</li>
+  <li>changing members visibility (like, from <code>private</code> to <code>public</code>) so ease test checks.</li>
+  <li>adding test-specific data in UI to help your end-to-end test framework finding them (yes, I saw what you did there 👀).</li>
+</ul>
+<h3 id="mocking">“Mocking”</h3>
+<p>Most of the time the software components you test require <strong>dependencies </strong>to work<strong>.</strong> This is a problem because:</p>
+<ul>
+  <li><strong>it may create side effects</strong>: Not only you should test <a href="/articles/design-srp/">a single thing</a>, <em>but you should make sure that you are not testing something else</em>: if a dependency is not mocked, your test might fail or (luckily) succeed <em>because of a bug in that dependency</em>, and you will hardly know.</li>
+  <li><strong>it’s not practical</strong>: If you provide a real instance of dependency A, you will have to provide dependency B that is required by such a real instance. Then maybe dependency C which is required by B, etc. In the end you might have to instantiate the whole app to unit-test a component, which is a nonsense for a unit test.</li>
+</ul>
+<p>For these reasons, you’ll want to <strong>test in isolation</strong>, that is, provide dependencies which are <a href="https://www.martinfowler.com/articles/mocksArentStubs.html#TheDifferenceBetweenMocksAndStubs">not the actual dependencies</a>.</p>
+<figure>
+  <img alt="You don’t want to instantiate a whole system to unit test a single object. You only need to provide direct dependencies “doubles”." height="423" loading="lazy" src="/media/articles/project-testing/5.webp" width="857">
+  <figcaption>You don’t want to instantiate a whole system to unit test a single object. You only need to provide direct dependencies “doubles”.</figcaption>
+</figure>
+<p>You may think “mock” at this time, but you should choose your words wisely.</p>
+<blockquote>“The word “mock” is sometimes used in an informal way to refer to the whole family of objects that are used in tests.”<br>— Robert C. Martin: “<a href="https://blog.cleancoder.com/uncle-bob/2014/05/14/TheLittleMocker.html">The Little Mocker</a>”</blockquote>
+<p>That whole family of “test doubles” goes like this:</p>
+<figure>
+  <img alt="The test doubles family" height="410" loading="lazy" src="/media/articles/project-testing/6.webp" width="739">
+  <figcaption>The test doubles family</figcaption>
+</figure>
+<ul>
+  <li><strong>Dummy</strong> objects are required for the test to run but actually <em>not used</em> in the test scenario. Note that they may be hints of a <em>poor cohesion</em>, that is, that your tested composed doesn’t always use its full state and may be split to several components according to the <a href="/articles/design-srp/">SRP</a>.</li>
+  <li><strong>Fake</strong> objects are fully working implementations of the whole contract, but in a way that ease testing and that will not be used in production. This can be an in-memory database or server for instance.</li>
+  <li><strong>Stubs</strong> are responsible for providing data/behavior that is specific to the test scenario.</li>
+  <li><strong>Spies</strong> are stubs that <em>record</em> information (usually in memory) when they are called, so that the test can check them afterward to see if everything operated as expected.</li>
+  <li><strong>Mocks</strong> are different from all the others since they are responsible for checking an expected behavior. Because of this, they are very coupled with the tested object.</li>
+</ul>
+<p>As you can see, there is a line of specialization here: a mock can be viewed as a kind of spy, a spy a kind of stub, and a stub a kind of dummy.</p>
+<p>Last but not least: of course, don’t “mock” what you’re testing or just an interface with a fake implementation (this sounds silly, but I’ve seen it!)</p>
+<p><strong>We need to talk about mocks</strong></p>
+<p>Mocking, in the broad sense, is a good practice when testing. But it’s even better if you don’t need them at all.</p>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/alexbunardzic/status/1836071479181758833">
+    <p lang="en">One of the mysteries of our profession is the number of practitioners who act surprised upon hearing that mocking is a bad approach to writing tests.</p>
+    <footer>Attention Alchemist (@alexbunardzic), <a href="https://x.com/alexbunardzic/status/1836071479181758833">September 17, 2024</a></footer>
+  </blockquote>
+</figure>
+<p>A reason for this is that <a href="https://www.curtisrcooley.com/techtalk/mock-objects"><em>the need to replace a dependency for testing can be a smell of bad design</em></a>. Because it means that the business code you test depends on a component that it shouldn’t depend on. For instance, you might ask a Account to save itself, but want to mock the storage it uses to saves itself. But the Account should not be coupled with a storage in the first place.</p>
+<p>What’s the alternatives, then?</p>
+<ul>
+  <li><strong>Refactoring</strong> to review your design with less/no more coupling. In our example, a storage service should be able to save a dependency-free Account.</li>
+  <li><strong>Service virtualization</strong>: Instead of mocking/faking to replace a remote party, you could use imposters from <a href="https://github.com/bbyars/mountebank">mountebank</a>.</li>
+</ul>
+<h3 id="context-independence">Context independence</h3>
+<p>Developers are lazy, and sometimes it seems convenient for a test to rely on some context built by a <em>previous test</em>. For instance, some mocks could hold a state a be shared by multiple tests.</p>
+<p>Don’t do that, because it would mean that:</p>
+<ul>
+  <li>your test description is misleading (it’s not <code>test B</code> but actually <code>test B after test A</code>);</li>
+  <li>you won’t be able to execute your test individually;</li>
+  <li>failure of a dependent test will make your test fail (i.e. if <code>test A</code> fails, it will make <code>test B</code> fail).</li>
+</ul>
+<p>Mocks should be instantiated for each test. <code>beforeEach()</code> callbacks are for such purposes.</p>
+<h3 id="cleanup">Cleanup</h3>
+<p>Every test has a context. This can (ideally) be a set of local variables, or some data or “fixtures” shared by a test suite. In any case, you should:</p>
+<ul>
+  <li>Define test/test suite names (instead of the same “undefined” for all unnamed test suites) to be shown in your tests results;</li>
+  <li>Make sure to have this context freed/cleaned up when your test ends/tears down, either by explicit release of implicit block/closure termination.</li>
+</ul>
+<h3 id="avoid-redundancy">Avoid redundancy</h3>
+<p>It’s quite easy to test the same thing in different tests. This may be justified if the context (i.e. the set of input data) changes, but not otherwise: test run time should me minimized because, the longer the test suite, the less it will be run.</p>
+<h3 id="don-t-test-other-s-code">Don’t test other’s code</h3>
+<p>A common mistake when testing is to test outside your system: there is no point in checking the content behind an external hyperlink or reading a record to check that an insertion in a database has worked. The database editor has already tested that for you. What you might want is to test that the query <em>has been issued</em>, not more.</p>
+<h3 id="location">Location</h3>
+<p>Speaking of modularity, it is always better to <a href="https://kentcdodds.com/blog/colocation">keep test files and tested objects collocated</a>, in the same module. This way, the module will be autonomous and reusable.</p>
+<h3 id="evergreen">Evergreen</h3>
+<p>I can remember a heated debate in my company about the green state of our test suite. I mean, even if we had “known” failing tests that we planned to fix:</p>
+<ul>
+  <li>The <strong>cons</strong> were that keeping the suite green was like “forgetting” the work required to fix the failing tests.</li>
+  <li>The <strong>pros</strong> was that we could way more easily spot a <em>new</em>, unexpected failure.</li>
+</ul>
+<p>With time and experience, I can only vouch for the evergreen approach. I’ve seen so many times the “known” failures being amalgamated and undifferentiated from new ones, not speaking of new ones occurring in those “know” failing test suites, so that it was even more difficult to spot them.</p>
+<p>Evergreen is the way to go, by skipping the faulty tests: skipped test can be seen and reported, whereas inverting (assertions) prevents this. The worse way to do it being to <em>comment</em> the test, which prevents to be sync with refactoring.</p>
+<p>However, the evergreen choice only applies if that’s one of only two options. Modern test runners should allow a better handling of those “waiting for (better) fix” tests, like NodeJS does with <a href="https://nodejs.org/api/test.html#todo-tests">its “TODO” tests</a> which are reported failing, but not counted as failures.</p>
+<h3 id="tools">Tools</h3>
+<p>Last but not least: how did the automation of these tests will be run? For years, a number of “tests runners”/frameworks (<a href="https://junit.org/">JUnit</a> by Kent Beck &amp; al, <a href="https://jasmine.github.io/">Jasmine</a>, <a href="https://sinonjs.org/">SinonJS</a>, <a href="https://mochajs.org/">Mocha</a>…) and associated assertions libraries (<a href="https://www.chaijs.com/">Chai</a>) have been around, allowing you to write unit tests using several flavors of asserts (including Behavior-Driven Development — BDD — tests, a specialization of TDD) but also build mocks.</p>
+<p>Honestly, there have been too many of these, and it’s good that the JavaScript/TypeScript community is converging to adopting a single one (<a href="https://jestjs.io/">Jest</a>), so we can finally capitalize on learning this one.</p>
+<p>It’s not perfect, though, and you may have experienced like myself hours of unnerving configuration work to make it finally work with both TypeScript and your ESM/CJS libraries. This actually went as far as, because I couldn’t accept wasting any more time on such a <a href="/articles/design-noframework/">framework</a> configuration pain, I ended up writing <a href="https://github.com/Javarome/testscript">my own TS testing tool</a>. It’s far from being on par with what Jest can do, but at least it works out of the box.</p>
+<p>Should you’re not using TypeScript and sticking to JavaScript, I would recommend to ditch any of those fancy test frameworks and just use the “standard” <a href="https://nodejs.org/api/test.html">test runner shipped with NodeJS</a>.</p>
+<h3 id="snapshots">Snapshots</h3>
+<p>Speaking of tools and frameworks, most of modern ones allow to take “snapshots” of (hopefully good) results, so that you can test against them later. Usually stored in <code>.snap</code> files, they can also be inlined in test code.</p>
+<p>This is a very convenient feature… though sometimes:</p>
+<ul>
+  <li><strong>less convenient</strong> when the snapshot format or your testing framework changes: you then have to migrate all your snapshots;</li>
+  <li><strong>too convenient</strong> when the snapshot comparison fails, and the testing tool offers to update the expected snapshot with the actual value. The tester then have to be very cautious and resist to such a temptation before a careful examination of the legitimity of the update.</li>
+</ul>
+<h2 id="when-to-test">When to test?</h2>
+<h3 id="demistyfing-tdd">Demistyfing TDD</h3>
+<p>Some Test Driven Development proponents might answer “always” to this “when” question, since they consider code as derived from tests. The plan is as follows:</p>
+<ol>
+  <li>Write tests</li>
+  <li>Write/fix code until all tests passes.</li>
+</ol>
+<p>As a result, many people misinterpret it as a new “waterfall” approach, which has been demonstrated to be inefficient (because you can’t guess all design flaws before implementation, notably). Project cycles/iterations fix this.</p>
+<p>Hopefully, this is a distorted view of TDD: the rationale here is as follows:</p>
+<ul>
+  <li><strong>coding by intention</strong> (i.e. starting to write calls to your API as if you were a user) is way to make sure you’ll be implementing something that meets the real need, is understandable and practicable. This may saves you some usability <a href="/articles/programming-refactoring/">refactoring</a>.</li>
+  <li><strong>you always code to satisfy some contract</strong>, at least in your mind, if not written in some spec or in a test. You never code out of nothing, and since you always have this “Definition of Done” (DoD) in mind, it might be a good idea to start by writing the test that will check it.</li>
+</ul>
+<p>But that’s not a golden rule. A lot of, if not most, developers write code <em>then</em> tests, and it has even been proved that <a href="https://people.brunel.ac.uk/~csstmms/FucciEtAl_ESEM2016.pdf">it doesn’t change much productivity or quality</a>… provided the cycles are short: <a href="https://blog.cleancoder.com/uncle-bob/2016/11/10/TDD-Doesnt-work.html">if you don’t write too much code, it doesn’t matter whether you write the tests before of after it</a> (Test Last Development or TLD).</p>
+<blockquote>“The reason we write the tests first is that it encourages us to keep the cycles really short.”<br> — Robert C. Martin: “<a href="https://blog.cleancoder.com/uncle-bob/2016/11/10/TDD-Doesnt-work.html">TDD doesn’t work</a>”</blockquote>
+<p>Now, as discussed, you know that your code, and even your design, will evolve during the development process, and sometimes that will require your tests to be <a href="/articles/programming-refactoring/">refactored</a> as well. But along with time, the foundations you built, as validated by tests, will be less and less likely to change.</p>
+<h3 id="productivity">Productivity</h3>
+<p>It’s a natural tendency, at least at the beginning of your career, to be reluctant about writing tests: this looks tedious, not “really productive”, some way of wasting your time. However, this is not accounting for the time you’ll spent and the pressure you’ll experience fixing bugs in urgency.</p>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/alexbunardzic/status/1839026445248770454">
+    <p lang="en">The easiest way to be the most productive is to produce a lot of shit.</p>
+    <footer>Attention Alchemist (@alexbunardzic), <a href="https://x.com/alexbunardzic/status/1839026445248770454">September 25, 2024</a></footer>
+  </blockquote>
+</figure>
+<p>It’s also not accounting for your refactoring sessions, when you’ll wonder if you broke something or not. Testing manually won’t bring you as much peace as a significant coverage of automated tests.</p>
+<p>So yes, testing is an<em> investment</em>. It brings you confidence in making all the changes you want, as you as your tests pass. It brings you <em>agility</em>.</p>
+<h3 id="pre-production">Pre-production</h3>
+<p>The goal of a pre-production environment is to mimic the production one <em>as close as possible</em>, so that passing tests on it should warrant a minimum of bad surprises in production.</p>
+<p>Should your app use a persistent database, your tests will probably need one to perform large-scale scenarios. I’ve seen a number of different to handle this:</p>
+<ul>
+  <li>Setup the server to use <strong>memory db</strong> ⚡️ (fake object) or <strong>service virtualization</strong> instead of a “real” database. This has the benefit of being very fast (which eases the run of tests) an warranting a good design (since you are able to easily replace your database implementation) but this avoid testing the real deal and issues which may arise when using a persistent database, including timeouts, concurrent accesses with deadlocks, etc. So this doesn’t meet enough the goal of pre-production.</li>
+  <li><strong>Using the production database</strong> 😱 on records (or even tables) dedicated for tests. Aside the risk of impacting production data (tests fail sometimes, right?), this may also impair production performance/responsiveness, as well as its usage statistics. You should avoid this.</li>
+  <li>Use a <strong>dedicated test database</strong> 👍 is probably the best option to both be realistic (i.e. near the production environment) and avoid impacting the production database.</li>
+</ul>
+<h3 id="deployment">Deployment</h3>
+<p>Now that you deployed your latest changes in production, what could you do? No a lot, aside a few manual tests using a test account, and see if something is some obviously not working or not. This is like starting a machine and, without looking at internals, just looking for suspcious smoke that would emanate from it. Hence the terme of “smoke tests”.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Good developers don’t produce buggy nor ship regressions. Not because they are good, but because they have written automated tests.</p>
+<p>Every time a test fails, they think of the consequences of shipping a bug, and thank themselves for writing it.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: A Better CSS — Jérôme Beau</title>
+  <meta content="Why CSS confuses even developers, and a prototype of a clearer language to get more familiar with it." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-a-better-css/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: A Better CSS" property="og:title">
+  <meta content="Why CSS confuses even developers, and a prototype of a clearer language to get more familiar with it." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-a-better-css/" property="og:url">
+  <meta content="https://javarome.com/media/articles/implementation-a-better-css/1.webp" property="og:image">
+  <meta content="2020-12-12" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: A Better CSS</h1>
+<p class="post-subtitle">Even developers can’t understand it</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-12-12">December 12, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="This is a too common pattern among developers. Why is that?" height="840" loading="lazy" src="/media/articles/implementation-a-better-css/1.webp" width="1600">
+  <figcaption>This is a <a href="https://daveceddia.com/love-js-hate-css/">too common pattern</a> among developers. Why is that?</figcaption>
+</figure>
+<p>A few months ago I wrote an article mentioning the sad <a href="/articles/ui-ux-myths-and-misconceptions/">rejection of CSS by developers</a>. There are several reasons for that, such as the difficulty to find good tutorials for beginners, but let’s face it: the primary reason for all that is the difficulty to understand the language itself.</p>
+<p>Let’s look at the major blockers and how we could fix them.</p>
+<h2 id="containers-and-contents">Containers and contents</h2>
+<p>Let’s start by one of the most common source of confusions: the <code>display</code> property:</p>
+<ul>
+  <li><code>block</code> defines a box whose space (size and position) can be controlled. By default, it allocates all the available width (the width of its container, or the viewport if at root level) but its height is still governed by its contents. Also by default, they are positioned <em>below</em> the previous element, in a <em>vertical</em> fashion.</li>
+  <li><code>inline</code> defines a box that will be inserted in the <em>horizontal</em> reading flow (including line feed mechanism). Its space will be automatically allocated to suit its contents (so it is useless to try to set its size or position).</li>
+  <li><code>inline-block</code> is a <code>block</code> that can be positioned as <code>inline</code>.</li>
+</ul>
+<p>As if it was not complex enough, each HTML tag <em>can have its own default</em> <code>display</code> (<code>&lt;div&gt;</code> is displayed as <code>block</code>, <code>&lt;b&gt;</code> is displayed <code>inline</code>, etc.) which means that developers need to have a knowledge of those defaults.</p>
+<p>From those descriptions, we can infer a more simple typing:</p>
+<ul>
+  <li><code>block</code> is a <code><strong>container</strong></code> ;</li>
+  <li><code>inline</code> is a <code><strong>content</strong></code> (strictly speaking, an inline element can still contain other inline elements, but those won’t be allowed to be blocks, and so will not be positionable as such) ;</li>
+  <li><code>inline-block</code> is a content that can act as a container.</li>
+</ul>
+<p>Container and content look like central but unspoken concepts in CSS, and as such are good candidates to refactor it. Along this article, we will try to stick on them, and them only.</p>
+<h2 id="what-s-in-a-box">What’s in a box?</h2>
+<p>CSS layout <em>boxes</em>, and defines a “box model” which basically nests 4 sub-boxes one in each other: <code>content</code> inside <code>padding</code> inside <code>border</code> inside <code>margin</code>.</p>
+<figure>
+  <img alt="The CSS box model" height="202" loading="lazy" src="/media/articles/implementation-a-better-css/2.webp" width="408">
+  <figcaption>The CSS box model</figcaption>
+</figure>
+<p>The thing is, events on the styled element (<code>click</code>, <code>hover</code>…) will occur only when you visually interact with any of them <em>but the margin.</em> So the « content» you care about most of the time when styling, is the box that starts with the border.</p>
+<p>That way, we could reinterpret:</p>
+<ul>
+  <li><code>margin</code> (the space between that actual content and its container) as a <code><strong>container-margin</strong></code>;</li>
+  <li><code>padding</code> (the space between the border and the nested content) as a <code><strong>content-margin</strong></code>.</li>
+</ul>
+<h2 id="positioning">Positioning</h2>
+<p>One another source of confusion is positioning, as some positioning properties may have no effect depending on your <code>display</code> setting.</p>
+<p>In CSS a box <code>position</code> can be set to:</p>
+<ul>
+  <li><code>absolute</code> to render it at a position relative to its containing box (provided it itself set an absolute or relative postioning).</li>
+  <li><code>fixed</code> is just a special case of absolute, that actually positions relatively to the viewport (so scrolling viewport contents won’t affect that position).</li>
+  <li><code>relative</code> to move the box relatively to its current position (10px to from its left bound, 2em above its top bound, etc.)</li>
+  <li><code>static</code> is the default, which is actually (almost) the same as a <code>relative</code> with no offset. This is probably the most confusing name, as it doesn’t relate to some fixed positioning but actually “no move”, i.e. no offset from its default position.</li>
+</ul>
+<p>Here again, we can see that — as Einstein and other wise men said before — <em>everything is relative</em> to something. That way, we can reinterpret the settings above according to our container and content concepts:</p>
+<ul>
+  <li><code>absolute</code> or <code>fixed</code> are actually <strong>container-relative</strong> positioning.</li>
+  <li><code>relative</code> or <code>static</code> is actually <strong>content-relative</strong> positioning.</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>We defined some kind of “better” CSS (BCSS) language by reducing its number of concepts (<code>container</code> and <code>content</code>) and normalizing its properties around those:</p>
+<ul>
+  <li>a box <code>type</code> which can either be <code><strong>container</strong></code> or <code><strong>content</strong></code> (or<code>content-container</code>)</li>
+  <li>the <code><strong>content</strong>-color</code> explicitly tells that the color is the one of the content ;</li>
+  <li><code><strong>content</strong>-margin</code> clarifies that that margin is inside the content</li>
+  <li><code><strong>container</strong>-margin</code> clarifies that that margin is outside the content</li>
+  <li><code>position</code> now clearly states being relative to the container through the <code>&lt;offset&gt; from <strong>container</strong>-&lt;top|right|bottom|left&gt;</code> syntax and (implicitly but more simply) relative to the content current position through the <code>&lt;offset&gt; &lt;up|forward|down|backward&gt;</code> syntax. Default behavior can be stated explicitly using the <code>unchanged</code> value.</li>
+</ul>
+<p>However this attempt only scratches the surface of the problem, actually. A real refactoring would require a lot more work, including in reviewing the above terms (which apply in most cases but not all edge ones).</p>
+<p>Other approaches could have been attempted, such as focusing on the <em>vertical</em> vs <em>horizontal</em> concepts, or <em>inner</em> vs <em>outer</em> for instance.</p>
+<p>Anyway, the goal here was not to replace CSS but, paradoxically, to get you more familiar with it. Did it work? If not sure, feel to play with the BCSS prototype below ; guess what the generated CSS is, then check it out!</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/KKgNRLO?default-tab=js%2Cresult" title="CodePen KKgNRLO"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/KKgNRLO">CodePen</a></p>
+</figure>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import {articlesOf} from "./articles.js"
 import {articleItem, projectCard, workItem} from "./cards.js"
 import {SIDE, WORK} from "./data.js"
 import {el} from "./dom.js"
-import {lang, pageUrl, site, siteName, txt} from "./shell.js"
+import {chipsOpen, lang, pageUrl, site, siteName, txt} from "./shell.js"
 import {sortProjects} from "./site.js"
 
 // Addresses of the former single page (/?skill=…#section) lead to the page that took the content over.
@@ -21,13 +21,7 @@ function preview(name, title, content, all) {
   const node = el("section", {class: "preview"},
     el("div", {class: "section-head bare"}, el("h2", {}, title), el("a", {class: "see-all", href}, all + " →")),
     content)
-  // A chip opens the page of the list, filtered.
-  node.addEventListener("click", e => {
-    const target = e.target.closest("[data-skill]")
-    if (!target || e.metaKey || e.ctrlKey || e.shiftKey) return
-    e.preventDefault()
-    location.href = pageUrl(`/${name}/`, {tags: target.dataset.skill})
-  })
+  chipsOpen(node, `/${name}/`)
   return node
 }
 

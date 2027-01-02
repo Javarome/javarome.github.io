@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: Context — Jérôme Beau</title>
+  <meta content="Using context to simplify signatures and make code adaptable, from a plain condition to an observable context." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-context/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: Context" property="og:title">
+  <meta content="Using context to simplify signatures and make code adaptable, from a plain condition to an observable context." property="og:description">
+  <meta content="https://javarome.com/articles/design-context/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-context/1.webp" property="og:image">
+  <meta content="2024-06-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: Context</h1>
+<p class="post-subtitle">It has always been there, but you might have never noticed it</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-25">June 25, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<h2 id="what-is-it">What is it?</h2>
+<p>Generally speaking, context is something that may influences the way you perform a given operation. This definition can apply to:</p>
+<ul>
+  <li><strong>data</strong> at various scopes: function arguments, current object’s state (<code>this.field</code>), static/global variables, system/OS environment.</li>
+  <li><strong>code</strong> at the same various scopes: local functions, current object’s methods (<code>this.method()</code>), static/global functions, system/OS API.</li>
+</ul>
+<p>Nothing new under the sun. Contextualization is about <em>how</em> you use them.</p>
+<h2 id="how-to-contextualize">How to contextualize?</h2>
+<p>In two words, contextualization is a <em>bound shortcut</em>, which allows you to use information <em>implicitly</em> instead of <em>explicitly</em>.</p>
+<p>Let’s illustrate that with a simple example.</p>
+<h3 id="non-contextual-way">Non-contextual way</h3>
+<p>Imagine you have a service that allows to save user data:</p>
+<pre><code class="language-ts">class UserService {
+
+  update(user) {
+    // Update the new user state in database
+  }
+}</code></pre>
+<p>to use it, you need to provide explicit data (<code>user</code>) as an argument to the <code>update()</code> method:</p>
+<pre><code class="language-ts">user = new User()
+userService = new UserService()
+// Change user state here
+userService.update(user)</code></pre>
+<h3 id="the-contextual-way">The contextual way</h3>
+<p>Using a context, the service we provide will be a contextualized one, which already knows about contextual data. You can view this as an <a href="https://en.wikipedia.org/wiki/Adapter_pattern">adaptation</a> of the original <code>UserService</code>, to remove the need for a parameter:</p>
+<pre><code class="language-ts">class UserServiceAdapter {
+
+  constructor(private context: Context, private userService: UserService) { }
+
+  save() {
+    this.userService.update(this.context.user);
+  }
+}</code></pre>
+<p>Once you have a context-adapted service, you can declare it as part of your whole Context API:</p>
+<pre><code class="language-ts">class Context {
+
+  readonly userService: UserServiceAdapter
+
+  constructor(readonly user: User, userService: UserService) {
+    this.user = new UserServiceAdapter(userService)
+  }
+}</code></pre>
+<p>So now you can setup a context, then use the contextualized service:</p>
+<pre><code class="language-ts">user = new User()
+context = new Context(user, new UserService())
+// Change user state here
+context.user.save()</code></pre>
+<h3 id="hierarchies">Hierarchies</h3>
+<p>From that pattern, you can imagine further sophistications using:</p>
+<ul>
+  <li>more <strong>fine-grained</strong> APIs: <code>context.userService</code> could have more specialized sub-services itself, and so on. On context change, this would allow to replace either a whole set of services or just a branch/left of it.</li>
+  <li>more <strong>coarse-grained</strong> APIs: conversely, a context-dependent (sub-)service can be leveraged or impacted by a change at a higher <a href="https://en.wikipedia.org/wiki/Facade_pattern">facade</a>. For instance, a simple <code>context.save()</code> method could trigger <code>context.userService.save()</code> internally as well as other consistent calls to other sub services. You could also devise some way to access “parent” context (if allowed), either implicitly (<code>context.getData(“parentKey")</code>) or explicitly (<code>context.parentContext.data</code>).</li>
+</ul>
+<h2 id="conditionality">Conditionality</h2>
+<p>Up to now, we only used contextualization to read/write data. What if want to behave in different ways, depending on context? Handling control flows through it is a good use case to grasp the potentialities of this pattern.</p>
+<h3 id="level-1-the-ad-hoc-if">Level 1 : The ad hoc if</h3>
+<p>When you have a condition to check, the most intuitive way to do it is to add “if” statement:</p>
+<pre><code class="language-ts">myFunction (param) { 
+  if (param == 'someValue') {
+    doSomethingSpecial(param)
+  }
+}</code></pre>
+<p>This is also the worst. Because the parameter you added:</p>
+<ul>
+  <li>made the function code more complex ;</li>
+  <li>made the callers (and sometimes the callees) code more complex in layers above/before, by constraining them to add arguments.</li>
+</ul>
+<p>Of course, this will get worse as you’ll need to handle more and more cases:</p>
+<pre><code class="language-ts">myFunction(param, param1, param2) { 
+   if (param1 !== 'val1') { 
+      if (param2 === 'val2' || param1 !== 'no2') {
+         doSomething(param, param1, param2) 
+      } else {
+        doSomethingElse(param, param2)
+      }
+   }
+}</code></pre>
+<p>As you can guess, this “parameters hell” can be applied to objects constructors as well (which has been mitigated by a context design: Dependency Injection systems).</p>
+<h3 id="level-2-context-data">Level 2: Context data</h3>
+<p>The next step is a <a href="https://redux.js.org/">Redux</a>-like solution: encapsulate all variables (all app state) in a object that is alway accessible:</p>
+<pre><code class="language-ts">myFunction(context) { 
+  if (context.param1 !== 'val1') { 
+    if (context.param2 === 'val2' || context.param1 !== 'no2') {
+      doSomething(context) 
+    }
+  }
+}</code></pre>
+<p>This improves the parameters solution by encapsulating all data in a context object. This will make your code:</p>
+<ul>
+  <li><strong>simpler</strong>, by reducing the number of required parameters;</li>
+  <li><strong>more flexible</strong>, by allowing you to change/add/remove which data you use, without changing functions signatures.</li>
+</ul>
+<p>But this is still a bunch of poorly readable ifs.</p>
+<h3 id="level-3-context-code">Level 3: Context code</h3>
+<p>A way to simplify your code readability is to put it in a dedicated function. When using a context API, that function can be a method of the context itself:</p>
+<pre><code class="language-ts">myFunction(context) {
+  if (context.valsChecks()) { 
+     doSomething()
+  }
+}</code></pre>
+<p>The code is now more readable… and context-dependent. Delegating to the context, means that the implementation of <code>valChecks()</code> can vary depending on it:</p>
+<pre><code class="language-ts">class Context {
+
+  var1, var2
+
+  constructor(readonly user) {}
+
+  valsCheck(): boolean {
+    return this.user.isAdmin() 
+      ? this.var1 == "val1" 
+      : this.var1 == "val1" &amp;&amp; this.var2 == "val2"
+  }
+}</code></pre>
+<p>So this delegation of the data check to the context allows the check to depend on the context, while keeping the code simpler. Simpler, but not as simple as it could be, as we still have a “if” in <code>if (context.valsCheck())</code>.</p>
+<h3 id="level-4-indirection">Level 4: Indirection</h3>
+<p>In some cases, it might make sense delegating the whole thing to the context:</p>
+<pre><code class="language-ts">myFunction(context) {
+  context.doSomething()
+}</code></pre>
+<p>So that the checks are encapsulated in the context it as well:</p>
+<pre><code class="language-ts">class Context {
+
+  constructor(readonly user) {}
+
+  doSomething(): boolean {
+    return this.user.isAdmin() ? doSomethingAdmin() : doSomethingNormal()
+  }
+}</code></pre>
+<p>This way, you’re able to <strong>change behavior depending on context</strong>. You can also change, add or remove some behaviors without having to change any of the callers.</p>
+<h3 id="level-5-observe-context">Level 5: observe context</h3>
+<p>As a context can hold several different info, it may have to impact a number of different software components. For instance, if <code>context.user</code> changes, it may require to update a number of things, from user data to user privileges and other capabilities.</p>
+<p>To implement such a “reactive” context, you can listen to its change:</p>
+<pre><code class="language-ts">context$.subscribe(newContext =&gt; {
+  this.context = newContext
+  updateUserView(this.context.user)
+})</code></pre>
+<p>However, listening for the whole context reference might not be the best idea, since any update might not be about the <code>user</code>, and so you would trigger unncessary updates. To avoid this, just listen to what is of interest to you:</p>
+<pre><code class="language-ts">context.user$.subscribe(newUser =&gt; {
+  updateUserView(newUser)  // Or context.user
+})</code></pre>
+<h2 id="examples">Examples</h2>
+<p>Should you wonder why you should develop context-oriented code, here are a few use cases and implementations examples.</p>
+<h3 id="use-cases">Use cases</h3>
+<p>What can you put in a context? Usually, a context is useful to sync with things that can <strong>change</strong>. This can be the currrent user, its language, the current page… many things.</p>
+<p>Here is a non-limitative list of usage examples:</p>
+<ul>
+  <li>execute <em>the same API</em> in different ways, depending on context’s <strong>user privileges</strong>, <strong>language</strong> or <strong>feature flags</strong>.</li>
+  <li>testing different behavior on different populations (<strong>A/B testing</strong>): some users would have some A context and others a B context, without having to change any calling code of the app.</li>
+  <li>execute code according to some context’s <strong>transactional</strong> status. However note that context should not change during a transaction.</li>
+  <li><strong>fetch more or less</strong> data;</li>
+  <li><strong>display notification</strong> at different levels depending on user or current application state. For instance, displaying raised errors in a form rather that the default notifications system, because you’re in the context of filling a form.</li>
+  <li><strong>Display logs</strong> according to the current context (and possibly a stack of nested contexts)</li>
+</ul>
+<h3 id="implementations">Implementations</h3>
+<p>If you wonder why you should invest in developing context-oriented code, just remember that this is nothing new, and has been used by various major software:</p>
+<ul>
+  <li><a href="https://redux.js.org/"><strong>Redux</strong></a> has been a very trendy context implementation at some time;</li>
+  <li><strong>React</strong> features a <a href="https://react.dev/learn/scaling-up-with-reducer-and-context">context API</a>;</li>
+  <li><strong>AngularJS</strong> used to provide components a “<a href="https://docs.angularjs.org/guide/scope">scope</a>” that would typically include data — and even code — required to perform their operations. Those contexts were nested in a hierarchy from a “root” scope/context to more local contexts;</li>
+  <li>Some <strong>languages</strong> feature context/implicit reference, such as the Python’s <code>with</code> keyword, or Java’s “<a href="https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html">try with resource</a>” feature which, in a way, handles an implicit resource management;</li>
+  <li>Some <strong>security</strong> patterns use Contextual code, as in <a href="https://en.wikipedia.org/wiki/Object-capability_model">Capability/Guarded objects</a> which more secure than ACLs;</li>
+  <li><strong>dependency injection</strong> (DI) systems implement a context of dependencies/resources.</li>
+</ul>
+<h2 id="how">How</h2>
+<p>Now that we understand how to implement a context and use it, how can we integrate it in an app? The context is an object, so we need to get a reference to it, virtually from anywhere.</p>
+<figure>
+  <img alt="In his presentation about a solution to instrument Node applications in production, Thomas Watson outlined the usual two approches for accessing context." height="885" loading="lazy" src="/media/articles/design-context/1.webp" width="1600">
+  <figcaption>In his <a href="https://www.youtube.com/watch?v=nvHxA7dYw0w">presentation about a solution to instrument Node applications in production</a>, Thomas Watson outlined the usual two approches for accessing context.</figcaption>
+</figure>
+<p>There are a few strategies for doing that:</p>
+<ul>
+  <li><strong>pass it as a parameter</strong>: this is the most straightforward way, and also the safest regarding shared accesses, since the context is in your call stack. This is also the most tedious one, unfortunately, because of the recurring context parameter.</li>
+  <li><strong>read it from a defined place</strong> such as an object field, a static constant, a static field of a class, or even the global space (<code>globalThis</code>, <code>window</code>). This can be convenient in some cases, but also implies risks of concurrent read/write access (should you use workers), <a href="https://en.wikipedia.org/wiki/Write%E2%80%93write_conflict">lost updates</a>, and is not compatible with the idea of instantiating multiple context instances (such as when building a hierarchy of nested contexts, from call to call).</li>
+  <li><strong>TLS</strong> <em>(Thread Local Storage)</em> exists in platforms such as <a href="https://docs.oracle.com/javase/8/docs/api/java/lang/ThreadLocal.html">Java</a> or <a href="https://docs.python.org/3/library/threading.html#thread-local-data">Python</a>. In Node, a CLS (<em>Continuation-Local Storage) </em>API allows to store data that remain accessible through <em>async</em> calls (callbacks, promise chains). It used to be “async hooks” and has now be standardized as "<a href="https://nodejs.org/api/async_context.html">async context</a>”. However this still requires API calls like <code>asyncLocalStorage.getStore()</code> and doesn’t solve the problem of having a reference to it from anywhere. Furthermore, it is a Node-only solution that won’t provide you context access from a web client.</li>
+</ul>
+<p>As you can see, there is no absolute recommendation for accessing a context. It mostly depends on your usage, but maybe the “parameter” way is both the more flexible (for nesting different contexts), simplest, safest, and the most ubiquitous (client/server) one.</p>
+<h2 id="drawbacks">Drawbacks?</h2>
+<p>After implementing context in several apps, what red flags should we care about?</p>
+<ul>
+  <li><strong>God object</strong>: There is <a href="https://en.wikipedia.org/wiki/God_object">an anti-pattern named like that</a>, which points that you should not build nor refer to an object which aggregates nearly everything. Whereas the biggest context of an app could be considered a god object, it has not to be: each code using a context can be provided a suited context, limited to what it needs. Also, keep in mind that a context is typically a <em>adaptation</em> of some app’s data and services, and does not hold/manage them by itself.</li>
+  <li><strong>Circular dependencies</strong>: If your context references data or services, what if those data or services also reference the context? To avoid this, make sure to either not reference the context, or at least not the actual implementation of it (interface, typically).</li>
+  <li><strong>Lazy loading</strong> capabilities might impact your context implementation, since some services might not be available immediately. For instance accessing <code>context.services.someModule</code> would require loading it.</li>
+  <li><strong>Fuzzier spec</strong>: As when a Dependency Injection API, using a context means requiring dependencies from the code and not “declaring” them in signature of functions or constructor. This is the price to pay for better flexibility, which saves you refactoring hassle as soon as you need to add or remove a dependency. However this can be mitigated by using different context types, each of these being dedicated to a specific use case, and so publishing a specific set of data and services.</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>Contexts-oriented programming uses delegation and adaptation to make code <strong>simpler</strong> (no more constructor injection hell, less functions parameters) and <strong>more flexible</strong> (easy to add a new context field, easy to change the context implementation to impact all relevant callers).</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

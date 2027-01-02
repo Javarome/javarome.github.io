@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Programming: Naming — Jérôme Beau</title>
+  <meta content="Code is written for people before machines: how to choose names that say what things are, and why it reveals the design." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/programming-naming/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Programming: Naming" property="og:title">
+  <meta content="Code is written for people before machines: how to choose names that say what things are, and why it reveals the design." property="og:description">
+  <meta content="https://javarome.com/articles/programming-naming/" property="og:url">
+  <meta content="https://javarome.com/media/articles/programming-naming/1.webp" property="og:image">
+  <meta content="2021-04-03" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Programming: Naming</h1>
+<p class="post-subtitle">Good naming smells like good design</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2021-04-03">April 3, 2021</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="This is what happens when you replace abstractions with descriptions… provided “snow tiger” is well defined in you project’s dictionary." height="488" loading="lazy" src="/media/articles/programming-naming/1.webp" width="610">
+  <figcaption>This is what happens when you replace <strong>abstractions</strong> with <em>descriptions… provided “snow tiger” is well defined in you project’s dictionary.</em></figcaption>
+</figure>
+<p>Naming is one of the most important aspects of programming. It is also one of the most overseen, neglected aspect of it (a.k.a. “I’ll choose a better name later”).</p>
+<p>Maybe this is because there is a distorted conception of programming.</p>
+<h2 id="what-is-programming">What is programming?</h2>
+<p>A common definition is <em>speaking to the machine</em>. This is misleading for a couple of reasons.</p>
+<h3 id="your-audience-is-not-the-machine">Your audience is not the machine</h3>
+<p>Unless you’re writing <a href="https://en.wikipedia.org/wiki/Machine_code">machine code</a> alone, the recipients of your code are:</p>
+<ul>
+  <li>a <strong>compiler</strong> that will translate your instructions into lower-level code. The aim of that compilation is to allow you to use higher-level <a href="/articles/abstraction/"><em>abstractions</em></a> (control flow statements, data structures and other APIs) of a higher-level language that will be more convenient to express what your application should do.<br>Compilers — and the machine itself — don’t need to understand the high-level <em>meaning</em> of what you are telling them. Even the most obscure and ill-designed code will execute smoothly, providing you comply with the expected <em>syntax</em>.</li>
+  <li>your <strong>colleagues</strong>, on the other hand, <em>need</em> to understand the <em>meaning</em> of your code to maintain it. Unlike your compiler, <em>all of them are different</em> in terms of experience, skills, culture. To understand each other, you’ll have to agree on using <em>additional abstractions</em> over the programming language, related to <em>design</em> (good technical practices) and the <em>business concepts </em>of your app.</li>
+  <li><strong>yourself</strong>, when you’ll look at it some months later. Even if you don’t care about your colleagues, you should at least care about the future you.</li>
+</ul>
+<figure>
+  <img alt="The WTFs/minute metric (coined by Thom Holwerda, then republished in Coding Horror by Jeff Atwood). Bad naming can lead to the same kind of reaction, not because of surprise, but of struggling to understand what is meant." height="453" loading="lazy" src="/media/articles/programming-naming/2.webp" width="500">
+  <figcaption>The <a href="http://www.osnews.com/story/19266/WTFs_m">WTFs/minute</a> metric (coined by <a href="http://www.osnews.com/editor/11">Thom Holwerda</a>, then republished in <a href="https://web.archive.org/web/20100203234854/http://www.codinghorror.com:80/blog/archives/001229.html">Coding Horror by Jeff Atwood</a>). Bad naming can lead to the same kind of reaction, not because of surprise, but of struggling to understand what is meant.</figcaption>
+</figure>
+<h3 id="you-re-not-speaking">You’re not speaking</h3>
+<p>“Speaking”, the image of oral communication is also wrong, for many reasons.</p>
+<p>First, talking to another human is a <em>real-time dialog</em>. In such a situation, you don’t have time to choose the most proper words and — to compensate that — people can provide you some <em>immediate feedback</em> about what you just said (if this was not clear enough, or even incorrect) so that you have the opportunity to clarify or correct it.</p>
+<p>Programming, however, is just the opposite of that: you make the code work before getting feedback (much later, by QA or end users). Even if you get feedback quicker (from a peer review typically), this may be a loose/loose case:</p>
+<ul>
+  <li>if the feedback is bad, the fact that <a href="/articles/developers-bad-habits/">the code “works</a>” (while not being fully understandable), coupled to pressure for meeting expected delivery, might lead you to <em>postpone</em> the improvement of maintainability;</li>
+  <li>even if the feedback is ok, that does not mean that someone — even you — will understand that code a few months later, when you’ll have forgotten its development context.</li>
+</ul>
+<h3 id="writing-for-the-unknown">Writing for the unknown</h3>
+<p>So programming is not speaking. It is <strong>writing</strong>, while <em>not</em> knowing:</p>
+<ul>
+  <li><strong>what</strong> part of your code will be read: anything can be investigated, refactored, and you cannot bet on “nobody will try to understand that”.</li>
+  <li><strong>who</strong> will read it: it could be a junior programmer, somebody without required technical or business background.</li>
+  <li><strong>when</strong> it will be read: it could be anytime from the day it was written to <a href="https://fossbytes.com/mocas-worlds-oldest-computer-program">decades later</a>.</li>
+  <li><strong>why</strong> it will be read: it could be to fix a bug, refactor, build some new feature, add <a href="/articles/project-testing/">testing</a> or documentation. Each of those may require different info.</li>
+</ul>
+<p>So we have to keep this in mind when writing code. We care less about names and comments when we <strong>write</strong> them than when we <strong>read</strong> them. You’ll be proud to have written so fast a code that you will blame for poor readability months later. We have to fight against our natural tendency to focus more on the <strong>logic</strong> (i.e. “it works”) than the words to express it (maintainability).</p>
+<h2 id="what-to-name">What to name?</h2>
+<p>As we just said, programs are not directly aimed for computers but for <em>humans </em>first. They are written using languages featuring high-level instructions and APIs, which are actually <a href="/articles/abstraction/">abstractions</a> with <em>parameters</em>: a for loop has a initializer, a running condition and an increment, a class has a name, fields and methods, etc.). The language allows you to give <strong>labels to </strong>those arguments, which can be:</p>
+<ul>
+  <li><strong>types</strong> if you use a typed language (or typing annotations) to check assignment compatibility. You can then create and <em>name</em> your own types.</li>
+  <li><strong>identifiers</strong>: a program <em>variable</em> or <em>constant</em> name is nothing more than a label on a memory place, <em>functions</em> names are just the same (but with the different purpose of <em>executing</em> that memory place, with arguments pushed on the stack), <em>classes</em> are functions groups, and <em>attributes</em> are classes variables.</li>
+  <li><strong>artifacts</strong>: <em>files</em> and <em>directories</em> are labels on disk addresses, as well as database identifiers (name, tables &amp; columns, constraints, triggers, etc.) are labels on database file offsets.</li>
+  <li><strong>documentation</strong>: names are also used in documents. Here you might face the challenge of keeping names consistent code and/or translating implementation names into documentation names, through some dictionary.</li>
+</ul>
+<h2 id="how-to-name">How to name?</h2>
+<h3 id="take-time">Take time</h3>
+<p>As we said above, naming is not a real-time interaction like speaking, and so you can take time to devise the best name for an entity. We all know that time is limited, that choosing a perfect name is hard, but this should be an honest “best effort” at first.</p>
+<figure>
+  <img alt="In 2013 a discussion thread on Quora led to discover that naming things was the hardest task for half of programmers." height="700" loading="lazy" src="/media/articles/programming-naming/3.webp" width="600">
+  <figcaption>In 2013 <a href="https://www.computerworld.com/article/2833265/don-t-go-into-programming-if-you-don-t-have-a-good-thesaurus.html">a discussion thread on Quora</a> led to discover that naming things was the hardest task for half of programmers.</figcaption>
+</figure>
+<p>As the late Phil Karton (who architected products at <a href="https://en.wikipedia.org/wiki/Netscape">Netscape</a>) once said:</p>
+<blockquote>There are only two hard things in Computer Science: cache invalidation and naming things.</blockquote>
+<p>So, because your time is precious and not infinite, you should define priorities, choose your battles to impact with good naming where it matters the most: <strong>The more a component is likely to be used, the more you should be cautious when naming it</strong>.</p>
+<p>Following this advice, special care on naming should be put on public APIs/SDKs. As soon as published, it could be so heavily used by people who 1) need to understand it and 2) will have a hard time changing it later. They won’t easily accept API changes just for the sake of naming. Avoiding the hassle of migrating an heavily-used API is worth the time spent to choose good names.</p>
+<h3 id="add-value">Add value</h3>
+<p>Developers in a hurry are reluctant to spent time devising good names. They sometime act like a compiler, caring about syntax only: all they want is to <em>avoid collision </em>with existing identifiers:</p>
+<pre><code class="language-ts">x = up()
+y = c()
+// You need to look for the assignments of x and y 
+// to understand what "t" is about.
+t = x * y</code></pre>
+<p>While this can be understandable for <a href="https://en.wikipedia.org/wiki/Code_golf">code golfing</a> and competitions where speed is important, this is not acceptable for code that will be read by others later, including yourself.</p>
+<p>Some others pretend to do better by using first letter or <em>abbreviations</em> but this is actually not getting much better:</p>
+<pre><code class="language-ts">up = getUnitPrice()
+c = getCount()
+// Is "up" the opposite of "down" ?
+// Is "c" the speed of light?
+total = up * c</code></pre>
+<p>There are several reasons to avoid abbreviations:</p>
+<ul>
+  <li>People inspecting your code (or yourself) will <strong>search</strong> text with the long names (“price”, “customer”, “people”, etc.), not abbreviations like “p”, “c” or “pp”. However you can there will be no harm shortening common technical terms like “value” as “val” or “count” as “cnt” since nobody will search for these.</li>
+  <li>modern programs <strong>sizes</strong> are less dependent of source code size (even interpreted languages like JavaScript are usually minified today);</li>
+  <li>modern IDEs’ <strong>autocompletion</strong> allows you to insert more explicit names easily, without typing them.</li>
+</ul>
+<p>Such naming doesn’t carry more value than avoiding collision and compiling without error. Naming is an opportunity to add more. How? By stating <em>something that cannot be guessed</em>: <strong>semantics</strong>, what is meant<em>.</em></p>
+<h3 id="state-the-what-not-the-how">State the <em>what</em>, not the how</h3>
+<p>The primary semantic information about a variable is not <em>how</em> it works (which would break encapsulation) but <em>what</em> it represents, as a concept. This will help to devise <em>why </em>it is there, and where it can help.</p>
+<p>For instance, if you’re using <a href="https://redis.io/">Redis</a> to implement a cache, name it <code>cache</code>, not <code>redis</code> or <code>redisCache</code>, as the interesting information here is that the goal is to cache, not the product name to do so (which may change later, while remaining a <code>cache</code>).</p>
+<p>Indeed, a common mistake is to <em>re-state what you already know</em>, like the <strong>type </strong>of the variable, in various fashions:</p>
+<ul>
+  <li><strong>totally</strong>: <code>var <strong>string</strong>: String</code>.</li>
+  <li><strong>partially</strong>: <code>function <strong>func</strong>(<strong>param</strong>1, <strong>param</strong>2)</code></li>
+  <li><strong>paraphrased</strong>: <code><strong>keymap</strong> = dict()</code>. We already know that a dict is a key-value mapping.</li>
+  <li><strong>added </strong>through prefixes or suffixes: <code>customer_<strong>obj</strong> = Customer()</code>, <code>var <strong>v_</strong>name: string</code>, <code>const <strong>c</strong>_max = 20</code>, <code>function <strong>f</strong>_sayHello()</code>. This is typical from the era where IDEs were basic text editors without type detection, completion or syntax highlighting (which now highlight params and other identifiers differently).</li>
+  <li><strong>technical or business</strong>: <code><strong>customer</strong>: Customer</code>. That doesn’t help more.</li>
+</ul>
+<p>By doing this, you miss the opportunity to give some semantics, and provide very little value to understand the rationale for those variables or functions. Naming it <code>x</code> would have helped as much; that is: not a all.</p>
+<p>There is also this less critical variant that re-state the type… as a suffix:</p>
+<pre><code class="language-ts">eventsArrayMap: Map&lt;User, Event[]&gt;</code></pre>
+<p>which requires to go to the definition to understand what’s in it. That’s an anti-pattern, since the very goal of good naming is to grasp such info in a blink, and avoid to navigate to such definition.</p>
+<p>So we should avoid re-stating the technical type, and focus to the relevant info the name: key is a user, value is an event:</p>
+<pre><code class="language-ts">eventsByUser: Map&lt;User, Event[]&gt;</code></pre>
+<p>But that’s still some kind of types re-statement, isn’t it? You should rather ask yourself the question, as a reader: “<em>what</em> is <code>eventsByUser</code>?”. “It’s an history of events per user,” may you answer as the author. That would give you the most proper information about it:</p>
+<pre><code class="language-ts">/**
+ * User histories
+ */
+eventsByUser: Map&lt;User, Event[]&gt;</code></pre>
+<p>Hey, isn’t there a <a href="https://thefarang.medium.com/clean-code-basics-avoid-comments-and-choose-better-names-569fb22ce5d6">more concise way</a> of writing this? One that would not require to inspect that declaration? Sure there is:</p>
+<pre><code class="language-ts">userHistories: Map&lt;User, Event[]&gt;</code></pre>
+<p>Here you <em>added</em> the semantic info that those events are meant to be an history. You could even go further by encapsulating the <code>Event[]</code> array in a clearer <code>History</code> concept (but this goes beyond the topic of this article).</p>
+<h3 id="be-specific">Be specific</h3>
+<p>Sometimes name devising leads to “easy” names that actually don’t say much about what the named entities are. This could be “does something” names like <code>Handler</code>, <code>Processor</code>, <code>Manager</code>, neutral package names like <code>common</code>, <code>shared</code> or <code>util</code>, or “build something” names like <code>Builder</code> or<code>Creator</code>. Thanks for letting us know that something is happening there, but we still don’t know what.</p>
+<p>Such names are symptoms of a failure to find the <em>specifics</em> of an component. There could be several causes for this:</p>
+<ul>
+  <li><strong>you’ve been lazy</strong>, and didn’t bother to take the necessary time to devise a useful name.</li>
+  <li><strong>what you are trying to name does too different things</strong> and so is difficult to name simply. For instance, if some component loads and parse files, then uploads data somewhere, then analyze the data, it is likely that you’ll give it a vague name such as <code>Manager</code> or <code>Builder</code>, because anything more specific would be <em>too</em> specific and fail to grasp some important aspect of this complex component. This is a “smell” of bad design: not only this component should be the sum of <a href="/articles/design-srp/">smaller components with a clear and easily nameable responsibility</a>, but the aggregation of these may not be the most consistent one if you cannot devise a name for it. Maybe this should be refactored a different set of components.</li>
+</ul>
+<p>Note that it is fine to use those general terms as qualifiers (<code>Model<strong>Builder</strong></code>, <code>Request<strong>Handler</strong></code>, <code>Entity<strong>Manager</strong></code>... suffixes) though, as long as it forces you to state the responsibility of the component.</p>
+<h3 id="format">Format</h3>
+<p>Only a few restrictions are enforced by compilers regarding identifiers syntax. Unless you’re programming with languages from the fifties or sixties like <a href="https://en.wikipedia.org/wiki/COBOL">COBOL</a> or <a href="https://en.wikipedia.org/wiki/Fortran">ForTran</a> which used to restrict identifiers size because of the limited memory resources, <a href="https://en.wikipedia.org/wiki/Lexical_analysis">lexers</a> only keep enforcing one today: they cannot <em>start</em> with a number (and cannot contain delimiter characters such as <code>;</code>, <code>:</code>, <code>.</code>, <code>-</code>, <code>!</code>, <code>?</code>, and spaces, parentheses or brackets, but who does that?). I guess this will also go away with AI being able to distinguish, as we do, what is an identifier and what is not, no matter of the characters that composes them.</p>
+<p>Aside this, only some “traditional” conventions apply, notably about casing:</p>
+<ul>
+  <li><code>camelCase</code> (including <code>PascalCase</code>) is named after switching upper and lower case in Java, JavaScript/TypeScript, Swift.</li>
+  <li><code>hyphen-case</code> (or “dash” or “kebab” case) in tag languages such as XML or HTML (or languages whose identifiers are used in such languages, such as CSS) because they are usually <em>case-insensitive</em> (and so <code>placeHolder</code> would be confused with <code>placeholder</code> if using camelCase) and because those languages do not usually support arithmetic operators such as <code>-</code> (this has raised new constraints about spaces around hyphens when performing subtractions in CSS’s <code>calc()</code>).</li>
+  <li><code>snake_case</code> is named after using a dash on the “ground” in languages like Python or Rust. They allow to mimic a space between words where they are not allowed.</li>
+</ul>
+<p>None is really better than the other as they all imply the same number of key strokes (if we include [⇧Shift]). The lack of characters separators in camelCase has both benefits (shorter identifiers that can be selected at once) and drawbacks (case sensitivity, more difficult to distinguish and select words).</p>
+<h3 id="avoid-shadowing">Avoid shadowing</h3>
+<p>Duplicate identifiers are forbidden by compilers, so you have no choice but to avoid them. They can be allowed, though, when in different <strong>scopes</strong>. The first case of this is nesting, when an identifier of a child scope hides a similar name from a parent scope:</p>
+<pre><code class="language-ts">unitPrice = getUnitPrice()
+quantity = getCount()
+function computeTotal (unitPrice, quantity) {
+  return unitPrice * quantity  // Which ones?
+}
+total = computeTotal(unitPrice, quantity)</code></pre>
+<p>In the code above, local variables (parameters here) are <strong>shadowing </strong>variables using the same name in a parent scope. This should be avoided, as this may confuse the reader as to which identifier you are referring to. Shadowing can also occur in OOP, where parameters or local variables have the same name than an enclosing class member (field or method), or a subclass or anonymous class that defines a member that as the same name as its super class, enclosing class or even parent code block variable:</p>
+<pre><code class="language-ts">unitPrice = getUnitPrice()
+quantity = getCount()
+priceComputer = new class extends Computer {   // Anonymous class
+  constructor(unitPrice, quantity, discount) {
+    this.unitPrice = unitPrice
+    this.quantity = quantity
+    this.discount = discount
+  }
+  get unitPrice() {
+     return this.unitPrice * (1 - this.discount)
+  }
+  compute() {
+    // Beware as there will be no error if you forget the "this." prefix here 
+    return this.unitPrice * this.quantity  // Which ones?
+  }
+}(unitPrice, quantity, 0.1)</code></pre>
+<h3 id="avoid-duplicates">Avoid duplicates</h3>
+<p>Modern IDEs now do a quite good job in warning about shadowing between nested scopes, but not across parallel scopes (local variables of different functions, attributes of different classes, classes of different packages, files of different directories, columns of different tables, etc.) because they are inherently <em>isolated</em> one from each other.</p>
+<p>Isolation is a good thing, as it allows you to freely choose both simple and meaningful names in a reusable component without caring about its usage context, but it should not be a pretext to a poor distinction of concepts. For instance, imagine your tech lead asking you to “update the note” in the code below:</p>
+<pre><code class="language-ts">class Block { 
+  contents: string
+  note: string       // Note is a text
+}
+class Note {         // Note is a title with blocks
+  title: string
+  blocks: Block[]
+}</code></pre>
+<p>A short discussion will help to remove any ambiguity in there, but it is even best to avoid them. Remove any ambiguity as soon as you can, but using even slighting different names. This will also help where searching for identifiers:</p>
+<pre><code class="language-ts">class Block { 
+  contents: string
+  comment: string
+}
+class Note {
+  title: string
+  blocks: Block[]
+}</code></pre>
+<p>Lesson learned: even worse than repeating yourself is to repeat yourself with a different <em>meaning</em>.</p>
+<h3 id="be-consistent">Be consistent</h3>
+<p>The opposite is true: same concepts should have similar names or, put it negatively, you should not use different names when referencing the same concepts.</p>
+<p>To help you with that:</p>
+<ul>
+  <li>Define some <strong>naming rules</strong> that will help avoiding <em>formal</em> variations. This can be about agreeing on prefixes, suffixes or words ordering: this could be the qualifier-first rule of the english language (<code>QuickSort</code>), or on the contrary some hierarchic naming scheme where the more specific occurs at the end (<code>SortQuick</code>). You could also decide about some naming scheme for a <em>family</em> of types, like interfaces/protocols suffixed with “able” to denote a capability (as the famous <code>Serializ<strong>able</strong></code>, <code>Clone<strong>able</strong></code> interfaces that could apply to any Java object). Whatever you decide, always make sure to agree and comply with it, since consistency will help with readability.</li>
+  <li>Maintain a <strong>dictionary</strong> of <em>business</em> terms (applicative concepts) to be shared among the project team. Such a dictionary may not be limited to provide <em>definitions </em>for newcomers, but also <em>translations</em> between different languages (if required) and, if you can’t avoid it, between different “worlds” such as marketing and development (what you call a “web component” may be a “widget” for someone from another department, etc.).</li>
+</ul>
+<h3 id="be-shareable">Be shareable</h3>
+<p>Indeed, an important quality of a name is its ability to be quickly understood by any project member or stakeholder. Two important factors will make a name more shareable this way:</p>
+<ul>
+  <li>once again, <strong>avoiding different names for the same thing</strong>, thus reducing ambiguity. When it is not possible (because marketing names are different from technical names, for instance), a well-maintained <em>dictionary</em> of concepts should help, especially for newcomers.</li>
+  <li>Use canonical names whenever you can. Typically a component that follows a <strong>Design Pattern</strong> should be named after that pattern (<code>model<a href="https://en.wikipedia.org/wiki/Adapter_pattern"><strong>Adapter</strong></a></code>, is better than <code>modelNormalizer</code>, <code>authentication<a href="https://en.wikipedia.org/wiki/Proxy_pattern"><strong>Proxy</strong></a></code> is better than <code>authenticationInterceptor</code>, <code>document<a href="https://en.wikipedia.org/wiki/Visitor_pattern"><strong>Visitor</strong></a></code> better than <code>documentExplorer</code>, etc.) so that people aware of such patterns immediately understand the role of a component.</li>
+</ul>
+<h3 id="files-and-directories">Files and directories</h3>
+<p>Today code repositories are still stored on disk as a set of text files (this may sound obvious, but that’s more a legacy constraint than the most efficient design. IDEs (other than <a href="https://en.wikipedia.org/wiki/VisualAge">Visual Age</a> which was— as Smalltalk itself — way ahead of its time in this regard) still need to build their own indexes from the parsing of those files.</p>
+<p>If you follow the <a href="/articles/design-srp/">SRP</a> you should have only <strong>one class per file</strong>. This will simplify:</p>
+<ul>
+  <li><strong>reading </strong>a class: each time you’ll open a file, you’ll see simpler code (one with only one concern) ;</li>
+  <li><strong>writing</strong> in a class: when two developers update different classes, you will be sure there is no file merge to do.</li>
+  <li><strong>loading</strong> a class: This will avoid the possibility of a something that depends is forced to load another class. For instance <code>A.b:B</code> tries to load <code>B</code> but the file where is <code>B</code> also defines a superclass or interface of <code>A</code>.</li>
+</ul>
+<p>Also, the <strong>file name should equal the class name</strong>: this will avoid the need to understand two names, and will ease refactoring tasks such as renaming (modern IDEs will be able to understand that the file name should be also renamed when you rename the class, and <em>vice versa</em>).</p>
+<p>Note that this is even more important for <strong>interfaces </strong>definitions, which should never depend on implementations (so classes and interfaces should never be in the same file).</p>
+<h3 id="be-exact">Be exact</h3>
+<p>Sometimes even the best intentions won’t result in proper naming. A name may follow all good practices but still be misleading as <em>not reflecting the truth</em>: you provided proper semantic information, but that information is false.</p>
+<p>This could happen because the code has evolved since initial naming, and so the initial semantics don’t apply anymore. The refactoring failed to change the name accordingly.</p>
+<p>For instance, you may name a variable <code>defaultName</code> which may let the reader think that there are other names, whereas only that one exists (and so it should have been named<code>name</code>).</p>
+<h3 id="don-t-re-state-context">Don’t re-state context</h3>
+<p>A application of <strong>DRY</strong> in naming means that you should repeat the scope of the identifier:</p>
+<pre><code class="language-ts">class House {
+  houseDoor: Door  // redundant
+}
+var house = new House()
+var houseDoor = house.houseDoor</code></pre>
+<p>should rather be:</p>
+<pre><code class="language-ts">class House {
+  door: Door
+}
+var house = new House()
+var houseDoor = house.door</code></pre>
+<h3 id="collections">Collections</h3>
+<p>Another common question is how to denote n-ary cardinality? A common usage is to simply pluralize a name, like:</p>
+<pre><code class="language-ts">class Selection {
+  targets: Target[]
+}</code></pre>
+<p>While being elegant, this usage can also introduce ambiguities, because :</p>
+<ul>
+  <li><strong>it only differs by one character</strong> from the singular version, which is easy to forget or misunderstand when communication with colleagues ;</li>
+  <li><strong>the verb can have exactly the same form as the noun</strong> in english at the third person singular of the simple present tense. As a result, <code>mySelection.targets</code> could be interpreted as 3 different things: a <em>collection </em>of targets<em> — </em><code>for (i of targets)</code>, an <em>action </em>of targeting—<code>obj.targets(x)</code> or a boolean <em>getter</em> — <code>if x.targets(y)</code>. The same goes for a number of nouns/verbs like <code>models/models()</code>, <code>hits/hits()</code>, <code>note/notes()</code>, <code>documents/documents()</code>, etc.</li>
+</ul>
+<p>For these reasons, it may be safer to be denote a collection in another way, more explicitly. For instance:</p>
+<pre><code class="language-ts">targetCollection: Collection&lt;Target&gt;
+targetSequence: Target[]    // Ordered
+targetSet: Set&lt;Target&gt;  // Unique
+// Targets dictionary
+targetByKey: {[key: string]: Target}
+// The versions of a target
+targetVersions: Version[]              
+// The versions of targets
+targetsVersions: {[target]: Version[]}</code></pre>
+<p>Another reason for avoiding plurals is that they don’t always exist: some english nouns have <em>no plural</em>, like <code>information</code>, <code>info</code>, <code>knowledge</code>, <code>work</code>… and using them would add another ambiguity about cardinality. Conversely, some nouns have <em>no singular </em>form, like <code>news</code>for instance.</p>
+<p>So plurals, while being elegant and concise, induces risks both about ambiguity and naming rules consistency (i.e. plural when possible only). I cannot recommend to avoid it since I fail myself to avoid them, but at least be aware of those risks.</p>
+<h2 id="beyond-names">Beyond names</h2>
+<p>Sometimes name won’t be enough to convey <em>all the required information</em> about some abstraction, and the declared names should be supplemented with <strong>comments</strong>.</p>
+<p>However note that this should be a last resort (i.e. you should always to find an uncommented name that convey required info first) and, as names themselves, comments should <em>add value</em> over names, not re-state them. If they don’t, just remove them.</p>
+<figure>
+  <img alt="If comments re-state the name, rewrite or remove the comment." height="693" loading="lazy" src="/media/articles/programming-naming/4.webp" width="750">
+  <figcaption>If comments re-state the name, rewrite or remove the comment.</figcaption>
+</figure>
+<p>Make sure, also, to use a comment format that can be interpreted as documentation by IDEs, such as <a href="https://en.wikipedia.org/wiki/Javadoc">Javadoc</a>, <a href="https://en.wikipedia.org/wiki/JSDoc">JSDoc</a>, <a href="https://en.wikipedia.org/wiki/Docstring">Docstring</a>, etc. especially when they help filling missing parts of a language (typing through comments in the untyped JavaScript world for instance).</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Bad naming is one of the most common pitfalls in software development. It has a very significant impact of code readability and so <strong>maintainability</strong>. Beyond being a programming concern, as something that states the responsibility of components, <strong>it is closely related to design</strong>. It can even <em>help to identify bad design</em> such as <a href="/articles/design-srp/">SRP</a> failures.</p>
+<p>For these reasons, you should never miss an opportunity to improve a name: each time you‘ve having a hard time understanding code (including code you have written yourself), don’t hesitate to refactor through renaming.</p>
+<blockquote>To misname things is to contribute to the world’s miseries. — Albert Camus</blockquote>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

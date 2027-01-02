@@ -33,6 +33,17 @@ export function pageUrl(path, params = {}) {
   return path + (target.size ? "?" + target : "")
 }
 
+// Make the chips of an element open the page of a list, filtered. Ctrl/Cmd/Shift-click still opens
+// the documentation of a skill.
+export function chipsOpen(node, path) {
+  node.addEventListener("click", e => {
+    const target = e.target.closest("[data-skill]")
+    if (!target || e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    location.href = pageUrl(path, {tags: target.dataset.skill})
+  })
+}
+
 // Reflect the state of the page in its URL, so that it can be reloaded or shared. Empty values are removed.
 export function setParams(values) {
   const params = new URLSearchParams(location.search)
@@ -44,11 +55,14 @@ export function setParams(values) {
 }
 
 // --- page ------------------------------------------------------------------
-document.documentElement.lang = lang
-document.querySelector("meta[name=description]").content = `Jérôme Beau, ${txt.title}`
 
 const main = document.querySelector("main")
-if (pageName) document.title = `Jérôme Beau — ${txt[pageName]}`
+// An article keeps its own title, description and language.
+if (!main.querySelector(".post")) {
+  document.documentElement.lang = lang
+  document.querySelector("meta[name=description]").content = `Jérôme Beau, ${txt.title}`
+  if (pageName) document.title = `Jérôme Beau — ${txt[pageName]}`
+}
 
 const canvas = el("canvas", {id: "bg-shader", "aria-hidden": "true"})
 document.body.prepend(canvas,

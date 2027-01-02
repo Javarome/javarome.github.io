@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: UI: Comparing software and hardware-accelerated transitions on mobile — Jérôme Beau</title>
+  <meta content="Can the web be as smooth as a native app? It depends on how transitions are written, and on the target device." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/coding-comparing-software-and-hardware-accelerated-transitions-on-mobile/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: UI: Comparing software and hardware-accelerated transitions on mobile" property="og:title">
+  <meta content="Can the web be as smooth as a native app? It depends on how transitions are written, and on the target device." property="og:description">
+  <meta content="https://javarome.com/articles/coding-comparing-software-and-hardware-accelerated-transitions-on-mobile/" property="og:url">
+  <meta content="2024-07-02" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: UI: Comparing software and hardware-accelerated transitions on mobile</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-07-02">July 2, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p><em>This article was originally </em><a href="https://codepen.io/Javarome/post/hardware-accelerated-transitions-for-mobile"><em>published on CodePen</em></a><em> on September 24th, 2015.</em></p>
+<p>One thing you’ll hear when speaking of your web project on mobile, including is that you won’t be able to achieve the same smoothness as a native app. That may be true or not, depending on two factors: the way you implement transitions, and if the efficient way is available on your target devices.</p>
+<p>To check the difference, just have a look at the sample below:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/MwNwqZ?default-tab=css%2Cresult" title="CodePen MwNwqZ"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/MwNwqZ">CodePen</a></p>
+  <figcaption>Run this pen on a mobile device to get a chance to see a difference</figcaption>
+</figure>
+<p>If the two animations look the same, you’re either running it on a desktop/laptop machine or a very good mobile device. But as the time of this writing, most mobile devices will show a difference.</p>
+<h2 id="the-naive-way">The “naive” way</h2>
+<p>Don’t be offended by the term, because you have a reason for believing that way should work: it works really good on your desktop. Actually, it also runs pretty smoothly on the latest mobile devices. But it doesn’t on older mobile devices.</p>
+<p>That difference is the one between software and hardware-accelerated (HA) animations. And, you understand it, your goal is to achieve the latter.</p>
+<p>In the example above, however, as in most web transitions, the animation is not requiring any 3D transformation. The “naive” way to describe it was:</p>
+<pre><code class="language-scss">.scrolled {
+  transition: left 1s ease;
+  left: 0;
+  &amp;.ng-enter {         // AngularJS 1.3 transition class
+    left: 100%;
+  }
+  &amp;.ng-enter-active {  // AngularJS 1.3 transition class
+    left: 0;
+  }
+  &amp;.ng-leave {         // AngularJS 1.3 transition class
+    left: 0;
+  }
+  &amp;.ng-leave-active {  // AngularJS 1.3 transition class
+    left: -100%;
+  }
+}</code></pre>
+<p>But none of this is guaranted to be delegated to a GPU, if any. Most likely, the transition of the <code>left</code> property will be handled by the main CPU. Depending of the power of it, this may slow down both your animation and any parallel work.</p>
+<h2 id="the-efficient-way">The efficient way</h2>
+<p>Leading the browser to use HA can be achieved in multiple ways. More generally, it consists of requiring operations that are too CPU consuming, so the device will ask another processor to handle it in parallel. It also consists in hoping that you do access have such another processor, as we’ll see.</p>
+<p>For graphical operations, that “other” processor is the Graphical Processor Unit, or GPU. Typically, when 3D graphics are required, the workload can be delegated to the GPU, which will handle it much faster, thanks to the parallelism, but also thanks to its specialized built-in 3D routines.</p>
+<p>In order to trigger GPU handling, you have to act if you’re aiming a 3D transformation:</p>
+<pre><code class="language-scss">.scrolled {
+  transition: transform 1s ease;
+  transform: translate3d(0, 0, 0);
+  &amp;.ng-enter {
+      transform: translate3d(100%, 0, 0);
+  }
+  &amp;.ng-enter-active {
+    transform: translate3d(0, 0, 0);
+  }
+  &amp;.ng-leave {
+    transform: translate3d(0, 0, 0);
+  }
+  &amp;.ng-leave-active {
+    transform: translate3d(-100%, 0, 0);
+  }
+}</code></pre>
+<p>No real 3D here — only the x coordinate is modified — but the GPU will take care of the computation, for the sake of smoothness.</p>
+<h2 id="is-that-simple">Is that simple?</h2>
+<p>The next thing to do then, is to test it on your target device(s). Not only in a browser, but in a WebView if you intend to deliver web inside a native wrapper (such as <a href="http://phonegap.com/">PhoneGap</a>). This because:</p>
+<ul>
+  <li>No all devices have HA. Notably, <strong>any Android device before 4.4.3 won’t have it</strong>.</li>
+  <li>An animation can run smoothly on a mobile browser, but <strong>may not in a WebView</strong> of a native shell (such as <a href="http://phonegap.com/">PhoneGap</a>) depending on the device/OS. So, even when testing on target devices, you should never check animation smoothness in an “ideal” case, but against concurrent, time-consuming work such as an XHR request (see how to handle such a case in “<a href="https://codepen.io/Javarome/post/angularjs-page-transitions">AngularJS page transitions and loading techniques</a>”).</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Refactoring — Jérôme Beau</title>
+  <meta content="Concrete reasons to refactor, down to a few lines: factoring out, isolating invariants, extracting functions." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-refactoring/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Refactoring" property="og:title">
+  <meta content="Concrete reasons to refactor, down to a few lines: factoring out, isolating invariants, extracting functions." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-refactoring/" property="og:url">
+  <meta content="2024-10-23" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Refactoring</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-10-23">October 23, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Once <a href="/articles/programming-refactoring/">you set up your code to be refactorable</a>, you may encounter a number of motivations for refactoring. Here are a few.</p>
+<h2 id="factorization">Factorization</h2>
+<p><a href="https://en.wikipedia.org/wiki/Don%27t_repeat_yourself">DRY</a> is a common motivation for refactoring, and it can be applied down to code lines level.</p>
+<p>Consider for instance the following code:</p>
+<pre><code class="language-ts">if (time.hasDayOfMonth()) {
+  result.append(timeMessages.on(time.isApproximate), contents)
+} else {
+  result.append(timeMessages.in(time.isApproximate), contents)
+}</code></pre>
+<p>Doesn’t seem very complex, but it still contains some repetitions, which impact maintainability and possibly reliability:</p>
+<ul>
+  <li>you need to carefully read the if + else lines to find where is the difference (the <code>on()</code> versus the <code>in()</code>);</li>
+  <li>all the duplicated parts need to be updated when you want to do something different than <code>append()</code> or provide different parameters to <code>on()</code> and <code>in()</code>. If you forget to update one of them (or don’t update it consistently), you may end up with inconsistent behavior/bugs.</li>
+</ul>
+<p>To avoid this, focus on the difference, then inject that resolved difference into the common code:</p>
+<pre><code class="language-ts">const message = time.getDayOfMonth() ? timeMessages.on : timeMessages.in
+result.append(message(time.approximate), replacement)</code></pre>
+<p>This also improves the readability by reducing the number of lines, and making obvious that this code will simply append a message in any case.</p>
+<h2 id="invariants">Invariants</h2>
+<p>Sometimes you’ll find that something is constant, not influenced by the calling context, that is, parameters:</p>
+<pre><code class="language-ts">class MyClass {
+
+  constructor(value) {
+    this.value = value
+  }
+
+  method(params) {
+    const thing = new Thing(this.value)  // Never depends on params
+    use(thing, params)
+  }
+}</code></pre>
+<p>Each <code>method()</code> call above will create a fresh instance, which (unless having a new instance has a side effect) means that this thing is part of the<em> invariant</em> of the object class. As a result, the code can then be refactored as:</p>
+<pre><code class="language-ts">class MyClass {
+  /**
+   * @readonly
+   */
+  thing
+
+  constructor(value) {
+    this.thing = new Thing(value)
+  }
+
+  method(params) {
+    use(this.thing, params)
+  }
+}</code></pre>
+<p>This way you will:</p>
+<ul>
+  <li><strong>simplify</strong> code;</li>
+  <li><strong>improve performance</strong>, by avoiding unnecessary re-instantiation;</li>
+  <li><strong>improve reliability</strong> by ensuring the invariant part cannot vary (i.e. is read-only).</li>
+</ul>
+<h2 id="function-extraction">Function extraction</h2>
+<p>It is quite common in “long” code blocks to see comments added to clarify what a group of lines does:</p>
+<pre><code class="language-ts">...
+// This code fetch a user and initializes its messages
+user = fetchUser(userKey)
+messages = fetchMessages(user.locale)
+userReady(user)
+...</code></pre>
+<p>Now think a minute about the reason why you commented those lines inside the block. Obviously because this wan’t clear enough. Also because those lines formed a logical group of instruction that could be summarized with your comment.</p>
+<p>So, why isn’t this group a dedicated function? Each time you do this, refactor the block as a function:</p>
+<pre><code class="language-ts">/**
+ * This code fetch a user and initializes its messages
+ */
+loadUser(userKey) {
+  user = fetchUser(userKey)
+  messages = fetchMessages(user.locale)
+  userReady(user)
+  return user
+}
+
+...
+user = loadUser(userKey)
+...</code></pre>
+<p>You comment will become a call of a function whose name could be exactly what you put in the comment. If too long, this could be the documentation of that function. This way, you’ll improve drastically the readability of your code by both adding semantics and documentation to a group of lines and reducing the size of the initial block. And don’t worry about performance, the VM can inline those things.</p>
+<h2 id="resource-management">Resource management</h2>
+<p>Another common case is <a href="/articles/refactoring-resource-management/">error management when acquiring and releasing resources</a>.</p>
+<h2 id="conclusion">Conclusion</h2>
+<ul>
+  <li>Don’t repeat yourself;</li>
+  <li>Don’t create multiple times things that doesn’t change;</li>
+  <li>Anytime you add a comment in a block, consider extracting the commented lines as a function.</li>
+  <li>Always make sure that an acquired resource is released, whatever the errors that may occur.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

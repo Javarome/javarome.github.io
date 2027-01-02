@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: UI: A scalable phone — Jérôme Beau</title>
+  <meta content="Drawing and animating a phone in pure CSS, at any size." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/coding-a-scalable-phone/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: UI: A scalable phone" property="og:title">
+  <meta content="Drawing and animating a phone in pure CSS, at any size." property="og:description">
+  <meta content="https://javarome.com/articles/coding-a-scalable-phone/" property="og:url">
+  <meta content="2024-07-02" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: UI: A scalable phone</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-07-02">July 2, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p><em>This article was originally </em><a href="https://codepen.io/Javarome/post/horizontal-page-slider"><em>published on CodePen</em></a><em> October 21th, 2017.</em></p>
+<p>In this a tutorial to show how to emulate a phone sliding in a <em>pure CSS</em> way. You may often see such phone sliders, but most of them use fixed pixel sizes. Here our goal is to produce an animated phone that can have <em>any size</em>.</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/RNgJLm?default-tab=css%2Cresult" title="CodePen RNgJLm"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/RNgJLm">CodePen</a></p>
+  <figcaption>In 2017, iPhones had a physical button ;)</figcaption>
+</figure>
+<p>We will learn to:</p>
+<ul>
+  <li><strong>position</strong> elements one over another (in a proportional/fluid way, so that the result is <em>resizeable</em>) ;</li>
+  <li><strong>hide</strong> parts of elements ;</li>
+  <li><strong>animate</strong> elements.</li>
+</ul>
+<p>We’ll dot it with a pure CSS approach, emphasizing that we should always leverage the existing styling engine first, before adding Javascript code.</p>
+<h2 id="the-structure">The structure</h2>
+<p>Your HTML structure should be as semantic as possible. In our example, we want to emulate a phone, and all we have to do is to describe the phone structure : the hardware part (a phone that contains a screen) as well as the software part (a sliding zone that contains images), as we want to represent both :</p>
+<pre><code class="language-html">&lt;div class="phone"&gt;
+  &lt;div class="screen"&gt;
+    &lt;div class="slide"&gt;
+      &lt;img src="img1"&gt;
+      &lt;img src="img2"&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+<h3 id="skinning-a-rectangle">Skinning a rectangle</h3>
+<p>Now we have to provide some skin on those blocks. For the sake of simplicity, we’ll provide the phone skin through an iPhone image. But where could we put it? There are two options:</p>
+<ul>
+  <li>Set a <strong>background image</strong> on the <code>phone</code> block. This is tempting at first thought, but will prove hazardous : the background image can either be set to <code>cover</code> the phone space, thus leaving a part hidden on such a rectangular block, or to be <code>contain</code>ed in it, thus leaving some empty space in it for the same reasons. In summary, this would prevent us to position the <code>screen</code> precisely over the phone image only.</li>
+  <li><strong>Position an image</strong> over the <code>phone</code>block precisely, i.e. <code>absolute</code>ly.</li>
+</ul>
+<p>So we will opt in for the latter option, and add an iPhone to fill the phone block:</p>
+<pre><code class="language-html">&lt;div class="phone"&gt;
+  &lt;img src="iPhoneImage.png"&gt;
+  &lt;div class="screen"&gt;
+    &lt;div class="slide"&gt;
+      &lt;img src="img1"&gt;
+      &lt;img src="img2"&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+<p>Of course we want this image to fill up the whole <code>phone</code> block:</p>
+<pre><code class="language-scss">.phone {
+  img {
+    width: 100%;
+    height: 100%;
+  }
+}</code></pre>
+<h2 id="positionning-elements">Positionning elements</h2>
+<p>Now we have to position the <code>screen</code> block <em>over</em> the phone block. As we want the final result to adapt its size to its container, we'll use percentage units, <strong>relative</strong> to their containers. Expressed this way, the screen is:</p>
+<ul>
+  <li><code>15%</code> from the top of the phone ;</li>
+  <li><code>6%</code> of its left edge ;</li>
+  <li><code>70%</code> of its height, and</li>
+  <li><code>88%</code> of its width.</li>
+</ul>
+<p>which translates in CSS:</p>
+<pre><code class="language-scss">.screen {
+  position: absolute;
+  top: 15%;
+  left: 6%;
+  height: 70%;
+  width: 88%;
+}</code></pre>
+<h2 id="the-sliding-part">The sliding part</h2>
+<p>We have described the <code>slide</code> block as being inside the <code>screen</code> but, by its nature, the size of this "software" part goes beyond the width of its container. In our example, it actually take two times the width of the screen, since we want to display (through sliding) two home screens. Eventually, since the slider will be wider than the screen, we have to tell that screen not to display contents wider than its own width. We express this this way:</p>
+<pre><code class="language-scss">.screen {
+  .slide {
+    position: absolute;
+    left: 0;
+    width: 200%;
+    height: 100%;
+  }
+  overflow: hidden; 
+}</code></pre>
+<h3 id="the-slided-contents">The slided contents</h3>
+<p>Now all we have to do is to require that the home screens images display side by side (i.e. float on the left side of one another). And we have to tell which size those home screens will have relatively to their container’s size. Since the containing slider is sized to host two slides, each home screen image will take half of the slider’s width:</p>
+<pre><code class="language-scss">.slide {
+  img {
+     float:left;
+     width:50%;
+     height:100%;
+  }
+}</code></pre>
+<h2 id="animating-it">Animating it</h2>
+<p>Now your sliding phone is operational. You can play with the <code>left</code> CSS property value (you'd better use percentages) of the <code>slide</code> block to set slide positions. To provide a smooth slide however, let the CSS engine interpolate the movement between two values of the <code>left</code> property:</p>
+<pre><code class="language-scss">.slide {
+  transition: left 1s ease;
+}</code></pre>
+<p>We may also want to animate it automatically. To do so, just define the key values to interpolate between. With our two images to slide, we will define two steps only: one where the slider is at the top most left, and another where the slider starts back at 100% of its container (the screen) width.</p>
+<pre><code class="language-scss">@keyframes sliding {
+  0% {
+    left: 0;
+  }
+  100% {
+    left: -100%;
+  }
+}</code></pre>
+<p>Note that this key frames definition is for reference purpose from any selector, and so is not to be declared inside a specific one.</p>
+<p>Then add the animation property on the slider. For example to loop infinitely and reversely during 2 seconds:</p>
+<pre><code class="language-scss">.slider {
+  animation: sliding 2s alternate infinite;
+}</code></pre>
+<p>In the old days, you had to use vendor prefixed properties (such as <code>-webkit-</code>, <code>-moz-</code>, etc.) to make it work on any browser, and build plugins like <a href="https://github.com/postcss/autoprefixer">Autoprefixer</a> could help you to automate that. <em>Not anymore</em>.</p>
+<p>Now you’re ready to improve this example further, by avoiding the screen header bar to scroll, or implementing some additional behavior on a home button click for instance.</p>
+<p>Feel free to fork!</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

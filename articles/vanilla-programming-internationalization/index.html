@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Vanilla programming: Internationalization — Jérôme Beau</title>
+  <meta content="Internationalisation is cheap as long as it is designed early: a small framework-free TypeScript method where the compiler checks the translations." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/vanilla-programming-internationalization/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Vanilla programming: Internationalization" property="og:title">
+  <meta content="Internationalisation is cheap as long as it is designed early: a small framework-free TypeScript method where the compiler checks the translations." property="og:description">
+  <meta content="https://javarome.com/articles/vanilla-programming-internationalization/" property="og:url">
+  <meta content="https://javarome.com/media/articles/vanilla-programming-internationalization/1.webp" property="og:image">
+  <meta content="2026-08-01" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Vanilla programming: Internationalization</h1>
+<p class="post-subtitle">Lost in translation, found at compilation</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2026-08-01">August 1, 2026</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Translations belong to the application. Languages are routes through it." height="768" loading="lazy" src="/media/articles/vanilla-programming-internationalization/1.webp" width="1376">
+  <figcaption><em>Translations belong to the application. Languages are routes through it.</em></figcaption>
+</figure>
+<p>Internationalization is easy. <br>Until you do it late.</p>
+<p>I did, many years ago, when I did not yet have the experience to anticipate it. I still remember the apparently innocent task: “Now, could we have the application in French too?” Text was scattered through templates, buttons had been sized around English words, dates were assembled by hand, and a few messages were built by concatenating sentence fragments. The translation itself was not the difficult part. Finding everything that assumed there would never be a translation was.</p>
+<p>This is why internationalization is one of the rare things worth designing before you need it. Not implementing ten languages, of course. Just making the first one replaceable.</p>
+<p>Here is a small Vanilla <a href="https://www.typescriptlang.org/">TypeScript</a> method to do it, with <a href="/articles/design-noframework/">no framework</a> and no <a href="/articles/design-third-party-dependencies/">dependency</a>.</p>
+<p><em>If you decide to adopt it, have your favorite AI read this article and turn its conventions into a reusable agent skill for your project. It can encode the contracts, naming, colocation, literal dynamic imports and compilation checks so the next translated feature follows the same design. Review the generated skill once, then let the machine remember the details.</em></p>
+<h2 id="more-than-translation">More than translation</h2>
+<p><strong>Internationalization</strong> (i18n for short) makes software able to support different languages. <strong>Localization</strong> (l10n) adapts it to a locale, which also covers number formats, currencies, dates, units, reading direction and other regional conventions.</p>
+<p>Replacing “Cart” with “Panier” is translation. Displaying <code>€1,234.56</code> as <code>1 234,56 €</code> is localization. Your application usually needs both, so its context should be a <em>locale</em>, such as <code>en-US</code> or <code>fr-FR</code>, rather than merely a language.</p>
+<p>The UI must support this context too:</p>
+<ul>
+  <li><strong>fluid text containers</strong>: German is famously useful at finding buttons that were designed around short labels;</li>
+  <li><strong>reading direction</strong>: Arabic or Hebrew should not require a CSS rewrite;</li>
+  <li><strong>language metadata</strong>: screen readers need the correct <code>lang</code> attribute to pronounce the page;</li>
+  <li><strong>translated assets</strong>: an image containing English text is still English text, only harder to find.</li>
+</ul>
+<p>This does not mean implementing all of it today. It means avoiding a design that prevents it tomorrow.</p>
+<h2 id="runtime-strings">Runtime strings</h2>
+<p>The usual first implementation is a dictionary and a function:</p>
+<pre><code class="language-ts">const messages: Record&lt;string, string&gt; = {
+  "people.empty": "No people found",
+}
+
+function translate(key: string): string {
+  return messages[key] ?? key // The usual silly fallback on key
+}
+
+const empty = document.createElement("p")
+empty.textContent = translate("people.emtpy")</code></pre>
+<p>Did you spot the typo? TypeScript did not. <code>key</code> accepts every string, so <code>people.emtpy</code> is perfectly valid at compilation and perfectly wrong at runtime.</p>
+<p>You could derive a union with <code>keyof typeof messages</code>, which is already better. But it only types the keys of that one object. Three problems remain:</p>
+<ul>
+  <li><strong>Modularity.</strong> This pattern still encourages one global catalog: <code>people.empty</code>, <code>people.occupation.actor</code>, and so on. The dots merely imitate a hierarchy; they do not create modules. Splitting <code>people</code> or <code>people.occupation</code> into separate files requires manually composing catalogs and their types.</li>
+  <li><strong>Loading boundaries.</strong> A string such as <code>people.occupation.actor</code> gives the bundler no dependency edge telling it that occupation messages may be loaded only when that part of the feature is needed.</li>
+  <li><strong>Parameters.</strong> Plain strings cannot express that a people count expects a number, while an empty-list message needs nothing.</li>
+</ul>
+<p>You can work around the first two problems with namespaces, generated types and custom loaders. But modularity and lazy loading then become additional machinery built around strings, instead of natural properties of the code’s module graph.</p>
+<p><strong>A translation is not merely data. It is a member of the application’s contract: sometimes a value, sometimes a function.</strong> Once you accept this, TypeScript can verify both its name and, when needed, its inputs.</p>
+<h2 id="frameworks-libraries-solutions-and-their-limits">Frameworks &amp; libraries solutions, and their limits</h2>
+<p>Before using this Vanilla approach, I used the internationalization mechanisms provided by frameworks and libraries, such as <a href="https://ngx-translate.org/">ngx-translate</a> then <a href="https://angular.dev/guide/i18n">Angular’s own i18n tooling</a>. Other ecosystems have their common choices too, such as <a href="https://react.i18next.com/">react-i18next</a> and <a href="https://vue-i18n.intlify.dev/">Vue I18n</a>. They solve some problems: locale loading, fallback, extraction, interpolation, plurals and integration with rendering. This is not an argument that those tools are useless.</p>
+<p>However, their traditional string-based forms share the same weakness. Their contract is expressed through text:</p>
+<pre><code class="language-ts">const ngxTemplate = `
+  {{ "people.count" | translate:{ count: people.length } }}
+`</code></pre>
+<p>Here, <code>people.count</code> and <code>count</code> are strings interpreted by ngx-translate. The current <a href="https://ngx-translate.org/reference/translate-service-api/"><code>TranslateService</code> API</a> still accepts a <code>string</code> or an array of strings as its key. The API itself is typed, but that does not mean this particular key exists or that this particular message expects a parameter named <code>count</code>.</p>
+<p>Angular’s built-in approach avoids some explicit keys by marking template content with <code>i18n</code> or code with <code>$localize</code>. It also provides <a href="https://angular.dev/guide/i18n/prepare#icu-expressions">ICU expressions</a> for plurals and selections:</p>
+<pre><code class="language-ts">const angularTemplate = `
+  &lt;span i18n&gt;
+    {people.length, plural, =0 {Nobody} other {{{people.length}} people}}
+  &lt;/span&gt;
+`</code></pre>
+<p>Angular can parse this syntax, extract it and <a href="https://angular.dev/guide/i18n/merge#report-missing-translations">report missing translations during the build</a>. This is useful compilation-time tooling, but it is not the same as a TypeScript contract available while typing. The IDE cannot naturally complete every message identifier, propose the parameters of the selected message or refactor them as members of an interface. Specialized editor extensions do bridge part of that gap. For example, <a href="https://marketplace.visualstudio.com/items?itemName=RRStudio.ngx-translate-intellisense">ngx-translate-intellisense</a> can complete indexed keys and diagnose missing or incompletely translated ones. But this remains extension-specific analysis: it does not turn each message’s parameters into a TypeScript function signature, and it depends on recognizing the project’s files and syntax.</p>
+<p>This is the difference between <strong>validating a textual language afterwards</strong> and <strong>editing through the program’s type system</strong>. Extractors can also miss dynamically assembled keys — even the <a href="https://ngx-translate.org/getting-started/translating-your-components/#using-dynamic-ids">ngx-translate documentation warns about that limitation</a>.</p>
+<p><a href="https://react.dev/">React</a> does not impose an internationalization mechanism. Its common react-i18next integration exposes i18next’s <code>t</code> function through <a href="https://react.i18next.com/latest/usetranslation-hook"><code>useTranslation</code></a>; its traditional form is still <code>t("people.count")</code>. However, recent i18next versions also provide an <a href="https://www.i18next.com/overview/typescript">optional selector API</a>, such as <code>t($ =&gt; $.people.count)</code>, with completion and interpolation inference when resources and TypeScript declarations are configured accordingly.</p>
+<p><a href="https://vue-i18n.intlify.dev/guide/advanced/typescript">Vue I18n supports typed resource schemas</a> too, including per-component schemas and key completion. Its regular use nevertheless remains a resource lookup such as <code>t("people.count", { count })</code>, with capabilities defined by Vue I18n’s message and formatting APIs.</p>
+<p>These are welcome improvements, and they confirm the point: the gain appears when an arbitrary string is replaced or constrained by a statically visible structure. Achieving it may require resource schemas, type augmentation, generated declarations or sufficiently advanced IDE support. With an interface, it is simply the default behavior of TypeScript.</p>
+<p>This is not a failure of those tools. It is an inherent boundary of every general-purpose library or framework: it cannot know which application you are going to build. Its built-in API therefore cannot expose members named after your future features, or functions with the exact parameters of your future messages. It must begin with a generic operation such as <code>t(key, params)</code>.</p>
+<p>A tool can recover application-specific knowledge through a schema, declaration augmentation, code generation or a build plugin. At that point, however, an application-specific layer has been added on top of the general-purpose API. The Vanilla approach starts from that layer. It is <strong>app-first</strong>: <code>PeopleMessages</code> is shaped by what <code>People</code> needs, and the compiler already speaks that vocabulary without an intermediary having to rediscover it.</p>
+<p>The interface approach also does not need a message-expression grammar. An entry is a regular TypeScript function, so it can accept any typed parameters, call <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl"><code>Intl</code></a>, reuse application helpers or implement a case the installed framework or library version never anticipated. A declarative library syntax is necessarily bounded by the expressions its parser understands; a function is bounded by what the application can program.</p>
+<p><strong>Vanilla TypeScript can therefore provide the same essential guarantees, and sometimes a stronger extension point, with a plain interface and regular functions.</strong> There is no framework-specific trick here — which is precisely the point.</p>
+<p>Of course, unlimited code deserves restraint. Translation modules should format messages, not hide business rules. Their freedom is an escape hatch for language-specific needs, not an invitation to rebuild the application inside them.</p>
+<h2 id="feature-contract">Feature contract</h2>
+<p>The example starts with two deliberately small domain enums:</p>
+<pre><code class="language-ts">// Gender.ts
+export enum Gender {
+  male = "male",
+  female = "female",
+}</code></pre>
+<pre><code class="language-ts">// Occupation.ts
+export enum Occupation {
+  actor = "actor",
+  engineer = "engineer",
+  pilot = "pilot",
+}</code></pre>
+<p><code>Occupation</code> owns the contract for displaying its values:</p>
+<pre><code class="language-ts">// OccupationMessages.ts
+import { Gender } from "./Gender"
+import { Occupation } from "./Occupation"
+
+export type OccupationMessages = {
+  [key in Occupation]: (gender: Gender) =&gt; string
+}</code></pre>
+<p><code>PeopleMessages.ts</code> describes exactly what the <code>People</code> class needs:</p>
+<pre><code class="language-ts">// PeopleMessages.ts
+import type { OccupationMessages } from "./OccupationMessages"
+
+export interface PeopleMessages {
+  empty: string
+  count(value: number): string
+  occupation: OccupationMessages
+}</code></pre>
+<p>Its English implementation immediately gives that contract a concrete shape:</p>
+<pre><code class="language-ts">// PeopleMessages_en.ts
+import type { PeopleMessages } from "./PeopleMessages"
+import { occupationMessages_en } from "./OccupationMessages_en"
+
+const plurals = new Intl.PluralRules("en")
+export const peopleMessages_en: PeopleMessages = {
+  empty: "No people found",
+  count: value =&gt; {
+    const forms = {one: "person", other: "people"}
+    const form = forms[plurals.select(value) as keyof typeof forms]
+    return `${value} ${form ?? forms.other}`
+  },
+  occupation: occupationMessages_en,
+}</code></pre>
+<p>This interface is deliberately owned by the feature, not inferred from English. No language is the model of the others; all of them implement the same business contract. It also gives the compiler parameter information that a string dictionary could not express.</p>
+<p><code>Gender</code> and <code>Occupation</code> are domain types, not translation-layer inventions. <code>OccupationMessages</code> goes further than listing known labels: its keys come from the business <code>Occupation</code> enum, and each value is a function that knows the person’s gender. Add an occupation to the enum, and every incomplete language fails to compile. Call an occupation message without a <code>Gender</code>, and the caller fails too.</p>
+<h2 id="checked-translations">Checked translations</h2>
+<p>The English occupation implementation follows that contract. In this vocabulary, the labels do not vary with gender, so the parameter is deliberately unused:</p>
+<pre><code class="language-ts">// OccupationMessages_en.ts
+import { Occupation } from "./Occupation"
+import type { OccupationMessages } from "./OccupationMessages"
+
+export const occupationMessages_en: OccupationMessages = {
+  [Occupation.actor]: _gender =&gt; "actor",
+  [Occupation.engineer]: _gender =&gt; "engineer",
+  [Occupation.pilot]: _gender =&gt; "pilot",
+}</code></pre>
+<p>The French implementation immediately shows why <code>Gender</code> belongs to the shared contract:</p>
+<pre><code class="language-ts">// OccupationMessages_fr.ts
+import { Gender } from "./Gender"
+import { Occupation } from "./Occupation"
+import type { OccupationMessages } from "./OccupationMessages"
+
+export const occupationMessages_fr: OccupationMessages = {
+  [Occupation.actor]: gender =&gt;
+    gender === Gender.male ? "acteur" : "actrice",
+  [Occupation.engineer]: gender =&gt;
+    gender === Gender.male ? "ingénieur" : "ingénieure",
+  [Occupation.pilot]: _gender =&gt; "pilote",
+}</code></pre>
+<p>The parameter is uniform across languages even when a particular implementation ignores it. Callers do not need to know which languages happen to use gender; the French implementation receives the information it needs without a French-specific API.</p>
+<p><code>PeopleMessages</code> demonstrates a separate kind of variation: plural forms. The English implementation above and the French implementation below each compose their occupation messages and use the standard <code>Intl.PluralRules</code> API for <code>count</code>:</p>
+<pre><code class="language-ts">// PeopleMessages_fr.ts
+import type { PeopleMessages } from "./PeopleMessages"
+import { occupationMessages_fr } from "./OccupationMessages_fr"
+
+const plurals = new Intl.PluralRules("fr")
+export const peopleMessages_fr: PeopleMessages = {
+  empty: "Aucune personne trouvée",
+  count: value =&gt; {
+    const forms = {one: "personne", other: "personnes"}
+    const form = forms[plurals.select(value) as keyof typeof forms]
+    return `${value} ${form ?? forms.other}`
+  },
+  occupation: occupationMessages_fr,
+}</code></pre>
+<p>The functions keep language rules with the messages they affect. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules"><code>Intl.PluralRules</code></a> does not pluralize “person” for us; it selects the grammatical category the locale requires. English happens to use <code>one</code> and <code>other</code>, but other languages have more. The fallback to <code>other</code> is therefore intentional.</p>
+<p>The same applies to money. Concatenating a currency symbol is easy, and wrong. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat"><code>Intl.NumberFormat</code></a> already knows where the symbol and separators belong.</p>
+<p>This is another reason why Vanilla no longer means rebuilding internationalization ourselves. The standard <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Internationalization"><code>Intl</code> namespace</a> already provides locale-aware plural rules, numbers, currencies, dates, relative times, lists and more. The message functions above can call those APIs directly, exactly where their result is needed.</p>
+<p>A framework or library often ends up calling the same platform APIs under the hood. However, it can only expose what its current abstraction and version decided to support. If a newer standard capability is missing, you either work around the wrapper or wait for — and then adopt — a release that exposes it.</p>
+<p>That delay is part of the <a href="/articles/design-noframework/"><strong>framework tax</strong></a>: learning and complying with another API, tracking its versions and sometimes upgrading it merely to reach a capability the runtime already has. Vanilla code does not need permission from an intermediate layer. As soon as the target platform provides an <code>Intl</code> feature, a typed message function can use it.</p>
+<p>This does not mean that every wrapper is useless. It means that wrapping a standard should buy something concrete — a translator workflow, compatibility or genuinely higher-level behavior — rather than merely rename the modern wheel.</p>
+<p>Remove <code>empty</code>, misspell it or change <code>count</code> to accept a string, and compilation fails. Forget <code>Occupation.pilot</code> in one language and compilation fails too. Adding a new label or enum value makes every incomplete language implementation fail. The type system has become our translation checklist.</p>
+<p>The same pattern works for other exhaustive business sets:</p>
+<pre><code class="language-ts">// CountryCode.ts
+export enum CountryCode {
+  fr = "fr",
+  uk = "uk",
+  us = "us",
+}</code></pre>
+<pre><code class="language-ts">// CountryMessages_en.ts
+import { CountryCode } from "./CountryCode"
+
+type CountryMessages = {
+  [key in CountryCode]: string
+}
+
+const countries_en: CountryMessages = {
+  [CountryCode.fr]: "France",
+  [CountryCode.uk]: "United Kingdom",
+  [CountryCode.us]: "United States",
+}</code></pre>
+<p>Adding a country code now requires adding its name to every language. This is stronger than checking whether two arbitrary JSON files happen to contain the same keys: the translation contract is anchored to the domain itself.</p>
+<p>This turns two runtime problems into development-time errors:</p>
+<ul>
+  <li><strong>unknown message members</strong> cannot be called;</li>
+  <li><strong>partial implementations</strong> cannot be shipped.</li>
+</ul>
+<p>There is consequently no equivalent of the depressing <code>messages[key] ?? key</code> fallback from the first example. Returning an untranslated key is not a translation solution; it is runtime damage control, a symptom that the system had no way to prove the message existed. Here, a forgotten member makes the language implementation fail to compile, so that particular failure cannot be deferred to users.</p>
+<p>This does not remove the need to handle an actual language-chunk loading failure, such as a network error. That is an operational failure and should be reported or retried as such, not disguised by displaying an internal key.</p>
+<p>While editing <code>People</code>, typing <code>this.messages.</code> immediately proposes <code>empty</code>, <code>count</code> and <code>occupation</code>; selecting <code>count</code> reveals that its argument must be a number, while <code>occupation</code> only accepts a known <code>Occupation</code> and then requires a <code>Gender</code>. This requires no translation-aware IDE plugin: it is ordinary TypeScript completion.</p>
+<h2 id="static-labels-stay-simple">Static labels stay simple</h2>
+<p>The function-valued examples establish that translation messages may contain typed application behavior. They are not, however, the most frequent case. In the applications I have known, nearly all translated labels were non-variable. The proposed pattern does not force those labels through functions:</p>
+<pre><code class="language-ts">empty.textContent = messages.empty</code></pre>
+<p>With a plain static object, this is an ordinary property access. It invokes no translation API, performs no lookup from a string key and executes no application code. By contrast, the usual <code>translate("people.empty")</code> or <code>t("people.empty")</code> form is a function call even for a constant label. That call may be synchronous, but it still has to resolve a key through the library's abstraction; some APIs or loading paths make the operation asynchronous as well.</p>
+<p>This is a useful Vanilla optimization, but it is not the article’s general claim that “translations are data.” The broader point is almost the opposite: <strong>translations belong to the application model</strong>. <code>empty</code> exists because <code>People</code> needs that label; <code>count</code> exists because the same feature needs a value-dependent message. Both are members of the same application-owned contract, and each takes the simplest form its requirement allows.</p>
+<p>That is what code-first and app-first mean here. A static label can remain a plain property. Pluralization, gender, formatting or another runtime dependency can become a typed function with no artificial ceiling. The common case pays for no unnecessary machinery, without reducing the entire translation model to inert catalog data.</p>
+<p>This is also separate from loading. Selecting and importing a language cluster may happen asynchronously once. After that module has loaded, reading its static labels remains a direct property access.</p>
+<p>The object itself is created once, but its function entries can produce a different result for every call. When a full regional locale is relevant, make it another typed parameter or pass a formatting context; there is still no need for a factory merely to instantiate messages.</p>
+<p>A language module can export a typed object as above, or a <code>class PeopleMessages_en implements PeopleMessages</code> in <code>PeopleMessages_en.ts</code>, followed by one static instance when construction or shared behavior makes a class clearer. In both forms, consumers import an already available <code>PeopleMessages</code>; the interface provides the same guarantee.</p>
+<p>Key duplication disappears too, because object members are unique by construction. Laziness, properly equipped, can be surprisingly rigorous.</p>
+<h2 id="feature-colocation">Feature colocation</h2>
+<p>Now that the contract and its language variations are defined, where should they live?</p>
+<p>A common <code>locales/</code> directory, containing every message of the application sorted by language, looks tidy. It is nevertheless a <strong>technical sorting</strong>: code is grouped by its implementation mechanism instead of by the feature it serves. As I argue in <a href="/articles/programming-smells/"><em>Programming: Smells</em></a>, this makes a feature harder to find, understand, move or remove.</p>
+<p>Messages providing labels to <code>People.ts</code> belong to <code>People.ts</code>. A possible structure is therefore:</p>
+<ul>
+  <li><code>People/People.ts</code>;</li>
+  <li><code>People/messages/PeopleMessages.ts</code>;</li>
+  <li><code>People/messages/PeopleMessages_en.ts</code>;</li>
+  <li><code>People/messages/PeopleMessages_fr.ts</code>.</li>
+</ul>
+<p>Occupation labels describe <code>Occupation</code>, not <code>People</code>, even when <code>People</code> uses them. They can therefore live with their own feature:</p>
+<ul>
+  <li><code>Occupation/Occupation.ts</code>;</li>
+  <li><code>Occupation/messages/OccupationMessages.ts</code>;</li>
+  <li><code>Occupation/messages/OccupationMessages_en.ts</code>;</li>
+  <li><code>Occupation/messages/OccupationMessages_fr.ts</code>.</li>
+</ul>
+<p>This granularity provides actual modularity:</p>
+<ul>
+  <li><strong>move a concept</strong>, and its contract and language implementations move with it instead of remaining scattered in a global catalog;</li>
+  <li><strong>remove a concept</strong>, and its now-useless messages disappear with the same module;</li>
+  <li><strong>load a concept lazily</strong>, and its message loader stays behind the same feature boundary, allowing the builder to keep its language chunks out of the initial bundle and fetch only the selected one when the feature is requested.</li>
+</ul>
+<p>The directory name does not create that behavior by magic; the import graph does. Colocation makes the graph granular and keeps its ownership visible, so code splitting can follow the same boundaries as the application design.</p>
+<p>Each feature has its own <code>messages/</code> directory and contract. One feature's language implementation may import another feature's implementation when it composes its vocabulary; that static dependency forms the message cluster discussed below. The application may share the current locale, because it is a <a href="/articles/design-context/">context</a>, but it does not share a giant bag of unrelated labels.</p>
+<p><strong>Colocate messages with the code that gives them meaning.</strong> Language is a variation of a feature, not a feature by itself.</p>
+<h2 id="feature-loading">Feature loading</h2>
+<p>The <code>People</code> feature also owns the way its messages are loaded:</p>
+<pre><code class="language-ts">// People/People.ts
+import type { PeopleMessages } from "./messages/PeopleMessages"
+
+type Language = "en" | "fr"
+
+const messageLoaders = {
+  en: () =&gt; import("./messages/PeopleMessages_en")
+    .then(module =&gt; module.peopleMessages_en),
+  fr: () =&gt; import("./messages/PeopleMessages_fr")
+    .then(module =&gt; module.peopleMessages_fr),
+} satisfies Record&lt;Language, () =&gt; Promise&lt;PeopleMessages&gt;&gt;
+
+export const loadPeopleMessages = (language: Language) =&gt;
+  messageLoaders[language]()
+
+export class People {
+  constructor(private readonly messages: PeopleMessages) {}
+  readonly emptyLabel = this.messages.empty
+  readonly countLabel = (value: number) =&gt; this.messages.count(value)
+}</code></pre>
+<p>Packaging every language with the initial application wastes bandwidth. Dynamic <a href="/articles/javascript-modules/">modules</a> load only the selected implementation, and the loader remains beside the feature it serves.</p>
+<p>Do not be tempted to shorten the loader as:</p>
+<pre><code class="language-ts">declare const language: string
+import(`./messages/PeopleMessages_${language}`)</code></pre>
+<p>At build time there is no runtime <code>language</code> value. Some bundlers analyze restricted variable patterns or create a broad directory context, but the rules differ: <a href="https://vite.dev/guide/features.html#dynamic-import">Vite only supports certain one-level patterns</a>, while <a href="https://webpack.js.org/api/module-methods/#dynamic-expressions-in-import">webpack may include every matching module in a context</a>. A fully dynamic path cannot be analyzed at all. This makes concatenated import paths fragile, tool-specific and sometimes much broader than expected.</p>
+<p>The explicit <code>messageLoaders</code> table is intentionally repetitive. Every <code>import()</code> contains a complete static specifier, so any builder can discover both targets and create a predictable split point for each language. Adding a language also requires adding a typed loader entry, which is exactly the omission we want compilation to expose.</p>
+<p>Each target may itself be the root of a <strong>message cluster</strong>. <code>PeopleMessages_en.ts</code> statically imports <code>OccupationMessages_en.ts</code>; a real feature could also import its English buttons, errors and nested component messages. The builder follows those static dependencies and places that graph in the corresponding English chunk. The French root imports the French graph. You dynamically choose one known root, not filenames one by one.</p>
+<p>This scales beyond two files. In one real application, a language-specific header module imports its lead and trail messages; the trail messages import the search messages of the same language. Loading the header root gives the builder the whole statically connected cluster, without putting every message of the application into one technical catalog.</p>
+<p>Locale selection is an application concern and can stay small:</p>
+<pre><code class="language-ts">const supported = ["en", "fr"] as const
+type Language = typeof supported[number]
+
+function selectLocale(preferences: readonly string[]) {
+  for (const tag of preferences) {
+    const language = tag.toLowerCase().split("-")[0] as Language
+    if (supported.includes(language)) return { tag, language }
+  }
+  return { tag: "en", language: "en" }
+}</code></pre>
+<p>The browser exposes ordered language preferences through <a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/languages"><code>navigator.languages</code></a>. Pass them to <code>selectLocale</code>, then use its base language to load messages. Keep the full tag too: <code>fr-CA</code> selects the French message module, while functions that format region-sensitive values can still receive <code>fr-CA</code>.</p>
+<p>Using the feature is deliberately boring:</p>
+<pre><code class="language-ts">const locale = selectLocale(navigator.languages)
+const messages = await loadPeopleMessages(locale.language)
+const people = new People(messages)
+
+document.documentElement.lang = locale.tag
+empty.textContent = people.emptyLabel
+count.textContent = people.countLabel(3)</code></pre>
+<p>There is no global <code>translate("people.count")</code> call and no string key to misspell. <code>People</code> exposes labels from its own typed vocabulary. If the user chooses another locale, load the other static module and render again.</p>
+<p>Assign messages with <a href="https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent"><code>textContent</code></a>, not <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML"><code>innerHTML</code></a>. A translation is content, not trusted markup. If a message needs links or emphasis, compose DOM elements around smaller messages rather than turning every translator into an HTML author and every catalog into a potential injection point.</p>
+<p>Also update the document’s <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/lang"><code>lang</code></a>, as above, and its <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/dir"><code>dir</code></a> when supporting right-to-left languages. <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values">CSS logical properties</a> such as <code>margin-inline-start</code> then adapt far better than physical properties such as <code>margin-left</code>.</p>
+<h2 id="boundaries">Boundaries</h2>
+<p>“Should we choose an i18n framework whenever translators need an external format?”</p>
+<p>Not automatically. A framework or library designed around translator-managed resources may solve that exchange problem, but the choice must be balanced against the constraints its general-purpose model introduces:</p>
+<ul>
+  <li><strong>coarse granularity</strong>, often encouraged by one large catalog per language rather than feature-owned modules;</li>
+  <li><strong>textual keys and parameters</strong>, whose mistakes may only appear during a specialized build or at runtime;</li>
+  <li><strong>limited ordinary IDE completion and refactoring</strong>, unless schemas, generated declarations or specialized plugins recreate application-specific knowledge;</li>
+  <li><strong>a generic runtime lookup API</strong>, even for the static labels that dominate most applications.</li>
+</ul>
+<p>Some tools mitigate some of these costs. The point is to evaluate the whole trade-off, not to let the translator-facing file format dictate the application’s runtime architecture.</p>
+<p>This <em>code-first</em> choice has a real weakness: TypeScript files are not a convenient exchange format for external translators. They may expect a common file — possibly a standard one — edited in a translation management system that shows every language side by side, tracks missing entries and requires no development environment.</p>
+<p>That workflow certainly exists. However, in thirty years I have encountered it on only one project. And on that project… developers were entering the translations into the specialized tool. It was technically an external translation workflow, but not operationally one.</p>
+<p>This is only my experience, not proof that professional translation tooling is useless. Still, it is a reason not to design every project around a hypothetical organization. In practice, I have almost always seen developers receive translations and enter them themselves. When developers are the actual editors, making them leave their IDE and abandon its type checking is a rather peculiar improvement.</p>
+<p>Could we support that workflow while keeping the typed application code? Yes. If translators really maintain the external files, those files become the single source of truth. A generator only needs to turn them into generated <code>PeopleMessages_fr.ts</code>, <code>PeopleMessages_en.ts</code> and similar feature-local implementations. The application keeps static checking and completion, while translators keep their external format. No fragile synchronization in the other direction is needed, because generated files are never edited.</p>
+<p>That generator must understand message ownership and parameters, produce implementations matching each feature interface, and report what cannot be represented by the external format. It is additional development, but likely the most cost-effective investment once the need is real: a bounded build-time adapter is cheaper than making the whole application pay the permanent costs of a general-purpose runtime abstraction.</p>
+<p>AI assistance makes this option even more practical. It can help write the repetitive mapping, emitters and tests, while TypeScript remains the authority that accepts or rejects the generated result. The output remains deterministic and compiler-checked; AI does not become a runtime dependency. <strong>Build that bridge when real translators need to cross it, not when someone imagines that they might.</strong></p>
+<p>Large products may also need rich grammatical selection, message extraction, server rendering and standardized interchange. If those needs outweigh the costs above, an <a href="https://unicode-org.github.io/icu/userguide/format_parse/messages/">ICU MessageFormat</a>-based tool can own message formatting while generated interfaces or wrappers preserve the application’s static contract. A library may own message formatting; it should not force the rest of the code to give up static checking.</p>
+<p>Nor does this implementation solve layout. You still have to test long text, right-to-left pages and locale-specific assets. Type safety prevents missing words; it cannot make a fixed-width button grow.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Internationalization is not ten translated catalogs. It is the ability to replace the first one without rewriting the application.</p>
+<p>Vanilla TypeScript and the standard <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Internationalization"><code>Intl</code> API</a> already provide a solid base: interfaces define each feature’s needs, typed implementations guarantee the same form in every language, and dynamic modules keep unused variations out of the initial bundle.</p>
+<p>Choose the source format according to who actually writes the translations. If that is your development team, code is not a workaround. It is their native editing format.</p>
+<p>Do this while the application only speaks one language. That is precisely when it is cheap.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

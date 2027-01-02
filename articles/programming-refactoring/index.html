@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Programming: Be refactorable — Jérôme Beau</title>
+  <meta content="Before refactoring, code has to be refactorable: the tools and the writing habits that make it easy." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/programming-refactoring/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Programming: Be refactorable" property="og:title">
+  <meta content="Before refactoring, code has to be refactorable: the tools and the writing habits that make it easy." property="og:description">
+  <meta content="https://javarome.com/articles/programming-refactoring/" property="og:url">
+  <meta content="https://javarome.com/media/articles/programming-refactoring/1.webp" property="og:image">
+  <meta content="2024-09-14" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Programming: Be refactorable</h1>
+<p class="post-subtitle">You might want it, but can you?</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-09-14">September 14, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Cartoon titled “Technical debt”: in front of a house falling apart, a worker says “I don't understand why it takes so long to add a new window.”" height="546" loading="lazy" src="/media/articles/programming-refactoring/1.webp" width="618">
+</figure>
+<p>R<a href="/articles/implementation-refactoring/">efactoring</a> is a common practice to improve your code, either to add flexibility or <a href="/articles/project-quick-dirty/">reduce a technical debt</a>. However, depending on your tools, but also your coding practices, it may be a more or less easy, efficient and quick task.</p>
+<p>The first thing to achieve a performant <a href="/articles/implementation-refactoring/">refactoring</a> is to <strong>become refactorable</strong>. This basically implies two things:</p>
+<ul>
+  <li>use the proper <strong>tools</strong>;</li>
+  <li>have <strong>your code ready </strong>to be consumed by those tools. Yes, not every code is equal in regard to refactoring.</li>
+</ul>
+<h2 id="tools-ide">Tools: IDE</h2>
+<p>I have known times where no <a href="/articles/implementation-refactoring/">refactoring</a> actions were available, since we were using plain text editors or very limited IDEs. Actually, “refactoring” was not a word we used, as we wanted to avoid such tasks: changing a function signature, for instance, might require a huge amount of tedious editing of <em>each call </em>of it. You had to find all of them as<em> text occurrences</em> 😱 (ok, I know some of you still look for code symbols using text search nowadays, either by ignorance of your IDE capabilities or because of some weird masochist behavior, but you shouldn’t do that). Same for renaming: the cost of updating all references manually, especially in an interpreted language, was not always worth the risk to producing many runtime errors.</p>
+<p>Hopefully in the 2000s, the first refactoring-enabled IDEs (like <a href="https://wiki.c2.com/?RefactoringBrowserForJava">Visual Age for Java</a> or the infamous <a href="https://archive.eclipse.org/eclipse/downloads/drops/R-3.0-200406251208/eclipse-news-part6-R3.html">Eclipse</a> rival of Sun products) started to emerge and boosted both coding productivity and <em>maintainability</em>, since there was no more excuses to avoid refactoring (yes, there was no JavaScript IDE at this time, since most “serious” developers wouldn’t touch JS with a stick before a decade).</p>
+<p>In 2003 I started to use <a href="https://www.jetbrains.com/idea/">IntelliJ IDEA</a> (not yet under the JetBrains umbrella) and this was a mind blowing experience: that tool was so powerful in terms of <a href="https://www.jetbrains.com/help/idea/navigating-through-the-source-code.html">navigation</a>, <a href="https://www.jetbrains.com/help/idea/auto-completing-code.html">completion</a> and <a href="https://www.jetbrains.com/help/idea/code-inspection.html">inspections</a>, but also in terms of <a href="https://www.jetbrains.com/help/idea/refactoring-source-code.html">refactoring</a> (it was even able to apply <a href="https://en.wikipedia.org/wiki/Software_design_pattern">patterns</a> on code) with the then-new concept of <a href="https://www.jetbrains.com/help/idea/intention-actions.html"><strong>intentions</strong></a>, which are refactoring suggestions. With a single keystroke, you were able to split code, invert a boolean expression, rename, move… actually the whole tool was designed for refactoring from day one, <a href="https://fr.slideshare.net/slideshow/from-renamertopolyglotide/26014491#2">since it started as a JBuilder renaming plugin</a>. It was also focused on <em>productivity</em>, with a heavy emphasis on keyboard <strong>shortcuts</strong>, so that you could never loose time using a mouse again.</p>
+<figure>
+  <img alt="The giant refactor menu of IntelliJ IDEA. Each of those can be assigned a shortcut." height="650" loading="lazy" src="/media/articles/programming-refactoring/2.webp" width="344">
+  <figcaption>The giant refactor menu of IntelliJ IDEA. Each of those can be assigned a shortcut.</figcaption>
+</figure>
+<p>Since then a number of sophisticated text editors (the late <a href="https://atom-editor.cc/">Atom</a>, <a href="https://www.sublimetext.com/">Sublime Text</a>…) and IDEs have emerged with similar capabilities (but never on par), Visual Studio/<a href="https://code.visualstudio.com/">Visual Studio Code</a> (which is the Eclipse successor to me, in terms of “I use it because everybody use it because it’s free”) and of course A<a href="https://www.jetbrains.com/help/idea/use-ai-in-editor.html">I completion (which is included in</a> JetBrains IDEs as well).</p>
+<p>But enough speaking of products history, let’s get to the point about tools: in order to be efficient in refactoring, you need first to:</p>
+<ul>
+  <li>use an IDE that supports refactoring actions like <strong>renaming</strong>, <strong>moving</strong>, <strong>signature change</strong>, <strong>extracting functions</strong>/methods, <strong>inlining</strong> code, <strong>safe deletion </strong>and <strong>regular expressions replacements </strong>at least<strong>.</strong></li>
+  <li>know about those IDE capabilities: too many times I see developers under-using their tool, at worse by performing refactoring tasks manually, and at best by performing them through menu clicks instead of using <a href="https://www.jetbrains.com/help/webstorm/intention-actions.html"><strong>intentions</strong></a> or <strong>shortcuts</strong>. The time you’ll spent on learning and training these productivity techniques will be a profitable investment, I can tell you that.</li>
+</ul>
+<figure>
+  <img alt="The “extract method” refactoring, as provided by IntelliJ IDEA" height="600" loading="lazy" src="/media/articles/programming-refactoring/3.webp" width="1500">
+  <figcaption>The “extract method” refactoring, as provided by IntelliJ IDEA</figcaption>
+</figure>
+<h2 id="code">Code</h2>
+<h3 id="cohesion">Cohesion</h3>
+<p>This uses to be a metric checked on <strong>classes</strong> to make sure they don’t break the <a href="/articles/design-srp/">SRP</a>: the more class members (i.e. attributes and methods) are inter-dependent, the less they are likely to handle different responsibilities.</p>
+<p>While this is less often mentioned, the same rule applies to plain <strong>code lines</strong>: <em>the more variables and function calls are related, the more they should be collocated</em>. For example, check the code below:</p>
+<pre><code class="language-ts">let x       // Declaration
+doSomething()
+x = getX()  // First usage
+doSomethingElse()
+useX(x)     // Second usage</code></pre>
+<p>Here, <code>doSomething()</code> and <code>doSomethingElse()</code> are located <em>between</em> usages of the <code>x</code> variable, but they are not related to <code>x</code> (they don’t have side effect on it). While this is perfectly valid code and might not seem a big deal, this prevents extracting all those uses of <code>x</code> in a <code>getAndUseX()</code> function. Simply put, the lack of cohesion of this code block prevents it to be refactored.</p>
+<p>Instead, the same instructions can be rearranged in an order that outlines two sets of independent, cohesive statements groups:</p>
+<pre><code class="language-ts">doSomething()
+doSomethingElse()
+
+const x = getX()  // Declaration and first usage
+useX(x)         // Second usage</code></pre>
+<p>Now that the related lines are collocated, the cohesive parts <strong>can be extracted</strong> into a function:</p>
+<pre><code class="language-ts">getAndUseX() {   // Extracted function
+  const x = getX()
+  useX(x)
+}
+
+doSomething()
+doSomethingElse()
+getAndUseX()    // Call to extracted function</code></pre>
+<p>A similar example of non-cohesive code that is the improper location if conditional checks:</p>
+<pre><code class="language-ts">const x = getX()    // Fetch var
+if (condition) {  // Condition not using var
+  use(x)          // Action using var
+}</code></pre>
+<p>Those three lines might look simple, but can actually raise three problems:</p>
+<ul>
+  <li>about <strong>performance</strong>: <code>getX()</code> might be performing (now or later) a time-consuming action. If <code>condition</code> is not met, this time will be spent <em>for nothing</em>. Imagine if this code is looping a thousand times.</li>
+  <li>about <strong>side effects</strong>: if <code>getX()</code> performs an action that <em>changes some state</em>, (adds a log in a database, sends a message somewhere, whatever), it will be performed whereas it probably shouldn’t.</li>
+  <li>about <strong>refactoring </strong>(which is the focus of this article): you won’t be able to extract the code related to <code>x</code> because of the <code>condition</code> in between.</li>
+</ul>
+<p>Instead, a more performant code with no unsolicited side effects would be:</p>
+<pre><code class="language-ts">if (condition) {
+  const x = getX()  // Fetch var
+  use(x)          // Action using var
+}</code></pre>
+<p>with the bonus benefit to allowing the <strong>method extraction refactoring</strong>:</p>
+<pre><code class="language-ts">function getAndUseX() {  // Extracted function
+  const x = getX()
+  use(x) 
+}
+
+if (condition) {
+  getAndUseX()    // Call to extracted function
+}</code></pre>
+<h3 id="avoid-early-multiple-returns">Avoid early/multiple returns</h3>
+<p>Another common code structure which prevents refactoring is the common practice of early <code>return</code>s:</p>
+<pre><code class="language-ts">parseDate(dateStr) {
+  if (!dateStr) {
+    return undefined
+  }
+  const groups = dateRegexp.exec(dateStr)
+  if (groups) {
+    return new Date(groups.year, groups.month, groups.dayOfMonth)
+  }
+  return undefined
+}</code></pre>
+<p>This practice aims at avoiding “else” blocks and the implied indentation. However, by defining multiple exits, it:</p>
+<ul>
+  <li><strong>complicates debugging</strong> by requiring to set break points on <em>multiple code lines</em> if you want to check exits of the function. As time goes, you’ll probably encounter this infamous situation of waiting eons for a breakpoint to be reached, before realizing that it never was because the function actually reached a <code>return</code> before.</li>
+  <li><strong>complicates logging</strong>, since there is three different locations where the result should be logged, if required;</li>
+  <li><strong>prevents extracting</strong> parts of it in a separate function (if that part has itself multiple returns);</li>
+  <li><strong>prevents inlining</strong> the function itself, since a code block can only have a single flow.</li>
+</ul>
+<figure>
+  <img alt="IDE cannot inline a function that have multiple returns" height="188" loading="lazy" src="/media/articles/programming-refactoring/4.webp" width="736">
+  <figcaption>IDE cannot inline a function that have multiple returns</figcaption>
+</figure>
+<p>Instead, the code above can be rewritten with a single exit:</p>
+<pre><code class="language-ts">parseDate(dateStr) {
+  let date
+  if (dateStr) {
+    const groups = dateRegexp.exec(dateStr)
+    if (groups) {
+      date = new Date(groups.year, groups.month, groups.dayOfMonth)
+    }
+  }
+  return date
+}</code></pre>
+<p>Using exactly the same number of lines — with the cost of one indentation — you wrote a code that eases debugging and logging, can be inlined, and which parts can be extracted.</p>
+<p>This may feel tedious sometimes, but in the end, you may thank yourself for having done so.</p>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/ravavyr/status/1850604434105000298">
+    <p lang="en">Well, you just learned about it. Ask anyone who&#39;s written a few million lines of code and they&#39;ll tell you that, NO, having one return at the end is FAR easier to maintain and debug in the long run.</p>
+    <footer>Ravavyr (@ravavyr), <a href="https://x.com/ravavyr/status/1850604434105000298">October 27, 2024</a></footer>
+  </blockquote>
+  <figcaption>Sometimes, only experience can tell.</figcaption>
+</figure>
+<h3 id="avoid-optional-parameters">Avoid optional parameters</h3>
+<p>Optional parameters in functions/methods are very convenient; as attractive as sugar, and as nocive as well. I try not to use them <a href="/articles/refactoring-optional-parameter/">for a number of reasons</a> but one of those reasons is that I will have a hard time refactoring those signatures in languages which rely on parameters order (i.e. don’t support named parameters).</p>
+<p>Take, for instance, this code using a function <code>f</code> with an optional parameter:</p>
+<pre><code class="language-ts">function f (a, c?) {
+  console.log("a=", a, ", c=", c)
+}
+
+f("a", "c")  // Prints "a=a, c=c"</code></pre>
+<p>Now suppose you want to insert a parameter. If types are not known or just match (successive string-typed params for instance), the IDE function signature refactoring might have no clue about an incorrect call that should be updated:</p>
+<pre><code class="language-ts">function f (a, b, c?) {
+  console.log("a=", a, ", b=", b, ", c=", c)
+}
+
+f("a", "c")  // Prints "a=a, b=c" !</code></pre>
+<p>If you never encountered this, you probably don’t use IDE signature refactoring capabilities 👎 or you don’t use optional parameters 👍.</p>
+<p>Instead, you can either avoid using optional parameters (i.e. pass <code>undefined</code> explicitly) or use <em>named parameters</em> to avoid confusion. If your language doesn’t support it (such as JavaScript), you can still use a <em>named parameter</em> surrogate pattern, through the use of a <strong>value object</strong>:</p>
+<pre><code class="language-ts">function f (params) {
+  console.log("a=", params.a, ", b=", params.b, ", c=", params.c)
+}
+
+f({a, b})  // Prints "a=a, b=b, c=undefined"
+f({a, c})  // Prints "a=a, b=undefined, c=c"</code></pre>
+<h2 id="cohesion-is-also-for-files">Cohesion is also for files</h2>
+<p>Now let’s zoom out from code and consider another kind of project asset: files. As you know concepts are often composed by multiple files, such as code (such as <code>MyConceptController</code>, <code>MyConceptService</code>, <code>MyConceptStorage</code>…), style (<code>MyConcept.css</code>), documentation (<code>MyConcept.md</code>), <a href="/articles/project-testing/">tests</a> (<code>MyConcept.test</code>) and so forth for composed sub-concepts in sub-directories.</p>
+<p>What if you want to perform refactoring on such an concept, like <strong>renaming</strong> or <strong>moving</strong> it? Depending on where those files are located, you can imagine the hassle difference between looking for them in a single <code>myconcept/</code> directory or in several <code>controllers/myconcept</code>, <code>services/myconcept</code>, <code>controllers/styles</code>, etc.</p>
+<p>You got it: even with files, cohesion is important. <a href="https://kentcdodds.com/blog/colocation">Files should be collocated</a> as well.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>We’ve seen a few refactoring cases but, more importantly, rules of thumb to keep your code <strong>refactorable</strong>. This notably implies to regularly watch for the <strong>cohesion</strong> of your code, whether it is class fields or plain code lines.</p>
+<p>As a side benefit, writing code that is refactoring-ready actually leads to better <strong>readability</strong>.</p>
+<p><a href="/articles/implementation-refactoring/">Now, you can refactor</a>.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

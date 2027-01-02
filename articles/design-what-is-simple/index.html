@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: What is simple? — Jérôme Beau</title>
+  <meta content="Simplicity has no universal definition: why to aim for the simplicity of the part being maintained, by grouping and splitting." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-what-is-simple/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: What is simple?" property="og:title">
+  <meta content="Simplicity has no universal definition: why to aim for the simplicity of the part being maintained, by grouping and splitting." property="og:description">
+  <meta content="https://javarome.com/articles/design-what-is-simple/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-what-is-simple/1.webp" property="og:image">
+  <meta content="2020-06-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: What is simple?</h1>
+<p class="post-subtitle">Should it be global or local?</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-06-25">June 25, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Each of those 25 microns-wide facets (ommatidium) of a noctuid moth’s eye is pretty simple, but their composition performs a very complex vision feature [Dartmouth Electron Microscope Facility/Dartmouth College]" height="611" loading="lazy" src="/media/articles/design-what-is-simple/1.webp" width="990">
+  <figcaption>Each of those 25 microns-wide facets (ommatidium) of a noctuid moth’s eye is pretty simple, but their composition performs a very complex vision feature [Dartmouth Electron Microscope Facility/Dartmouth College]</figcaption>
+</figure>
+<p>There is no such thing as universal characteristics for simplicity: some think this is related to <em>size</em> (the number of code lines — but you can write <a href="https://marijnhaverbeke.nl/js1k/">very complex things on a few lines</a> — or the number of concepts involved — but reducing such a number mechanically increases the complexity of the remaining concepts) while others believe it is related to the <em>nature</em> of concepts themselves (assuming that using some programming paradigm is “simpler” than another).</p>
+<p>Actually simplicity is <strong>relative</strong> to both a <em>task</em> to do and the <em>people</em> who performs it. But software development is most often a <em>team</em> effort, and so it is important to grasp what are the most <em>shareable</em> traits of simplicity for such activity.</p>
+<h2 id="the-goals-of-simplicity">The goals of simplicity</h2>
+<p>Asking the question of the <em>benefits</em> of simplicity can help to grasp its definition: <em>why</em> are we looking for simplicity? Obviously, to make our work easier. We want to maximize:</p>
+<ol>
+  <li><strong>productivity</strong>: to write quickly so you can deliver ASAP ;</li>
+  <li><strong>maintainability</strong>: to read quickly as one could say, so you can keep doing step 1 as quickly as before. Not only this covers easy readability/understanding of the existing code, but also the ease of change (debug/fix or evolve).</li>
+</ol>
+<p>As you can see, a common value behind simplicity of development is <strong>speed </strong>of development.</p>
+<p>As you may have spotted already, those goals seem <strong>at odds one with each other</strong>: <a href="/articles/project-quick-dirty/">writing quickly often results in poor <em>maintainability</em> </a>(difficulty to read/understand, difficulty to change) and, conversely, being able to fix or evolve code quickly often requires <em>careful writing</em>.</p>
+<p>In most professional environments you will be pressured to deliver quickly and so to prioritize goal 1 over goal 2. This would a short-term, non-rentable choice however, as:</p>
+<ul>
+  <li>a <strong>good maintainability warrants a good delivery</strong> pace ;</li>
+  <li>by speeding up you may be thinking “too fast” and have a higher risk of <strong>introducing bugs</strong> ;</li>
+  <li><strong>we read code more frequently than we write it</strong> (often once) so you should not give more importance to something you do only 20% of the time.</li>
+</ul>
+<p>Because of that, <strong>maintainability</strong> should be our <em>primary</em> goal, and <strong>productivity</strong> shall<em> emerge </em>from that, because your design will be kept <em>agile</em> (i.e. change-friendly). So, <strong>simplicity and productivity is the result of an investment</strong> in quality and flexibility: the initial cost is higher, but profitable on the longer term.</p>
+<h2 id="how-to-make-things-simple">How to make things simple?</h2>
+<p><em>Global</em> simplicity is only reachable for simple apps. Most applications provide value because they handle complex problems, so we have to find out how to design maintainable solutions to complex problems.</p>
+<p>These are two (seemingly contradictory) moves: <strong>grouping</strong> and <strong>splitting</strong>.</p>
+<h3 id="group">Group</h3>
+<p>Complexity can be defined as the need to handle a too great number of things. The intuitive way to solve this is to <strong>group</strong> them in a unit with fewer (and so clear) inputs and outputs.</p>
+<p>As the “group” maintains a logical consistency, operates a defined function from its inputs towards its output, a “role” or <strong>abstraction</strong> can be defined for it. Its outer <strong>facade</strong> defines its “<strong>contract</strong>” with the outside (its users).</p>
+<p>However, note that by reducing the complexity of the contract, you also reduce the possibilities of it: when you define the contract of a motor, you hardly allow its internal pieces to perform another kind of service.</p>
+<p>So abstraction gives you more simplicity but less flexibility, which might be required to be agile. This is why you should be wary to fulfill the <a href="https://en.wikipedia.org/wiki/Open%E2%80%93closed_principle">open/close principle</a> of your software items in order to keep them extensible.</p>
+<h3 id="split">Split</h3>
+<p>One renowned way to simplify complex things is to <a href="https://en.wikipedia.org/wiki/Divide-and-conquer_algorithm"><strong>split</strong></a> it as a <em>set</em> of more simple things. Each time your app is refactored to use a component with a single responsibility, <em>local</em> simplicity is achieved. That component can then both solve its simple problem and be maintained easily.</p>
+<p><strong>When to split?</strong></p>
+<p>What is the proper granularity between <em>too complex</em> and <em>too simple</em>? A couple of principles can help deciding:</p>
+<ul>
+  <li>the <a href="/articles/design-srp/"><strong>SRP</strong> principle</a> states that as soon as you handle more than 1 concern, you should split your code. Conversely, if you want a component to <em>not</em> do something, you should split it too with another component responsible for the optional part.</li>
+  <li>the <strong>cohesion</strong> of your class, that is, the propensity of a class’s method to use most of the class’ attributes, is also a big clue about the need for split. If some methods are only using a sub-set of the class’ attributes, they probably should better fit in a separate class.</li>
+</ul>
+<p><strong>Splitting cost</strong></p>
+<p>Some people might be concerned by the idea that splitting adds <strong>layers</strong> and that communications between those layers might be costly in terms of:</p>
+<ul>
+  <li><strong>development time</strong>: you have to implement APIs between those layers ;</li>
+  <li><strong>performance</strong>, especially if the layers are remote, like in micro-services architectures.</li>
+</ul>
+<p>So, following some <a href="https://fr.wikipedia.org/wiki/YAGNI">YAGNI</a> mantra, one may object that : “You won’t need to change that part”. However, this is missing the point of <em>why</em> we want to split in parts.</p>
+<p>The reason for splitting has never been because we thought we’ll need to “change that part”. That is a remote possibility, but the actual reason for <strong>splitting is <em>to separate concerns</em></strong> in the first place. “What if I needed to change that part ?” is just a fictional scenario that makes you design each part so that it is more maintainable and more <a href="/articles/project-testing/">testable</a> (by limiting each part dependencies, not <a href="/articles/project-testing/">testing</a> multiple things at the same time, etc.).</p>
+<p>So what we’re talking about here is a <em>logical</em> split that have no more performance implications than a function call compared to inline code. There is no physical split implied here and, if so, it should be discussed in a separate architectural discussion.</p>
+<p>Finally, one might then argue that the sole fact of insulating code in distinct functions or object classes is a development overhead that you could avoid. But this is looking only at the dark side of the coin, thus forgetting the bright side of a better <strong>maintainability</strong>. The gain of an increased maintainability is <em>far beyond</em> the cost of a function or object call. As Robert C. Martin stated in his reference book <em>Clean Code</em>:</p>
+<blockquote>Do you want your tools organized into toolboxes with many small drawers each containing well-defined and well-labeled components? Or do you want a few drawers that you just toss everything into?</blockquote>
+<h2 id="conclusion">Conclusion</h2>
+<p>Only simple programs can achieve <em>global </em>simplicity. The majority of others can and should only target <em>local </em>simplicity, that is, simplicity of the code part you’re maintaining at a given time.</p>
+<p>This can only be achieved by two complementary refactorings:</p>
+<ul>
+  <li>code <strong>grouping</strong> into higher-level — but extensible — abstractions;</li>
+  <li><em>inside those groups</em>, code <strong>split</strong> into simpler abstractions according to the <a href="/articles/design-srp/"><strong>SRP</strong> principle</a>.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

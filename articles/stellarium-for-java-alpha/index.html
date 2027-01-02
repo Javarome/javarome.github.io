@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Stellarium for Java, alpha — Jérôme Beau</title>
+  <meta content="The first usable version of S4J, selected for a JavaOne session, and how it was meant to lead to UFO@home. First written in 2008." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/stellarium-for-java-alpha/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Stellarium for Java, alpha" property="og:title">
+  <meta content="The first usable version of S4J, selected for a JavaOne session, and how it was meant to lead to UFO@home. First written in 2008." property="og:description">
+  <meta content="https://javarome.com/articles/stellarium-for-java-alpha/" property="og:url">
+  <meta content="https://javarome.com/media/articles/stellarium-for-java-alpha/1.webp" property="og:image">
+  <meta content="2020-10-24" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Stellarium for Java, alpha</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-10-24">October 24, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p class="post-lead">A few years ago, I started prototyping <a href="https://github.com/RR0/UfoAtHome">UFO@home</a>, a visual <a href="https://rr0.org/science/crypto/ufo/enquete/indice/temoignage">testimony</a> tool inspired by works of <a href="http://www.rr0.org/personne/s/ShepardRogerN">Roger Shepard</a>, <a href="http://www.rr0.org/personne/h/HainesRichardF">Richard Haines</a> and motivated by <a href="https://rr0.org/personne/l/LagrangePierre">Pierre Lagrange</a> with the aim of improving UFO reporting. As <a href="https://rr0.medium.com/cest-l-histoire-d-un-t%C3%A9moin-e8517bc2b627">I explained in another post</a>, the benefit of such a tool was also, to me, to allow simulating known phenomena <a href="https://rr0.org/science/crypto/ufo/analyse/hypotheses/">hypothesis</a> (astronomical, balloons, meteors, planes, birds…) in order to validate or exclude them, along with agreement of the <a href="https://web.archive.org/web/20130630042303/http://rr0.org/personne/temoins.html">witness</a>. Once the prototype done, I needed to produce the most realistic sky rendering as possible. This required re-writing (then, later, extend with ufology features) the state-of-the-art planetarium software, known as <a href="https://stellarium.org"><em>Stellarium</em></a>. Then <a href="https://github.com/Javarome/s4j"><em>Stellarium for Java</em></a> (S4J) was born.</p>
+<p><a href="https://web.archive.org/web/20130630042303/http://www.javarome.org/post/2008/02/16/Stellarium-for-Java-alpha"><em>This post was initially written in french, on February 16th, 2008</em></a></p>
+<p>This is done now as a first version is available through the <em>Java Web Start</em> system (<a href="https://www.oracle.com/java/technologies/javase-java-archive-javase6-downloads.html">to install before</a>, which allows to start a <a href="https://rr0.org/org/us/company/oracle/sun/ptf/java/">Java</a> application that can be downloaded from the Internet) <a href="https://web.archive.org/web/20130630042303/http://stellarium4java.sourceforge.net/stellarium4java/trunk/jnlp/stellarium-web.jnlp">on SourceForge</a> or Java.net. This version is not a final one yet nor without any bugs, but it is usable at least.</p>
+<figure>
+  <img alt="Stellarium for Java, windowed on MacOS" height="900" loading="lazy" src="/media/articles/stellarium-for-java-alpha/1.webp" width="1440">
+  <figcaption>Stellarium for Java, windowed on MacOS</figcaption>
+</figure>
+<p>Furthermore, it has been <a href="https://web.archive.org/web/20130630042303/https://www28.cplan.com/cc191/sessions_catalog.jsp?ilc=191-1&amp;ilg=english&amp;isort=&amp;isort_type=&amp;is=yes&amp;icriteria1=+&amp;icriteria2=+&amp;icriteria9=TS-4964&amp;icriteria8=&amp;icriteria3=">selected for the JavaOne event</a>, where I will showcase it next May with <a href="http://freddy33.blogspot.com/2008/02/stellarium-for-java-alpha-release.html">my co-developer</a>.</p>
+<figure>
+  <img alt="“I am speaking at 2008 JavaOne Conference, May 6–9, 2008” badge." height="93" loading="lazy" src="/media/articles/stellarium-for-java-alpha/2.webp" width="170">
+</figure>
+<p>So you are welcome to test this first version and report any feedback or <a href="https://www.jfrog.com/jira/projects/STEL">issues you may encounter</a>, so that we will be able to ship a final version with reasonable quality standards.</p>
+<p>Once this “iso” version finished and validated, notably through your feedback, mastering the <a href="https://rr0.org/tech/info/soft/proj/impl/CodeSource.html">Java source code</a> will allow to add ufology-specific features in a dedicated and separate software, which will be the first realistic version of UFO@home.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

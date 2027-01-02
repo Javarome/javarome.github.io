@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: UI: Horizontal page slider — Jérôme Beau</title>
+  <meta content="A full-page horizontal slider, first in pure CSS, then with swipe gestures in vanilla JavaScript." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-ui-horizontal-page-slider/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: UI: Horizontal page slider" property="og:title">
+  <meta content="A full-page horizontal slider, first in pure CSS, then with swipe gestures in vanilla JavaScript." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-ui-horizontal-page-slider/" property="og:url">
+  <meta content="2024-07-04" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: UI: Horizontal page slider</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-07-04">July 4, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p><em>This article was initially </em><a href="https://codepen.io/Javarome/post/horizontal-page-slider"><em>published on CodePen</em></a><em> on October 21th, 2017</em></p>
+<p>After exploring <a href="https://medium.com/p/3fa0f24f3292">full page sliding</a> in its vertical fashion, let’s look at a more sophisticated and horizontal one.</p>
+<p>We’ll first look into a pure CSS one:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/rGoJgB?default-tab=css%2Cresult" title="CodePen rGoJgB"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/rGoJgB">CodePen</a></p>
+</figure>
+<p>then will add vanilla Javascript to provide a version that supports a swipe gesture on our favorite touch-enabled devices (smartphones, tablets and strange things that are between none and all of these).</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/pWGxEp?default-tab=js%2Cresult" title="CodePen pWGxEp"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/pWGxEp">CodePen</a></p>
+</figure>
+<p>So this later one should be tested on touch devices.</p>
+<h2 id="pure-css">Pure CSS</h2>
+<h3 id="the-state">The state</h3>
+<p>Sliders mean selected slide, and selected states, without JS, means hijacking those of regular HTML inputs through the (in)famous “<a href="https://css-tricks.com/the-checkbox-hack/">checkbox hack</a>”. In case of exclusive states (which is ours), assume radio buttons are a special case of this (both are using the same <code>checked</code> attribute).</p>
+<p>The idea behind that is to declare your states as a group of radio buttons:</p>
+<pre><code class="language-html">&lt;input type="radio" id="my-tree" name="slide-choice"&gt;
+&lt;input type="radio" id="profile" name="slide-choice"&gt;
+&lt;input type="radio" id="people-select" name="slide-choice"&gt;
+&lt;input type="radio" id="leaves" name="slide-choice"&gt;</code></pre>
+<p>that will never be visible:</p>
+<pre><code class="language-scss">input[type="radio"] {
+  position: fixed;
+  top: -100vh;
+}</code></pre>
+<p>then to associate them <code>&lt;label&gt;</code>s that will act as the visible, custom-rendered of the states. In our case, the dots that will represent the number of slides and highlight the selected one:</p>
+<pre><code class="language-html">&lt;label for="my-tree"&gt;●&lt;/label&gt;
+&lt;label for="profile"&gt;●&lt;/label&gt;
+&lt;label for="people-select"&gt;●&lt;/label&gt;
+&lt;label for="leaves"&gt;●&lt;/label&gt;</code></pre>
+<p>How this? Because of a useful property of labels: if they are properly associated with <code>&lt;input&gt;</code>s, clicking on them is like clicking on those inputs. For instance, when you click on the label for <code>profile</code>, you select the <code>profile</code> input in the radio group.</p>
+<p>All you have to do to render a selection, then, is to provide different styles for labels of selected and unselected radios inputs:</p>
+<pre><code class="language-scss">label {
+  // Unselected style, by default
+  opacity: 0.5;  
+}
+#my-tree:checked ~ label[for="my-tree"],
+#profile:checked ~ label[for="profile"],
+#people-select:checked ~ label[for="people-select"],
+#leaves:checked ~ label[for="leaves"] {
+  // Selected style
+  opacity: 1;  
+}</code></pre>
+<h3 id="the-slider">The slider</h3>
+<p>Quite unsurprisingly, an horizontal slider is a kind of horizontal projection of a vertical slider. That this, the displayed slide is just a viewport on a larger division containing all slides, which we’ll call the <code>.slider</code>:</p>
+<pre><code class="language-html">&lt;div class="slider"&gt;
+  &lt;div class="slide" id="my-tree-slide"&gt;
+    &lt;!-- HTML contents of first slide --&gt;
+  &lt;/div&gt;
+  &lt;div class="slide" id="profile-slide"&gt;
+    &lt;!-- HTML contents of second slide --&gt;
+  &lt;/div&gt;
+  &lt;div class="slide" id="people-select-slide"&gt;
+    &lt;!-- HTML contents of third slide --&gt;
+  &lt;/div&gt;
+  &lt;div class="slide" id="leaves-slide"&gt;
+    &lt;!-- HTML contents of fourth and last slide --&gt;
+  &lt;/div&gt; 
+&lt;/div&gt;</code></pre>
+<pre><code class="language-scss">.slider {
+  position: fixed;
+  width: 4 * 100vw;          // Enough width to store 4 full-width slides
+  transform: translateX(0);  // Start from most left (and set hardware accelerated animations)
+}
+.slide {
+  float: left;               // Put each slide on the left of the next one 
+  height: 100vh;             // Full viewport height slide
+  width: 100vw;              // Full viewport width slide
+}</code></pre>
+<p>then you actually scroll the viewport over it. Or, as <a href="https://en.wikipedia.org/wiki/Theory_of_relativity">relativity</a> puts it, is it the <code>.slider</code> that moves backwards? <a href="https://css-tricks.com/the-javascript-behind-touch-friendly-sliders/">Both methods exist</a> and we'll use the later one. Now that you know the trick of binding a input state to such style a neighbour element, all you have to do is to require a different (<a href="https://codepen.io/Javarome/post/hardware-accelerated-transitions-for-mobile">hardware-accelerated</a>) translation for each of them:</p>
+<pre><code class="language-scss">#my-tree:checked ~ .slider {
+  transform: translateX(0);       // Visible part is the 1st slide
+}
+#profile:checked ~ .slider {
+  transform: translateX(-100vw);  // Translate back to show 2nd slide
+}
+#people-select:checked ~ .slider {
+  transform: translateX(-200vw);  // Translate back to show 3rd slide
+}
+#leaves:checked ~ .slider {
+  transform: translateX(-300vw);  // Translate back to show 4th slide
+}</code></pre>
+<h2 id="implementing-gestures">Implementing gestures</h2>
+<p>Unfortunately, while waiting for full support of <a href="https://developer.mozilla.org/fr/docs/Web/CSS/scroll-snap-type">CSS “snap” properties</a>, you need Javascript to implement touch-dragging handling.</p>
+<p>Basically you have to listen to 3 <a href="https://developer.mozilla.org/fr/docs/Web/API/TouchEvent">touch events</a> (unfortunately <a href="https://developer.mozilla.org/fr/docs/Web/API/Pointer_events">Pointer Events</a>are not supported on all major browsers at the time this post is written):</p>
+<ul>
+  <li><code>touchstart</code> when the user starts to touch to slide. We'll remember the x position of this in <code>touchStartX</code> ;</li>
+  <li><code>touchmove</code> when the user drags his/her finger to slide ;</li>
+  <li><code>touchend</code> when the user releases his/her finger.</li>
+</ul>
+<pre><code class="language-ts">slider.addEventListener('touchstart', swipeStart);
+slider.addEventListener('touchmove', swipeDrag);
+slider.addEventListener('touchend', swipeEnd);</code></pre>
+<p>During this time we’ll maintain the following variables:</p>
+<ul>
+  <li><code>index</code> is the index of the current slide (the one being displayed), starting from <code>0</code>.</li>
+  <li><code>currentTx</code> is the absolute position (in pixels) of the current slide inside the <code>.slider</code>. So it is equal to <code>index * -slide.offsetWidth</code>, where slide is the slide element.</li>
+  <li><code>tx</code> is the "local" translation inside the viewport. That is, how much the user is moving from it's touch start. So it is equal to <code>touchMoveX - touchStartX</code>.</li>
+</ul>
+<pre><code class="language-ts">function swipeStart(touchEvent) {
+  touchStartX = touchEvent.touches[0].pageX;
+  currentTx = index * -slide.offsetWidth;
+}
+function swipeDrag(touchEvent) {
+  var touchMoveX = touchEvent.touches[0].pageX;
+  tx = touchMoveX - touchStartX;  // Will be &lt; 0 if scrolling to right
+}</code></pre>
+<p>By the way, don’t consider storing <code>slide.offsetWidth</code> in a variable, as it would prevent its value to be updated (when the viewport changes size, notably when orientation changes).</p>
+<h3 id="dragging">Dragging</h3>
+<p>Now that we have required data during drag, how to we translate the slides?</p>
+<pre><code class="language-ts">function swipeDrag(touchEvent) {
+  // ...
+  var fullTx = currentTx + tx;
+  if (fullTx &lt; 0) {
+    slider.style.transform = 'translateX(' + fullTx + 'px)';
+  }
+}</code></pre>
+<p>For the sake of animation smoothness, you’ll want to <a href="https://developer.mozilla.org/fr/docs/Web/API/Window/requestAnimationFrame">request a proper animation time frame</a> when issuing your translation statement:</p>
+<pre><code class="language-ts">window.requestAnimationFrame(function() {
+  slider.style.transform = 'translateX(' + fullTx + 'px)';
+});</code></pre>
+<h3 id="dropping">Dropping</h3>
+<p>This is when the user releases his/her finger that we have to devise which slide to select. To do so we have to decide which portion of a scrolled slide is enough to select it. While it would seem logical to decide to select a slide when more than its half is translated, a comfortable swipe actually requires much less to select, as soon as 1/4 or even 1/8 of it has been revealed:</p>
+<pre><code class="language-ts">function swipeEnd() {
+  var newIndex = index;
+  var swipeThresold = slide.offsetWidth / 8;
+  if (tx &lt; -swipeThresold) {
+    newIndex++;
+  } else if (tx &gt; swipeThresold) {
+    newIndex--;
+  }
+  index = newIndex;
+  radios[index].checked = true;
+}</code></pre>
+<p>Depending on the platform however, <strong>the last radio state change statement will be enough</strong> or not to trigger the associated CSS translation to the selected slide. Notably, it will work on iOS but not on Android. So to make sure it will work on all platforms, you’ll have to be more explicit:</p>
+<pre><code class="language-ts">function swipeEnd(e) {
+  // ...
+  if (tx &lt; -swipeThresold) {
+    newIndex++;
+    currentTx -= slide.offsetWidth;  // Required for explicit translation
+  } else if (tx &gt; swipeThresold) {
+    newIndex--;
+    currentTx += slide.offsetWidth;  // Required for explicit translation
+  }
+  if (setIndex(newIndex)) {          // Returns if newIndex is &gt;=0 and &lt; 4 
+    requestTranslateTo(currentTx);   // Explicit translation
+  }
+  setTimeout(function() {
+    slider.style.transform = '';     // Remove inline style to allow translate using CSS dots...
+  }, 300);                           // ...at transition's end
+}</code></pre>
+<p>However relying on the <code>touchend</code> event to handle all cases (selection of another slide or cancel of slide attempt) is too risky as sometimes it will never fire: if the browser determines that the gesture has been cancelled in a way or another (for example if it concludes that it is rather a scroll attempt), it will raise a <code>touchcancel</code> event instead. One simple way to avoid this is to tell the browser that it should not care about your <code>touchmove</code>:</p>
+<pre><code class="language-ts">function swipeDrag(touchEvent) {
+  touchEvent.preventDefault();
+  // ...
+}</code></pre>
+<h3 id="transitions">Transitions</h3>
+<p>Up to the pure CSS version, animating slides through transition was simple:</p>
+<pre><code class="language-scss">.slider {
+  transition: transform 0.3s ease;  // Animate translateX for 300 ms
+}</code></pre>
+<p>However the implemention of a gesture complicates the case, because:</p>
+<ul>
+  <li>translating to user touch position with <strong>CSS transitions actually slows down the gesture</strong> (i.e. triggers transitions between different positions during <code>touchMove</code>).</li>
+  <li>we want to keep the “simple” benefits of CSS transitions in two cases:</li>
+  <li>when the user selects radio inputs/labels and so triggers translations + dot styles through CSS ;</li>
+  <li>when the user releases his/her touch: instead of translating programmatically to the nearest slide, CSS can do it for us.</li>
+</ul>
+<p>So, basically, we want to disable the CSS transitions during slide drag, then re-enable them during at touch end.</p>
+<p>when we must not always enforce translations programmatically as they would override CSS ones:</p>
+<pre><code class="language-ts">var slider = document.getElementsByClassName('slider')[0];
+
+function swipeStart(e) {
+  // ...
+  slider.style.transition = 'none'; // Overrides declared CSS transition during drag
+}
+
+function swipeEnd() {
+  slider.style.transition = 'transform 0.3s ease'; // Enable transition before going to selected slide
+  radios[index].checked = true;  // Triggers CSS translation to the selected slide
+  slider.style.transform = '';  // Remove inline style to restore CSS translate using CSS dots
+}</code></pre>
+<p>That’s it for the good parts :) Feel free to look at the <a href="https://codepen.io/Javarome/pen/pWGxEp">final code</a>, where you’ll find additional improvements, such as boundaries warnings, keyboard support or exit/restart capabilities.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

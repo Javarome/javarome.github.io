@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: Dependencies — Jérôme Beau</title>
+  <meta content="When to rely on third-party code, when to avoid it, and how to stay free to replace it." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-third-party-dependencies/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: Dependencies" property="og:title">
+  <meta content="When to rely on third-party code, when to avoid it, and how to stay free to replace it." property="og:description">
+  <meta content="https://javarome.com/articles/design-third-party-dependencies/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-third-party-dependencies/1.webp" property="og:image">
+  <meta content="2020-06-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: Dependencies</h1>
+<p class="post-subtitle">When third-party should be a second choice?</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-06-25">June 25, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Beware of the dependencies of your dependencies (XKCD drawing)." height="978" loading="lazy" src="/media/articles/design-third-party-dependencies/1.webp" width="770">
+  <figcaption>Beware of the dependencies of your dependencies (<a href="https://xkcd.com/2347/">XKCD drawing</a>).</figcaption>
+</figure>
+<p>More and more reusable packages are emphasizing that they are “lightweight”, often because they don’t embed <em>other</em> reusable packages themselves.</p>
+<p>This seems paradoxical, as promoting <strong>reusability</strong> (“use my package”) and refusing to apply it (“I don’t use other packages”) at the same time. So is it some sort of <a href="https://en.wikipedia.org/wiki/Not_invented_here">“Not Invented Here” (NIH)</a> syndrome or just a more rational, sparse choice of <strong>dependencies</strong>?</p>
+<h2 id="when-to-use-them">When to use them</h2>
+<p>There are several reasons to use third-party software:</p>
+<ul>
+  <li><strong>lack of competency</strong>: you don’t know how to do it ;</li>
+  <li><strong>lack of resources</strong>: you don’t have the time or the workforce to do it ;</li>
+  <li><strong>reusability common sense</strong>: somebody seems to have the solution to your problem, so why not using it? This will save you time (which is critical in professional environments) and will probably warrant some good quality provided it has already been tested by many users.</li>
+  <li><strong>adoption</strong>: if a library or framework is widely used (and provided it brings real and substantial added value) it might save you <em>training time</em> to choose it, as other developers of your team will more likely know it already (or will be less reluctant to invest in learning it, conversely): APIs and patterns will be well-known, so your team will speak the same language quite quickly.</li>
+  <li><strong>reliability</strong>: Even if publishing a public package is (hopefully) allowed to anyone, packages authors use to be experimented developers who take the responsibility of embedding their software in others’ code as serious as it should. As a corollary of adoption, the more a package is used, the more it is battlefield-tested and, if a majority of its issues are solved, you usually can bet on its quality.</li>
+</ul>
+<h2 id="when-not-to-use-them">When not to use them</h2>
+<p>There are also contexts where you should think twice before using third-parties:</p>
+<ul>
+  <li><strong>over-constraining</strong>: Sometimes using some libraries or <strong>frameworks</strong> implies things you don’t want. Sometimes this can be workarounded, but the <em>cost</em> of the workaround must be considered. And this have to be summed up with all the workarounds of all other libraries you use. <em>For instance, if you spent most code to redefine/customize Bootstrap styles that writing your own style, it might be more profitable to learn CSS</em>.</li>
+  <li><strong>monolithism</strong>: The share of the library you’re using is only a tiny part of the library itself. Maybe you would benefit from using only the code you need. <em>For instance, don’t use Moment.js to get a pretty print of the current date.</em></li>
+  <li><strong>fast evolution pace</strong>: If the library or framework you choose has strong competitors, or if the addressed domain is nascent, it is more likely that the third-party of your choice might be superseded by another one. So either you will keep on using outdated software, or your investment in any proprietary APIs might be lost.</li>
+  <li><strong>specific critical requirements</strong>: It may sound obvious that nobody is likely to use a third-party software that doesn’t meet its project requirements, but this is more a matter of mid-term and long-term projection. <br>Some software can meet your first requirements but not others that you <em>know</em> will occur. So building a custom solution might be redundant at the beginning, but might pay off on the long run. <em>For instance you might be satisfied by Matomo/Piwik for your current analytics, but this might not be a good basis for the extended ones you know will come in the coming year.</em></li>
+</ul>
+<h2 id="how-to-achieve-flexibility">How to achieve flexibility</h2>
+<figure>
+  <img alt="Each dependency implies coupling with a specific contract. How to limit such coupling?" height="800" loading="lazy" src="/media/articles/design-third-party-dependencies/2.webp" width="1200">
+  <figcaption>Each dependency implies coupling with a specific contract. How to limit such coupling?</figcaption>
+</figure>
+<p>Now how to avoid being slave of dependencies? As David Wheeler said:</p>
+<blockquote>All problems in computer science can be solved by another level of <a href="https://en.wikipedia.org/wiki/Indirection">indirection</a>.</blockquote>
+<p>A clue that this is a good option is that it is the way <strong>standards</strong> work: they define common (standardized) APIs, and allow several implementations of it. <em>For instance you may want to issue your logs using vendor-neutral </em><a href="https://opentracing.io"><em>OpenTracing</em></a><em> API.</em></p>
+<p>Standards may not be available for all your needs though, and you may find risky to make your code depend on one single third-party product. To avoid this, just <strong>adapt</strong> that third-party API to your own API.</p>
+<p>That will allow you to:</p>
+<ul>
+  <li><strong>change the product</strong> behind your API. All you’ll have to do would be to write a new adapter implementation, but <em>none</em> of the zillions calls to <em>your</em> API.</li>
+  <li><strong>know better your needs</strong> as your API will contain only what your app needs and probably not the whole offering of the third-party product. Thus you might be able to better know what is underused or not and if that product could be easily replaced or not by a better or lighter solution.<br><em>For instance by wrapping a Moment.js behind your TimeUtils.js API, you might discover that you could replace that product by a simpler and lighter one, possibly even your own custom code.</em></li>
+  <li><strong>de-couple your need from the product offering</strong>: When you’re using a product, you also might be <em>limited</em> by this product. What if you need a service that is not provided by your logging product? By hiding that product behind a <strong>facade</strong>, you are free to aggregate a set of products (or custom solution) to provide the facade contract. <em>For instance you might want your logging API to send PagerDuty messages in case of critical errors, as a supplementary task to the usual logging operation.</em></li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>Integrating a third-party product might be a good or bad choice depending on the coupling it induces and of how the product offering (over)fits you needs.</p>
+<p>In any case, to avoid being the slave of your dependencies, it is always a good idea to <strong>wrap</strong> them through <strong>facades</strong> that express your needs.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

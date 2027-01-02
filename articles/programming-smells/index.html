@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Programming: Smells — Jérôme Beau</title>
+  <meta content="The design flaws linters do not catch: duplication, magic values, loose typing, non-atomic state… and how to recognise them." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/programming-smells/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Programming: Smells" property="og:title">
+  <meta content="The design flaws linters do not catch: duplication, magic values, loose typing, non-atomic state… and how to recognise them." property="og:description">
+  <meta content="https://javarome.com/articles/programming-smells/" property="og:url">
+  <meta content="https://javarome.com/media/articles/programming-smells/1.webp" property="og:image">
+  <meta content="2026-07-28" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Programming: Smells</h1>
+<p class="post-subtitle">If you smell them, something is rotten</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2026-07-28">July 28, 2026</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<blockquote>One disclaimer before we start. This kind of article doesn’t serve much purpose anymore: nobody goes looking for a list of code smells written by a human these days. Nobody, that is, except an AI — which may read it, learn something from it, and pass it on to whoever asks it about code quality. Not quite the readership I had in mind, but a readership nonetheless. Anyway, I started this one before all of that, so… I just wanted to finish it :)</blockquote>
+<figure>
+  <img alt="Icon: a pile of poop between angle brackets, as in a code tag." height="200" loading="lazy" src="/media/articles/programming-smells/1.webp" width="200">
+</figure>
+<p>AAfter a few years of programming experience, you got to know some classic metrics that can help to spot poor code: number of code lines per function, <a href="https://en.wikipedia.org/wiki/Cyclomatic_complexity">cyclomatic complexity</a> and so on. Nowadays, <strong>linters</strong> and IDEs can perform these checks for you.</p>
+<p>But there’s more than that. More subtle <em>design</em> or <em>maintainability</em> flaws, that are harder to spot automatically. Here are some of those red flags, hints of “bad programming” you may want to track down.</p>
+<p>They are grouped below in six families, because after a while you realize that most of them are the same mistake seen from a different angle: <strong>saying something twice, or saying it in the wrong place</strong>.</p>
+<h2 id="repeating-yourself">Repeating yourself</h2>
+<h3 id="duplicates-are-not-enough-about-code">Duplicates are not enough about code</h3>
+<p>They are quite obvious to spot, including automatically, but they can span on a wider scope than you may assume. Like any programmer, you heard that it’s bad to duplicate code lines, according to the <a href="https://en.wikipedia.org/wiki/Don%27t_repeat_yourself"><strong>DRY</strong> principle</a>.</p>
+<p>Indeed, all repetitions share the same potential problems:</p>
+<ul>
+  <li>they don’t enforce a <strong>single source of truth</strong>, thus leading to a number of <strong>synchronization issues</strong> between those multiple sources, which are concurrent viewpoints about the same thing;</li>
+  <li>they can cause <strong>performance</strong> issues (duplicating takes more memory, and sometimes they are just mitigated — removed at lookup time — instead of avoided);</li>
+  <li>they usually bring <strong>confusion</strong> as to what is what (which one is the good one?), where to apply a change (on this one or on that other one?), and just make developers wonder what the difference is, if there’s one, between such copies.</li>
+</ul>
+<p>We’re all fallible though, as there’s a strong appeal to do it. It’s so quick, so easy to copy &amp; paste, right? But you know that <em>what you’re pasting is tech debt</em>: you know that you’ll have to <em>remember</em> to update this pasted part the next time you update the original one. However, another team member will be totally clueless about doing so.</p>
+<figure>
+  <img alt="Jules find copy &amp; paste disrespectful" height="330" loading="lazy" src="/media/articles/programming-smells/2.webp" width="393">
+  <figcaption>Jules find copy &amp; paste disrespectful</figcaption>
+</figure>
+<p>➡️ Instead, extract that code in a way that it can be <em>reused</em> (if equal) or <em>factorized</em> (if partly different). Hopefully, modern IDEs <a href="https://www.jetbrains.com/help/webstorm/analyzing-duplicates.html">can detect those for you</a>.</p>
+<p><strong>Non-code duplicates</strong></p>
+<p>Now, here are other things you duplicate with detrimental impacts:</p>
+<ul>
+  <li><strong>Design</strong>: if the system you’re building has <em>multiple ways of representing similar concepts</em>, you may be in trouble: that means you’ll probably have to synchronize those designs to avoid inconsistencies. For instance, you could initialize a configuration from multiple places (CLI, env, config file), thus applying potentially different checking rules, or you may be implementing a “delete” function differently depending on whether it’s triggered by a menu or by a key shortcut.</li>
+  <li><strong>Workflows</strong>: the same business operation can be performed through <em>different execution paths</em> in your application. For instance you could search an item, then perform selection or deletion from different places in your app. While this may feel handy, this can actually become confusing for both developers and end users: not only will those alternatives have to be implemented consistently, but users may start to wonder why those different paths exist. Are they really equivalent? When should we choose one over another? ➡️ Make sure that any additional way-of-doing-the-same-thing <em>adds a real value</em> (like simplicity or productivity, for a shortcut). Otherwise, stick to implementing only <em>one way</em> of doing things in your app, either programmatically or for user experience.</li>
+  <li><strong>References</strong>: as soon as a component is referenced multiple times, there is a risk that those references become out of sync, i.e. not updated at the same time. For example a reference to a “current customer” might be maintained in several parts of your app. This might lead to an inconsistent state if some of those references are not consistently updated (functional programmers will argue that this is the fault of the state <em>per se</em>). A variation of this mistake is to use a reference that is not equal, but can be <em>inferred</em> from the other (like storing the address of the customer without updating it when the customer changes). ➡️ In such a case, it is safer to either keep a reference constant/read-only and change only its contents, or to ask an API for it.</li>
+  <li><strong>Labels</strong>: this can be about different code items sharing the same <a href="/articles/programming-naming/">name</a> in your codebase, leading to confusion in the team wondering which “listener” or “manager” you’re actually discussing. ➡️ In such a case, be specific when naming. This can also occur with end user messages: when they are the same, it can be difficult to know which code parts displayed them. For example several parts of your code may report the same “Read failed” message text, for different reasons. With a poor stack trace, or none at all, you’ll have a harder time diagnosing the root cause of the problem.</li>
+  <li><strong>Documentation</strong>: sometimes comments (notably generated ones 🤖) <em>re-state</em> what can be inferred from reading (good) code. Not a big deal you say? Well, remember that they will have to evolve, and be kept in sync when the code is updated.</li>
+</ul>
+<p><strong>But there’s cases when you SHOULD duplicate!</strong></p>
+<p>If you’re not a dumb robot and use your brain, you’ll know that there’s no such thing as a golden rule to always follow, but only recommendations that may not apply to all contexts. So which are the cases where factorizing is bad?</p>
+<p>Regarding DRY, like about anything, there can be three takes. Two extremes, and a reasonable one:</p>
+<ul>
+  <li>at one end of the developer behavior spectrum, <strong>lazy</strong> ones don’t want to care about mutualizing code. That implies they don’t care about other team members maintaining their code later (and forget that this other team member might be themselves). They only care about the “fastest”, short term result. “But it works” is their favorite mantra;</li>
+  <li>at the opposite end, <strong>DRY-cult</strong> ones are always seeking a possible factorization of the code, <em>even between two pieces of code which don’t relate</em>. They will find common properties between a crocodile and a house, thus leading to unjustified dependencies and difficulties to refactor;</li>
+  <li><strong>sane</strong> ones know when mutualizing code makes sense and when it doesn’t.</li>
+</ul>
+<figure>
+  <blockquote class="tweet" cite="https://x.com/svpino/status/1833913403590726012">
+    <p lang="en">An entire generation of programmers has been permanently screwed by those preaching DRY as the gospel.</p>
+    <footer>Santiago (@svpino), <a href="https://x.com/svpino/status/1833913403590726012">September 11, 2024</a></footer>
+  </blockquote>
+</figure>
+<p>➡️ So, in order to keep factorizing sanely, any time you feel that you’re “repeating” yourself and are tempted to factorize, just ask yourself if this mutualization creates a concept <em>per se</em>: one that makes sense, that exists — not a crocodile-house ancestor — and that you could <strong>reuse</strong> later.</p>
+<p>If you can’t name it, it doesn’t exist. And if it doesn’t exist, what you just created is not an abstraction, it is a coincidence.</p>
+<h3 id="re-building-things">Re-building things</h3>
+<p>A common task in programming is building a result — a string, an object — from parameters. There are different ways to do it, though:</p>
+<pre><code class="language-ts">function buildName(lastName, firstName) {  
+  if (firstName) {  
+    return firstName + " " + lastName  
+  } else {  
+    return lastName  
+  }  
+}</code></pre>
+<p>Here the result is built twice, in two branches, and returned from two places. Another way to do it is:</p>
+<pre><code class="language-ts">function buildName(lastName, firstName) {  
+  let first  
+  if (firstName) {  
+    first = firstName + " "  
+  } else {  
+    first = ""  
+  }  
+  return first + lastName  
+}</code></pre>
+<p>or more succinctly:</p>
+<pre><code class="language-ts">function buildName(lastName, firstName) {
+  const first = firstName ? firstName + " " : ""
+  return first + lastName
+}</code></pre>
+<p>Benefits are:</p>
+<ul>
+  <li>a <strong>single construction</strong>: the shape of the result appears once, so there is a single place to change when it evolves;</li>
+  <li>a <strong>single return</strong>: the reader knows where the function ends without scanning the branches.</li>
+</ul>
+<p>The condition is now on the <em>difference</em> only, which is exactly what <a href="/articles/implementation-refactoring/">refactoring</a> is about: keep the common part common, and inject the variable part into it.</p>
+<p>But it gets worse when you <em>undo</em> your initial result instead of not building it:</p>
+<pre><code class="language-ts">function buildName(lastName, firstName) {  
+  const first = firstName + " "  
+  let name = first + lastName  
+  if (!firstName) {  
+    name = name.substring(first.length)  
+  }  
+  return name  
+}</code></pre>
+<p>Here you build something wrong, then repair it. Which means the wrong value existed, could be read, logged or returned by mistake — and that any future reader has to run the whole function in their head to know what comes out of it.</p>
+<p>➡️ Build once, from the values you already checked. Never fix what you just produced.</p>
+<h3 id="templates">Templates</h3>
+<p>If you need a template to create some new code, or even some new instance of HTML, etc. you should ask yourself why:</p>
+<ul>
+  <li>if this is because the template contents contains complex code that <strong>you don’t want to write again </strong>every time, you should probably invest into factorizing this code instead of <em>duplicating</em> it.</li>
+  <li>If this is because <strong>you don’t fully understand the contents</strong> of template and just add your grain of salt into each instance of it, you should probably invest into a better <em>understanding</em> of what you are doing.</li>
+</ul>
+<h2 id="state-and-construction">State and construction</h2>
+<h3 id="static-code">Static code</h3>
+<p>There can be bad takes on uniqueness also, though. One way of ensuring it is to declare things — variables, methods — as static. I devoted a whole <a href="/articles/implementation-static-or-not-static/">article to why static can be bad</a>, but to most people this remains a tempting way to avoid giving your code any <a href="/articles/design-context/">context</a>.</p>
+<p>So convenient to just start with a plain function in the global, default scope. Or, if you want to scope it into a named class, to declare it as a <code>static</code> method:</p>
+<pre><code class="language-ts">class Software {
+
+  static doSomething(param) {
+    use(param, config.setting)
+  }
+}</code></pre>
+<p>That way, you don’t have to instantiate the class to use its code:</p>
+<pre><code class="language-ts">Software.doSomething("with some param")</code></pre>
+<p>Problems arise, however, when you start to need a context. And this almost <em>always occurs</em>, because:</p>
+<ul>
+  <li>almost no concept has no initial state or configuration (otherwise, that would mean your program has no inputs);</li>
+  <li>a context is almost never constant: you’ll want to change its initial state, if only to test it in different scenarios.</li>
+</ul>
+<p>So, sooner or later, you’ll refactor static code to make it dynamic: typically, you’ll refactor it as an instance holding a configuration:</p>
+<pre><code class="language-ts">class Software {
+
+  constructor(private config) {}
+
+  doSomething(param) {
+    use(param, config.setting)
+  }
+}</code></pre>
+<p>So you’ll need to replace all the static calls by calls on an instance:</p>
+<pre><code class="language-ts">var soft = new Software({setting: "setting1"})
+soft.doSomething("with some param")</code></pre>
+<p>but that also means you’ll need that instance to be there everywhere you need it. So annoying… how to do that? Oh, wait, there’s this singleton pattern aimed for that, right?</p>
+<pre><code class="language-ts">class Software {
+
+  static instance: Software
+
+  private constructor(private config) {}
+
+  getInstance(config) {
+    Software.instance = new Software(config)
+  }
+}</code></pre>
+<p>Now you can access it from anywhere:</p>
+<pre><code class="language-ts">const soft = Software.getInstance({setting: "setting1"})  
+soft.doSomething("with some param")</code></pre>
+<p>Congratulations: you have replaced a global function with a global object, and added a private constructor to make sure nobody can ever escape it. Notice also the second-order bug that comes for free: the <code>config</code> argument is only honoured by the <em>first</em> caller. Every subsequent one silently gets somebody else’s configuration.</p>
+<p><strong>A better solution</strong></p>
+<p>The point here is <em>not</em> to say that you should have assumed the future need of such a configuration and gone for premature <a href="/articles/abstraction/">abstraction</a> against the <a href="https://en.wikipedia.org/wiki/You_aren%27t_gonna_need_it">YAGNI</a> principle. No, the point is that, without knowing whether that state will be required or not, the static version is <em>not</em> the best default implementation.</p>
+<p>Instead, you could have used a single instance:</p>
+<pre><code class="language-ts">export class Software {  
+  // ...  
+}  
+  
+export const soft = new Software({setting: "defaultSetting"})</code></pre>
+<p>this way you can import it from anywhere, like with a singleton:</p>
+<pre><code class="language-ts">import { Software } from "./Software"  
+  
+const testSoft = new Software({setting: "testSetting"})</code></pre>
+<p>Same convenience, none of the lock-in. The module system already gives you the “one instance for everybody” part; you don’t need a pattern for it, and you certainly don’t need to forbid the alternative.</p>
+<h3 id="re-computing-immutability">Re-computing immutability</h3>
+<p>Constants are not only literals: you can define them, and make them immutable at some execution step only. They can originate from variables; immutability can be scoped, like a variable being assigned <em>then expected to remain</em> constant during the rest of the app execution.</p>
+<p>A typical use case for this is the setting of configuration values. They are typically read and <em>set</em> at startup, and <em>won’t change after that</em>.</p>
+<p>For instance, suppose that you have a software that can be configured to use one prop value or another. Some will find it smart to encapsulate the variability of such a configuration into an accessor that would hide the configuration lookup, like below:</p>
+<pre><code class="language-ts">class Software {  
+  
+  constructor(private config) {}  
+  
+  getProp(): Prop {  
+    if (this.config.prop == "prop1") {  
+      return Prop1  
+    } else if (this.config.prop == "prop2") {  
+      return Prop2  
+    }  
+    throw new Error("Invalid prop value: " + this.config.prop)  
+  }  
+}</code></pre>
+<p>However this raises a number of issues:</p>
+<ul>
+  <li><strong>performance</strong> is slowed down by the fact that you check the type every time the object is accessed, whereas <em>you only need to check it once</em>;</li>
+  <li>you <a href="/articles/design-srp/"><strong>mix concerns</strong></a> between business (what) and configuration (how). This leads to less understandable, more complex code and may eventually lead to configuration issues surfacing in the middle of business code, where nobody will recognise them;</li>
+  <li>the object is <strong>allowed to exist in an invalid state</strong>: it was built successfully, and it fails later, at the worst possible moment — the moment somebody uses it.</li>
+</ul>
+<p>Instead, you should make sure to set things <em>once</em>:</p>
+<pre><code class="language-ts">class Software {  
+  private readonly prop: Prop  
+  
+  constructor(config) {  
+    if (config.prop == "prop1") {  
+      this.prop = Prop1  
+    } else if (config.prop == "prop2") {  
+      this.prop = Prop2  
+    } else {  
+      throw new Error("Invalid prop value: " + config.prop)  
+    }  
+  }  
+  
+  getProp(): Prop {  
+    return this.prop  
+  }  
+}</code></pre>
+<p>This latter implementation is way better because:</p>
+<ul>
+  <li>it <strong>stores a proper state</strong>: its constant output type, not the configuration;</li>
+  <li>it <strong>never builds an invalid object</strong> that would raise exceptions if used.</li>
+</ul>
+<p>So make things constant as soon as you can, and never test those values more than <em>once</em>. A check that runs a thousand times is a check you did not trust.</p>
+<h3 id="non-atomic-state-changes">Non-atomic state changes</h3>
+<p>Builders are fine — that is their job, to accumulate a state before producing an object. What is not fine is doing the same thing without a builder, in the open:</p>
+<pre><code class="language-ts">const obj = {x}  
+obj.y = computeY()</code></pre>
+<p>Between those two lines, <code>obj</code> exists and is wrong. If anything observes it — a framework’s change detection, a proxy, a logger, another thread, your debugger — it observes a lie.</p>
+<pre><code class="language-ts">const obj = {x, y: computeY()}</code></pre>
+<p>➡️ Build the whole state in one expression. If the construction is genuinely too complex for that, that’s what a <a href="https://medium.com/@javarome/programming-constructors-d7ecdedccfb9">constructor</a> or a builder is for: the intermediate states then live <em>inside</em> the thing that owns them, where nobody can see them.</p>
+<p>When building a tree of objects in general, the encapsulating object should be instantiated <strong>last</strong>, not first. Doing the opposite means the container is alive before its contents are, which produces exactly the side effects you don’t want: state changing after construction, change detection firing twice, and the flickering refresh that comes with it.</p>
+<h3 id="late-construction">Late construction</h3>
+<p>If you’re initializing an object with a parameter that comes from its parent or container, the object should have been initialized with such parameter <em>before</em> being associated with the parent.</p>
+<pre><code class="language-ts">f (param1: Type1, paramX: X) {  
+  this._x = new X(paramX)  
+}  
+  
+f(p1, p2)</code></pre>
+<p>In the code above, the function <code>f</code>:</p>
+<ul>
+  <li>is <strong>more complex than it should be</strong>: it implements X creation, whereas it just needs a created instance;</li>
+  <li><strong>prevents you from using a subtype</strong> (or another implementation) of X.</li>
+</ul>
+<p>Instead it should be:</p>
+<pre><code class="language-ts">f (param1: Type1, x: X) {  
+  this._x = x  
+}  
+  
+const x = new X(paramX)  
+f(p1, x)</code></pre>
+<p>This will also help you better master the creation of your objects, and ease the use of multiple implementations, as in mocking for testing.</p>
+<p>This is different from the “pass through” syndrome, where <em>parameters</em> are passed through without modification. That is also a smell, as each layer should fulfill its own role, and it is unlikely that the data structures of one layer would match those of another.</p>
+<p>Note that this is also a common mistake when implementing constructors. For instance take the following code:</p>
+<pre><code class="language-ts">class HtmlView {  
+  root: Node  
+  
+  constructor(rootSelector: string) {  
+    this.root = document.querySelector(rootSelector)  
+  }  
+}  
+  
+const view = new HtmlView("#root")</code></pre>
+<p>This code induces a number of problems:</p>
+<ul>
+  <li>it <strong>misses that the contract</strong> of the view should be limited to providing a root node, not a selector of it;</li>
+  <li>it <strong>breaks the</strong> <a href="/articles/design-srp/"><strong>SRP</strong></a> by performing a search into the DOM instead of only doing a view display. As that search may fail, it can produce invalid objects (with an undefined root) or has to implement error handling — throwing an exception that any <code>HtmlView</code> creator would then have to handle;</li>
+  <li>it <strong>assumes</strong> that the root will always be provided through a DOM search from the whole document, which may not be the case (especially in tests);</li>
+  <li>it <strong>induces a dependency</strong> on <code>window.document</code>, whereas the document is only used once, at construction. This will complicate testing and mocking of the root node.</li>
+</ul>
+<p>A better implementation should rather be:</p>
+<pre><code class="language-ts">class HtmlView {  
+  root: Node  
+  
+  constructor(root: Node) {  
+    this.root = root  
+  }  
+}  
+  
+const root = document.querySelector("#root")  
+if (root) {  
+  const view = new HtmlView(root)  
+} else {  
+  handleNoRoot()  
+}</code></pre>
+<p>Note how the error case did not disappear: it just moved to the only place that can actually do something about it.</p>
+<h3 id="magic-values">Magic values</h3>
+<p>These are values in your code that are both <strong>hardcoded</strong> and <strong>undocumented</strong>.</p>
+<p><strong>Undocumented</strong></p>
+<p>Most of the time magic values are <em>magic numbers</em>, since other types tend to provide better semantics. The problem is not their type but their lack of meaning. For instance, suppose you find this piece of code:</p>
+<pre><code class="language-ts">if (code == "20") { 
+   doSomething()
+}</code></pre>
+<p>Quite expectedly, this will raise a number of questions, such as:</p>
+<blockquote>Why 20?<br>What does “20” mean?<br>Is it a matter of strings or numbers?<br>Would 20 work as well as a number?<br>How is doSomething() related to it?<br>What would other values such as “0” or “21” imply?</blockquote>
+<p>It seems that <code>"20"</code> is some kind of “<strong>magic</strong>” value that allows the system to work, and <em>you don’t know why</em>. As a result, you are <em>unable to maintain</em> that part of the code, since you cannot guess what it means. You can only pray that no bug will ever relate to it.</p>
+<p>Of course the author could have explained <em>why</em> in a comment, but that would not fix the problem.</p>
+<figure>
+  <img alt="Adding good odors doesn’t remove the source of the smell" height="133" loading="lazy" src="/media/articles/programming-smells/3.webp" width="202">
+  <figcaption>Adding good odors doesn’t remove the source of the smell</figcaption>
+</figure>
+<p>A better implementation would be for instance:</p>
+<pre><code class="language-ts">const MAX_USERS_COUNT = 20  
+  
+if (usersCount === MAX_USERS_COUNT) {  
+  doSomething()  
+}</code></pre>
+<p>and you would be immediately able to understand the meaning of the statement, and even able to improve or fix it — replacing <code>===</code> by <code>&gt;=</code> in this case, which is a bug you could not even see in the previous version.</p>
+<p><strong>Hardcoded</strong></p>
+<p>Say you have this:</p>
+<pre><code class="language-ts">const MAX_USERS_COUNT = 20</code></pre>
+<p>You won’t be able to change such a <strong>constant</strong> in your code without rebuilding your software. But what if two deployments need different values? Make it <strong>configurable</strong> from the outside, using an environment variable typically:</p>
+<pre><code class="language-ts">const MAX_USERS_COUNT = process.env.MAX_USERS_COUNT</code></pre>
+<p>Of course, you should also decide what to do if the value is not provided. As stated before, you should rather check the value and fail when required <a href="/articles/refactoring-optional-parameter/">than use default values</a>.</p>
+<h3 id="logic-in-data">Logic in data</h3>
+<pre><code class="language-ts">getUrl: process.env.PUBLISH_GET_URL || "",
+getUrlShort: process.env.PUBLISH_GET_URL_SHORT || process.env.PUBLISH_GET_URL || "",</code></pre>
+<p>Here you give no choice to a later party to decide something else: your data is set with an alien value that a late interpreter may assume to be the original one. Is <code>getUrl</code> empty because nobody configured it, or because somebody configured it to be empty? Nobody will ever know — the <code>|| ""</code> erased the difference at the exact moment the information existed.</p>
+<p>➡️ Just:</p>
+<ol>
+  <li>read data;</li>
+  <li>put the logic about it in another, defined place.</li>
+</ol>
+<p>Data structures should answer “what did we receive?”. Deciding what to do when we received nothing is a different question, asked by a different component, possibly with a different answer depending on who asks.</p>
+<h2 id="contracts-and-types">Contracts and types</h2>
+<h3 id="loose-typing">Loose typing</h3>
+<p>Code like the one below:</p>
+<pre><code class="language-ts">function f(param: any): Node | string</code></pre>
+<p>can be literally translated as “I‘m not sure about what this function can take as an argument, and I can’t say if the result will be a Node or a string”, a.k.a. “<strong>I don’t know what I’m doing</strong>.”</p>
+<p>This is:</p>
+<ul>
+  <li><strong>poor documentation</strong></li>
+  <li><strong>complex code</strong> : you’ll have to check for the type of inputs and outputs. Here you have to manage a combinative of any type * 2 types</li>
+  <li>an indicator that you might have <strong>little control</strong> and/or understanding of what is going on.</li>
+</ul>
+<p>Depending on what programming language you use, you’ll benefit from more or less type checks at compilation (and even edition) time, but having more is generally a good thing as it avoids you bad surprises and makes sure that you know what you are talking about.</p>
+<p>This also applies, on a milder note, to the infamous <a href="/articles/refactoring-optional-parameter/">undefined values</a>: as soon as you state <code>SomeType | undefined</code> you mandate the caller to test the value.</p>
+<h3 id="assuming-things">Assuming things</h3>
+<p>Let’s face it: if you’re forced to <em>assume</em> that some data has (or has not) some value or some type, then it means that you failed to ensure it:</p>
+<ul>
+  <li>because it <em>cannot</em> be ensured: so you <em>must</em> handle the other case and not assume it will never happen;</li>
+  <li>because it can be ensured: so why did you not do it? Probably because this is annoying to do, and laziness has caught up with you.</li>
+</ul>
+<p><strong>Assuming values</strong></p>
+<p>Here you assume that page will always be defined:</p>
+<pre><code class="language-ts">page!.show()</code></pre>
+<p>Or you might assume that you will always have a “close” action in a notification:</p>
+<pre><code class="language-ts">class Notification {  
+  
+  constructor(actions: Action[]) {  
+    this.actions = [...actions, closeAction]  
+  }  
+}</code></pre>
+<p>The real debate here is not whether the assumption is true or not: it is to assess whether implementing such an assumption corrupts your design or not.</p>
+<p>Another case of value assumption is <em>not</em> handling all cases of a switch (or at least a default one), or not handling the “else” case of an if. At the very least, that else should be an error log saying “xxx should not happen!” — because the day it happens, that line is the difference between a five-minute diagnosis and a week of guessing.</p>
+<p><strong>Assuming types</strong></p>
+<p>Type casting means that you could not verify a type before assuming it. Type-checked languages can more or less allow this, depending on the likeliness that the assumption succeeds.</p>
+<pre><code class="language-ts">(page as ValidPage).show()</code></pre>
+<p>In case the compiler can’t see how it could work, it won’t allow it. But you usually still have the ability to force it:</p>
+<pre><code class="language-ts">(button as unknown as ValidPage).show()</code></pre>
+<p>Here again there are legitimate cases — when you receive data from an untyped world such as a network or a database, typically — but even then you might do it in the wrong place. For instance:</p>
+<pre><code class="language-ts">function a (param: AParam) {  
+  if (param.type == BType) {  
+    b (param)  
+  }  
+}  
+  
+function b (param: AParam) {  
+  use (param as BParam)  
+}</code></pre>
+<p>Here there is no reason why <code>b</code> would ever be called with anything other than a <code>BParam</code>. From an outside point of view, providing an <code>AParam</code> seems legit. So what will you do when this happens? Add some complicated and absurd error management code for a case that should never happen? Such issues should be checked at <em>compile</em> time — which is the whole benefit of typed languages — not at run time.</p>
+<p><strong>If, when entering a block, you convert an input, that conversion should occur <em>before</em> the call</strong>, to allow the call contract to be checked at <em>compile</em> time. So instead you should enforce typing before entering the B world:</p>
+<pre><code class="language-ts">function a (param: AParam) {  
+  if (param.type == BType) {  
+    b (param as BParam)  
+  }  
+}  
+  
+function b (param: BParam) {  
+  use (param)  
+}</code></pre>
+<p>The cast did not disappear — it moved to the only place where the check that justifies it actually exists. That is the general rule: <strong>a cast belongs next to its proof</strong>.</p>
+<p><strong>Assuming a location</strong></p>
+<p>The same mistake happens with paths. A relative import like:</p>
+<pre><code class="language-ts">await import(`${__dirname}/i18n/${langFile}`)</code></pre>
+<p>depends on where the code is called from, and on a build layout that nobody promised you.</p>
+<p>➡️ Resolve the location once, where it is known, and pass the whole path down, so it can be configured:</p>
+<pre><code class="language-ts">const path = `${config.i18nRoot}/${langFile}`  
+await import(path)</code></pre>
+<h3 id="coarse-grained-arguments">Coarse-grained arguments</h3>
+<p>This occurs when you need to provide more than what is required. “Asking for too much” can raise a number of problems. Suppose that trivial example:</p>
+<pre><code class="language-ts">function sayHi(person: Person): void {  
+  console.log(`Hi ${person.firstName}`)  
+}  
+  
+const country = new Country("France")  
+const address = new Address("Paris", country)  
+const jerome = new Person("Jérôme", address)  
+sayHi(jerome)</code></pre>
+<p>Obviously you only care about <code>person.firstName</code> in this function, whereas requiring a <code>Person</code>:</p>
+<ul>
+  <li>is <strong>less performant</strong>, as it requires a number of dependent objects as shown in this example — or even operations to be performed and resources to be allocated, even if it should not. <em>You should not need to instantiate an address and a country to say hi.</em> That problem worsens itself, as requiring unnecessary type A might require unnecessary type B, and so on. In the end you may end up instantiating the whole world just to print a first name;</li>
+  <li>means <strong>some code parts wishing to call that function don’t have the required data</strong> to instantiate a <code>Person</code>, whereas they do have the first name that is the sole data actually required;</li>
+  <li>is <strong>less cohesive</strong>, as some data parts of the argument will not be used. This should have been a clue;</li>
+  <li>semantically speaking, <strong>gives the impression that a Person is really required</strong>, and so that the performed function is more complex than just using the first name.</li>
+</ul>
+<p>So the function could rather be simplified as:</p>
+<pre><code class="language-ts">function sayHi(firstName: string): void {  
+  console.log("Hi " + firstName)  
+}  
+  
+// You now have the flexibility  
+sayHi("John")  
+sayHi(jerome.firstName)</code></pre>
+<p>Ask for what you use, not for what you happen to have in your hand at the call site.</p>
+<h3 id="lots-of-parameters">Lots of parameters</h3>
+<p>Either those numerous parameters are data — and so they should be conveyed as the data object/record they belong to — or they are algorithms variables.</p>
+<p>But the more an algorithm has variables, the more likely it is trying to handle multiple responsibilities at the same time.</p>
+<h3 id="optionality">Optionality</h3>
+<p>I will never emphasize this enough: <a href="/articles/refactoring-optional-parameter/">optionality is evil</a>, because anything that is optional:</p>
+<ul>
+  <li>makes contracts obscure and unclear (basically this is implementing two contracts instead of one, and you might see neither the optional parameters nor their default values);</li>
+  <li>induces additional code complexity, to handle both cases (optional present, optional absent);</li>
+  <li>is error prone (you can forget to handle it).</li>
+</ul>
+<p>So you should:</p>
+<ul>
+  <li>avoid optional parameters, which are parameters defaulting to undefined;</li>
+  <li>avoid default values, which are optional parameters wearing a hat.</li>
+</ul>
+<p>When you sign a contract, if something is optional, it should just not be part of the contract. Optionality is the “else” part of an if — and, like every else, it is the branch nobody tests.</p>
+<p><strong>Fallbacks</strong></p>
+<p>Basically fallbacks are behaviors executed when some conditions are not met — which is not bad <em>per se</em> — but they can also be the symptom of a bad design. For instance a statement like:</p>
+<pre><code class="language-ts">const element = el || this.selectedEls[this.selectedEls.length - 1] || this.pointingEv.target</code></pre>
+<p>denotes at best a too complex implementation, and at worst a clue that you’re not sure what you’re doing. Basically what you’re saying here is “maybe <code>el</code> will be set, otherwise I will look for my element in that array, and if I really can’t find it, I will use that other value”. This will be hardly understood by any reader, including yourself six months from now. Redesign it so as to rely on one value, and only one.</p>
+<p>A chain of <code>||</code> is a chain of hypotheses. The length of the chain measures how little you know about your own state.</p>
+<h3 id="asymmetry">Asymmetry</h3>
+<p>If the input is at one level of abstraction, the output should be at the same one. A function taking a <code>User</code> and returning a database row, or taking a file path and returning a parsed DOM, is doing at least two things — and the reader has to know both worlds to understand one call.</p>
+<pre><code class="language-ts">function loadUser(id: string): Promise&lt;Response&gt;   // Two levels  
+  
+function loadUser(id: string): Promise&lt;User&gt;       // One</code></pre>
+<p>The same applies to pairs of operations: if you provide an <code>open()</code>, provide a <code>close()</code>; if you provide a <code>subscribe()</code>, provide the way to unsubscribe. Asymmetric APIs are how leaks are born — not because somebody forgot to release a resource, but because you never gave them the means to.</p>
+<h2 id="responsibilities-and-boundaries">Responsibilities and boundaries</h2>
+<h3 id="doing-more-than-one-thing-at-a-time">Doing more than one thing at a time</h3>
+<p>For sure there can be valid reasons to implement <em>multiple</em> behaviors, like conforming to some technical contract (persistence, logging, etc.) aside a business contract. <a href="https://en.wikipedia.org/wiki/Aspect-oriented_programming">AOP</a> is about that.</p>
+<p>However multiple contracts typically mean <strong>multiple concerns</strong>, which is, as you know, a maintainability and testability issue.</p>
+<p>So, in case of implementing multiple <em>business</em> contracts, you should probably split your class in multiple ones, each with a <em>single</em> concern, according to <a href="/articles/design-srp/">SRP</a>.</p>
+<p><strong>Poor cohesion</strong></p>
+<p>A way to detect that you’re merging different concerns is a poor <strong>cohesion</strong>: a subset of your fields are used by some methods only. This may be a good hint that your class should actually be split into two concepts. Move those fields and the code using them into a separate class, so that you get two fully cohesive classes.</p>
+<p><strong>Multiple responsibilities</strong></p>
+<p>When your car breaks, you take it to a repair station, and a mechanic will look of the origin of the problem. Most of the time, one piece have to be replaced. If the mechanic says that a whole set of components need to be changed, you’re getting spurious, since:</p>
+<ul>
+  <li>it will <strong>cost more</strong> that the problem should have ;</li>
+  <li>it will <strong>take longer</strong> to get that whole new set ;</li>
+  <li>since you’re replacing a lot, you have to <strong>test a lot</strong> for non-regression.</li>
+</ul>
+<p>This is the same with software: every time a component, a code item does multiple things, try to split it in independent things. This will improve its testability and so its quality.</p>
+<p>A possible indicator of this is an object that implements a lot of interfaces. It means that it has <a href="/articles/design-srp/">too many responsibilities</a>.</p>
+<h3 id="prefixes">Prefixes</h3>
+<p>Sometimes you find your code using a number of prefixes. For instance:</p>
+<pre><code class="language-ts">storeWrite(key, value)  
+storeRead(key)  
+storeDelete(key)</code></pre>
+<p>Unless those are methods of some <code>Store</code> type — thus making you fall into the trap of <a href="/articles/programming-naming/">naming</a> redundancy — the fact that you need to re-state a context (<code>store</code> here) is a hint that <strong>you’re missing a concept</strong> to represent that context. In this example, a <code>Store</code>, so you can rewrite your code as:</p>
+<pre><code class="language-ts">const store = new Store()   // The concept you missed  
+store.write(key, value)  
+store.read(key)  
+store.delete(key)</code></pre>
+<p>This way the store-related code will be insulated in a dedicated object class, thus improving readability, restoring good <strong>cohesion</strong> in each class (caller and callee) and avoiding the risk of breaking <a href="/articles/design-srp/">SRP</a> by maintaining code that implements multiple concepts in a single place. It will be easier to unit test a <code>Store</code> too, without requiring the initialization of a larger context to do so.</p>
+<p>A prefix is a namespace that did not dare to become an object.</p>
+<h3 id="breaking-encapsulation">Breaking encapsulation</h3>
+<p><a href="https://medium.com/@javarome/design-encapsulation-fcf9180b038e">Encapsulation</a> is a way to make sure you comply with a protocol and never put a system in an inconsistent state.</p>
+<p>If you’re reading or updating an object’s internal state directly, this can mean that:</p>
+<ul>
+  <li><strong>write</strong>: your system may break, as it becomes inconsistent;</li>
+  <li><strong>read</strong>: you access data you shouldn’t have access to;</li>
+  <li><strong>read</strong>: you shouldn’t rely on such data, which may not be the one you want, or may become inaccessible in the future.</li>
+</ul>
+<p>But the culprit is not always the reader. The data provider may also voluntarily provide data that it shouldn’t, or shouldn’t in this form. For instance, if you return <code>"AES_GCM"</code> to a client just because this came from an enumeration and your language doesn’t support dashes, you’re:</p>
+<ul>
+  <li><strong>giving information about your implementation</strong> (it is Ruby on Rails, for instance);</li>
+  <li><strong>constraining your client</strong> to use something that is not convenient for them — the standard crypto algorithm names use a dash — just because it was more convenient for you. Your client doesn’t care whether it is more or less convenient for you, they just want to get data in its most appropriate, standard form.</li>
+</ul>
+<p><strong>Chained access</strong></p>
+<p>That also means that <strong>you should not use dotted notation beyond one level</strong>. If you go deeper, that means you actually want to manipulate things <em>inside</em> the first object. And you’re doing it from the outside, whereas it should be controlled — maintaining state consistency, keeping invariants — from the inside.</p>
+<pre><code class="language-ts">order.customer.address.city = "Paris"   // Three encapsulations broken in one line</code></pre>
+<p>The same applies, more mildly, to chained <em>calls</em>. They are not a contract violation, but they cost you readability and debuggability: there is no intermediate value to inspect, no line to put a breakpoint on, and the stack trace will point at the whole expression rather than at the step that failed.</p>
+<h3 id="backward-dependencies">Backward dependencies</h3>
+<p>Parents care about their children, but children should not care about their parents. Whether that sounds immoral to you or not doesn’t matter, since we’re talking about components: a critical condition to achieve reusability is to be context-independent. You may enforce a contract with the context of course, but you should not reference it. It’s IoC, the Hollywood principle: don’t call them, they will call you.</p>
+<p>A parent can reference its child. A child should be independent of its parents. Why? Because if not, you couldn’t reuse the child without its parent — and reusing the child without its parent is the only reason you made it a separate component in the first place.</p>
+<p>This applies to object design as well as to files: an import referencing <code>"../.."</code> is a module telling you it cannot live alone.</p>
+<p>Hierarchically speaking, a lower level should not depend on an upper level of abstraction — see the ISO network <a href="/articles/design-layers/">layers</a>, where no one ever had to modify IP to add a new application protocol. In the same way, a web server’s service should not care about the URL context its parent mounted it under.</p>
+<h3 id="technical-classification">Technical classification</h3>
+<p>As soon as you start to move all messages, controllers, services, etc. into one dedicated place, you’re putting <strong>modularity</strong> at risk:</p>
+<ul>
+  <li>how could you make sure some of them are loaded only when required?</li>
+  <li>how would you enable or disable one topic only?</li>
+  <li>how would you move only the code that relates to one topic?</li>
+</ul>
+<p>Answer those three questions on a codebase organized by technical layer and you’ll find yourself opening five directories to make one change — which is the practical definition of a missing module.</p>
+<p>If somebody challenges this, remind them that <a href="https://google.github.io/styleguide/tsguide.html#organize-by-feature">Google does the same</a>. And that folders are not <a href="/articles/design-layers/">layers</a>: a layer is a contract, a folder is a filesystem detail that happens to be very good at hiding the absence of one.</p>
+<h3 id="being-called-from-multiple-places">Being called from multiple places</h3>
+<p>This is not a golden rule, of course: by definition, reusable code is expected to be called from multiple places. However there is some critical code which, when called from various places — not even speaking of concurrent calls — can lead to inconsistencies.</p>
+<p>For instance, if you have a user context that requires an access token, it would be both surprising and worrying that such a token can be set by several components. Reading it from everywhere is fine. <strong>Writing it from everywhere means nobody owns it</strong>, and that no one can answer the only question that matters when it goes wrong: who set this?</p>
+<p>➡️ Many readers, one writer. If you can’t point at the writer, that state has no owner yet.</p>
+<h2 id="errors-and-information">Errors and information</h2>
+<h3 id="losing-info">Losing info</h3>
+<p>This is typical of poor error handling:</p>
+<pre><code class="language-ts">function processFile (fileName) {  
+  try {  
+    const fileContents = openFile(fileName)  
+    process(fileContents)  
+  } catch (error) {  
+    throw new Error("File processing failed")   // Why? Which file?  
+  }  
+}</code></pre>
+<p>The code <strong>loses info</strong> about the error that occurred and about the <code>fileName</code> which was involved. As a result, the caller can only guess what happened and on which file — suppose multiple calls are made with different file names.</p>
+<p>Worse than that, the reported error can be misleading about the original problem, which is whym it is always a good idea to include a <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause">root cause</a> in an error.</p>
+<p>For instance, the following code will make the user assume that a specific file cannot be found, whereas the problem could be very different:</p>
+<pre><code class="language-ts">function processFile (fileName) {  
+  try {  
+    const fileContents = openFile(fileName)  
+    process(fileContents)   // Error occurred during processing  
+  } catch (error) {  
+    throw new FileNotFound(`Could not find main file`)  
+  }  
+}</code></pre>
+<p>Maybe the error was about access rights, a read error, a memory overflow, and not about the file not being found. Maybe the file was not the “main file” either. Here, some info is indeed provided when reporting the error, but it is <em>misleading</em> info — which is strictly worse than none, because it will be believed.</p>
+<p>Instead, report the info you have:</p>
+<pre><code class="language-ts">function processFile (fileName) {  
+  try {  
+    const fileContents = openFile(fileName)  
+    process(fileContents)  
+  } catch (error) {  
+    throw new Error(`Couldn't process "${fileName}" because of ${error}`, {cause: error})  
+  }  
+}</code></pre>
+<p>Note the message including <code>fileName</code> between quotes, in order to spot whitespace issues more easily.</p>
+<p>However you might not want to report such technical details to end users. Exception objects are then suited to convey info without enforcing the way to handle it:</p>
+<pre><code class="language-ts">class FileProcessingError extends Error {  
+  constructor(readonly fileName: string, readonly cause: Error) {  
+    super(`Couldn't process "${fileName}" because of ${cause}`)  
+  }  
+}  
+  
+function processFile (fileName) {  
+  try {  
+    const fileContents = openFile(fileName)  
+    process(fileContents)  
+  } catch (error) {  
+    throw new FileProcessingError(fileName, error)  
+  }  
+}</code></pre>
+<p>so that each caller can decide what to do with which part of it:</p>
+<pre><code class="language-ts">try {  
+  processFile("someFile")  
+} catch (e) {  
+  if (e instanceof FileProcessingError) {  
+    console.error(e)                                        // For developers  
+    msgUser(`Sorry, we couldn't process ${e.fileName}`)      // For users  
+  }  
+}</code></pre>
+<p>So always try to keep info somewhere, if not all the way up to the end user. Don’t hide error data from a server either: a 500 can mean multiple things, a 404 doesn’t always mean the same thing, and the day you have to diagnose one from production logs only, you will regret every detail you dropped.</p>
+<h3 id="ifs">IFs</h3>
+<p>Of course there will always be places where you need to check variables for values, but there are also a number of places where you can — and should — avoid it. I wrote about <a href="https://medium.com/@javarome/programming-if-and-only-ifs-3cea7b51ba8a">when to insulate a condition rather than repeat it</a> elsewhere; the short version is that a condition tested twice is a concept waiting to be extracted.</p>
+<p>Two specific smells are worth listing here.</p>
+<p><strong>The forgotten else.</strong> Every <code>if</code> without an <code>else</code> is a claim that nothing needs to happen in the other case. Most of the time that claim is true; when it isn’t, you get a silent no-op, which is the hardest bug class to observe — nothing happened, nothing was logged, and everybody assumes the feature is broken elsewhere.</p>
+<p><strong>The defensive precondition.</strong> Checking a state that the caller was supposed to establish:</p>
+<pre><code class="language-ts">if (!this.initialized) {  
+  throw new Error("State should be consistent, call init() before")  
+}</code></pre>
+<p>This one is not a bug — it is honest, it fails loudly, it names the fix. But it is still a smell, because it documents a contract the type system could have enforced. An object that must be initialized before use is two objects: an uninitialized builder, and an initialized one. Returning the second from the first removes the check entirely.</p>
+<h3 id="treating-symptoms-instead-of-cause">Treating symptoms instead of cause</h3>
+<p>This is a (bad) <a href="/articles/developers-bad-habits/">developer bad habit</a> to, when urged to fix a bug, to implement code that <strong>avoids</strong> it instead of <em>fixing</em> it. Like any <a href="/articles/project-quick-dirty/">quick &amp; dirty</a> code, it seems quicker at first, but usually leads to catastrophic consequences (such as avoiding performing the feature). Hopefully proper tests should detect that.</p>
+<p>there is nothing worse in software development than writing this kind of “defensive” code:</p>
+<pre><code class="language-ts">if (x != null) { 
+   func(x)
+}</code></pre>
+<p>as a “bugfix” of <code>func(x)</code> failing because <code>x</code> was null. This is a short-sighted answer to a problem that may have bigger implications. This will just hide a failing step but, most likely, next steps will fail as well as your system has an inconsistent state.</p>
+<p>There are several other ways to badly fixes a problem without caring about the big picture. For instance:</p>
+<pre><code class="language-ts">register(x) { 
+   if (alreadyRegistered) {   // Bad fix
+      unregister()
+   }
+   registered.add(x)
+}</code></pre>
+<p>Should you take more time to think, you should realize that the problem is not that you already registered, but that you should call <code>register()</code> only<em> once</em>. You should then rather think of fixing your design through some refactoring, if you don’t wan’t your whole system to rot in a bed of such ugly patches.</p>
+<h3 id="relying-on-time">Relying on time</h3>
+<p>If you’re counting on time to ensure something, you’re playing with fire. In my experience, sooner or later this will fail, and increasing the expected delay will just make the fire grow.</p>
+<pre><code class="language-ts">await sleep(500)   // The server should be up by now  
+connect()</code></pre>
+<p>The five hundred milliseconds are not a duration, they are a hope. They will hold on your machine, fail on the CI, and fail on the customer’s machine in a way nobody can reproduce.</p>
+<p>There is always a better assertion mechanism — an event, a promise, a readiness probe, a retry with a real condition — and it is usually more complicated to write. Write it anyway. The alternative is a test suite that is red one day out of five and that everybody has learned to re-run.</p>
+<h2 id="size-and-friction">Size and friction</h2>
+<h3 id="long-code">Long code</h3>
+<p>When it comes to reading code, size matters. A too long function body typically means that you failed to split your code into smaller concepts or operations. One hint of this is comments: if you need them in the middle of a block, that means the block should be split into multiple function calls — and the comments should become the functions’ descriptions.</p>
+<p>The same goes for files. A long file is:</p>
+<ul>
+  <li><strong>difficult to grasp</strong> at a glance, and to read at all, since you spend your time scrolling up and down to hold two distant parts in your head;</li>
+  <li><strong>expensive to load</strong>: importing one of the classes or interfaces it holds implies loading all of them, and their own dependencies, at once;</li>
+  <li><strong>a collision magnet</strong>: the longer the file, the higher the odds that two people in the team touch it in the same sprint, and the more painful the merge.</li>
+</ul>
+<p>Note that none of these three reasons is aesthetic. Length is not ugly, it is expensive.</p>
+<h3 id="can-t-find-what-you-need">Can’t find what you need</h3>
+<p>While it may be normal to miss key components in your system while you are building it, it should look more suspicious when the product is operational and you are trying to fix or evolve it.</p>
+<p>This may take one of the following forms:</p>
+<ul>
+  <li><strong>it’s there, but you can’t find it</strong>: you know that some piece of code exists, but you’re having a hard time finding it. This means that your design and/or implementation is obscure, or badly documented;</li>
+  <li><strong>it’s there, but it’s not reachable</strong> from the place you intend to use it, because of the way dependencies are linked or because of access rights. This means that the current design is no longer suited to the needs, and thus requires a <em>refactoring</em> … provided that your need is legitimate. <em>A contrario</em>, it may be a hint that you’re not implementing at the right place, i.e. that you’re assigning a responsibility to some component that shouldn’t care about it;</li>
+  <li><strong>it’s there, but embedded in something you don’t want</strong>: this is a typical case of <a href="/articles/design-srp/">SRP</a> failure, and a refactoring should split that component so that you can leverage one aspect of it without requiring the other;</li>
+  <li><strong>it’s not there, and it is not the first time you need it</strong>: you remember that you <em>already</em> had a hard time implementing that kind of task, and feel depressed at the idea of diving into that tedious, risky, long stuff again. Most probably, doing it <em>again</em> will imply code duplication, in violation of the DRY principle. What are you waiting for? This will occur again and again until you finally find the courage to stop <em>procrastinating</em>. Don’t say that you don’t have time to do it: you would have saved time already if you had done it earlier.</li>
+</ul>
+<h3 id="implementation-difficulties">Implementation difficulties</h3>
+<p>The rationale for good design is agility, i.e. a good acceptance of change. If changing code to implement some change gets difficult, it means your design is not fit for your needs anymore. Your code needs refactoring.</p>
+<p>This is the most general smell of the whole list, and the one you can trust the most, because it doesn’t require you to know any principle: it is a feeling, and it arrives before the analysis. Pay attention to it, especially when you catch yourself saying “this should be simple, but…”. The rest of that sentence is your design talking.</p>
+<h3 id="early-optimization">Early optimization</h3>
+<p>By definition, optimization is applied to a non-optimized basis. If you start by building something that is already optimized, you’re skipping the initial design phase that would have helped you identify actors, messages, granularities.</p>
+<p>This is like building a city map with only shortcuts: “this building’s door is open, so why not go through it to get to the other side quicker?”. Yes, but are you sure it will always be open? And shouldn’t we define the rules for moving around the town <em>before</em> making exceptions to them?</p>
+<p>The result of early optimization is code that is:</p>
+<ul>
+  <li><strong>hard to evolve</strong> or refactor, because it would break the optimizations;</li>
+  <li><strong>hard to read</strong> and maintain, because <em>concepts</em> have been digested into optimized code. They are no longer visible.</li>
+</ul>
+<p>Optimization is always a trade-off with agility — the ability to make changes. And the trade is a bad one when made early, because at that point you are paying a certain cost against a hypothetical gain, on a design you have not validated yet.</p>
+<h3 id="yagni">YAGNI</h3>
+<p>“You Aren’t Gonna Need It” is a mantra to convey the idea that you should not spend time writing code that will eventually not be used, or not be useful. This is often confused with labelling some software designs as “overkill” when compared to the goal of the implementation.</p>
+<p>Suppose for instance that you need to implement a message handler that is able to process message types such as information or errors. As you have often heard about other message types such as warnings, debug or success, you may be tempted to add support for these too. After all, it is likely that the need for them will emerge, right?</p>
+<p>So you implement handling for all of these message types: information, errors, warnings, debug and success. Then comes the need for different output types — console, HTML, Sentry — and you find yourself implementing the combination of all those outputs with all the message types… whereas your application only uses two of them.</p>
+<p>This is the moment when you smell that you went too far. Implement things when you need them.</p>
+<p>Note the tension with the section on static code above, and it is a real one: YAGNI says don’t build what you don’t need, and good defaults say don’t build what you’ll have to undo. The line between the two is not the amount of code — it is whether the choice is <strong>reversible</strong>. A missing feature is cheap to add later. A wrong shape is expensive to undo later. So: fewest features, best shape.</p>
+<h3 id="test-specific-stuff">Test-specific stuff</h3>
+<p>Of course it is expected to have code that implements tests, as well as mock implementations, fixtures or configuration for the test framework.</p>
+<p>However it is <em>not</em> expected to ship test code, nor to run tests in an environment that exists only for them.</p>
+<p><strong>Shipping test code</strong></p>
+<p>Sometimes you find test-related code in the delivered app, like:</p>
+<pre><code class="language-ts">if (user === "testUser") {  
+  return "testResult"  
+}</code></pre>
+<p>or:</p>
+<pre><code class="language-ts">const factory = process.env.NODE_ENV === "test" ?  
+  new TestFactory() : new RegularFactory()</code></pre>
+<p>All of this:</p>
+<ul>
+  <li>would be <em>dead code</em> in the production app;</li>
+  <li>may even be a security flaw, allowing business rules to be bypassed by using test values.</li>
+</ul>
+<p>If really required, such code should be replaced by mock implementations — and never test the mocks themselves, of course.</p>
+<p><strong>Test-specific environment</strong></p>
+<p>The same goes for having a “test” environment alongside the regular ones (“development”, “staging”, “production”), since this implies that:</p>
+<ul>
+  <li>you test something that is not your target environment;</li>
+  <li>you assume test code to be either development or staging code — or you’ll build a test branch for each of these, which doesn’t make sense.</li>
+</ul>
+<p>At worst, this should be your pre-production (or “staging”) environment instead. The rule is simple: <strong>you test what you ship, in something as close as possible to where you ship it</strong>. Everything else is a rehearsal in the wrong theatre.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>This list of smells has been built from experience, and so it is growing. Your own experience may have spotted the same ones or different ones, but in the long run we are likely to end up with the same list.</p>
+<p>Above all the specific ones listed before, there is a master one: <strong>software development should be smooth</strong>. Each time you find something difficult, painful or tedious to implement in your software, you should refactor it to make it more agile, i.e. change-friendly. It is like cleaning up your desk: you will bump into the same things again and again until you do it.</p>
+<p>Which means that “good smells” exist too. Each time development feels smooth — you’re not fighting with your code and your design, the data is where you need it, the change you were asked for takes the time you expected — that’s a good sign. Not that your code is beautiful: that it is still yours.</p>
+<p>Feel free to add the ones I missed in the comments, they may end up in the list too. Or even better, write your own!</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

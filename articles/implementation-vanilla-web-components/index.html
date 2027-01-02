@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Vanilla Web Components — Jérôme Beau</title>
+  <meta content="The basic steps to write a web component with nothing but what the browser already provides." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-vanilla-web-components/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Vanilla Web Components" property="og:title">
+  <meta content="The basic steps to write a web component with nothing but what the browser already provides." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-vanilla-web-components/" property="og:url">
+  <meta content="https://javarome.com/media/articles/implementation-vanilla-web-components/1.webp" property="og:image">
+  <meta content="2024-07-05" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Vanilla Web Components</h1>
+<p class="post-subtitle">Do it the standard way</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-07-05">July 5, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Web components are a great way to <a href="/articles/design-noframework/">rely to standard APIs instead of frameworks</a>… provided you don’t rely on a <a href="https://github.com/web-padawan/awesome-web-components?tab=readme-ov-file#libraries">Web component framework</a> 🤯</p>
+<h2 id="what-is-it">What is it?</h2>
+<p>A <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components">web component</a> is a <a href="https://html.spec.whatwg.org/multipage/custom-elements.html#custom-elements">custom element</a>, that is, a <strong>custom HTML tag</strong> that you will provide implementation of. As for other tags, it usually implies defining your own HTML <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_templates_and_slots">template</a> in a “sub-DOM” that is specific to your component. As this DOM is usually not accessible from the regular DOM, it is called a “<a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM">shadow DOM</a>” (and the regular DOM a “light dom”).</p>
+<figure>
+  <img alt="The user agent shadow DOM of a standard search input exposed as a composition of two divs" height="252" loading="lazy" src="/media/articles/implementation-vanilla-web-components/1.webp" width="1086">
+  <figcaption>The user agent shadow DOM of a standard search input exposed as a composition of two divs</figcaption>
+</figure>
+<p>We’ll describe below how to create your <code>&lt;my-component&gt;</code>own web component, by intention.</p>
+<h2 id="instantiation">Instantiation</h2>
+<p>Instantiating an custom element instance is just asking the document to create an element with your custom tag. This can be done either declaratively (don’t forget the closing tag):</p>
+<pre><code class="language-html">&lt;my-component&gt;&lt;/my-component&gt;</code></pre>
+<p>or programmatically:</p>
+<pre><code class="language-ts">const myComp1 = document.createElement("my-component")</code></pre>
+<p>then you’ll be able to use it just like any other HTML element. For instance:</p>
+<pre><code class="language-ts">document.body.append(myComp1)
+myComp1.classList.add("warning")</code></pre>
+<p>However, this won’t work until the document <em>knows</em> what to do when asked to create such a tag. This implies two preliminary steps:</p>
+<ol>
+  <li><strong>developing</strong> a custom element implementation;</li>
+  <li><strong>associating</strong> this implementation with your custom tag.</li>
+</ol>
+<h2 id="implementation">Implementation</h2>
+<p>Defining an “autonomous” custom element is as simple as extending the base <code>HTMLElement</code> class:</p>
+<pre><code class="language-ts">class MyComponentElement extends HTMLElement {
+}</code></pre>
+<p>That’s the type that we expect to get when invoking <code>document.createElement("my-component")</code>. You also noticed that the <code>createElement()</code> API does not allow to provide element’s constructor arguments. This means that all custom elements (and HTML elements in general) can only have a default, parameterless constructor.</p>
+<h3 id="how-to-initialize">How to initialize</h3>
+<p>So how do we provide initialization arguments, then? Like for any other tags, using <strong>attributes</strong>. Once again, either declaratively:</p>
+<pre><code class="language-html">&lt;my-component myprop="propValue"&gt;&lt;/my-component&gt;</code></pre>
+<p>or programmatically:</p>
+<pre><code class="language-ts">myComp1.setAttribute("myprop", "propValue")</code></pre>
+<p>Also, because attributes can change anytime, you should listen to them:</p>
+<pre><code class="language-ts">class MyComponentElement extends HTMLElement {
+
+  static observedAttributes = ["myprop"]
+
+  attributeChangedCallback (name, oldValue, newValue) {
+    if (name === "myprop") {
+      this.renderMyComponentAgainUsing(newValue)
+    }
+  }
+}</code></pre>
+<p>But attributes can only be strings, right? What if I need to provide my component some complex objects?</p>
+<p>Actually, nothing prevents you to define and call a public API on your component:</p>
+<pre><code class="language-ts">class MyComponentElement extends HTMLElement {
+
+  setComplexObject(obj) {
+    this.renderMyComponentAgainUsing(obj)
+  }
+}</code></pre>
+<p>Then all you need to call it is a reference. Either from looking up the DOM:</p>
+<pre><code class="language-ts">/** @type MyComponentElement */
+const myComp1 = document.querySelector("my-component")
+myComp1.setComplexObject(new ComplexObject())</code></pre>
+<p>or because you have it in your code:</p>
+<pre><code class="language-ts">/** @type MyComponentElement */
+const myComp1 = document.createElement("my-component")
+myComp1.setComplexObject(new ComplexObject())</code></pre>
+<p>Finally, all of this creation + initialization stuff could be encapsulated in a convenient factory function (not related to the standard), either outside or even inside the component’s code:</p>
+<pre><code class="language-ts">class MyComponentElement extends HTMLElement {
+   /**
+    * @param {string} propValue
+    * @param {ComplexObject} obj
+    * @return MyComponentElement
+    */
+   static create(propValue, obj) {
+     const instance = document.createElement("my-component")
+     instance.setAttribute("myprop", propValue)
+     instance.setComplexObject(obj)
+     return instance
+   }
+}</code></pre>
+<h3 id="template">Template</h3>
+<p>As we saw at the beginning of this article, a web component usually have its own “shadow” DOM. If you don’t want it to be accessible from the outside (and you should), keep it closed:</p>
+<pre><code class="language-ts">class MyComponentElement extends HTMLElement {
+ 
+  constructor() {
+    this.shadow = this.attachShadow({ mode: "closed" })
+  }
+}</code></pre>
+<p>This shadow DOM should be filled with the component’s inner HTML contents. This is usually done by cloning a template:</p>
+<pre><code class="language-ts">const template = document.createElement("template")
+template.innerHTML = `&lt;input&gt;&lt;br&gt;`
+this.shadow.appendChild(template.content.cloneNode(true))</code></pre>
+<p>Of course this template could contain other web components.</p>
+<h3 id="style">Style</h3>
+<p>Since everything is encapsulated, the style of the inner DOM is typically provided through a <code>&lt;style&gt;</code> tag in the template:</p>
+<pre><code class="language-ts">template.innerHTML = `&lt;style&gt;input{color:red}&lt;/style&gt;&lt;input&gt;&lt;br&gt;`</code></pre>
+<p>That doesn’t mean you cannot load that style from an external CSS file, though, thanks to the ability to import any file. However, to make sure it will not be parsed as JavaScript code, you need to import it as a <code>raw</code> file (or <a href="https://web.dev/articles/css-module-scripts">use import assertions</a>).</p>
+<pre><code class="language-ts">/** @type {string} */
+import style from "./MyCustomComponent.css?raw"
+
+template.innerHTML = `&lt;style&gt;${style}&lt;/style&gt;&lt;input&gt;&lt;br&gt;`</code></pre>
+<p>Also, note that some <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_nesting">CSS nesting</a> is not (yet) supported for shadow DOM.</p>
+<h3 id="connection">Connection</h3>
+<p>There is a slight difference between instantiating a component declaratively or programmatically: the former instantiates the component and <em>implicitly connects it at some place in the document</em>, while the latter only provides you an unconnected instance. You need to use <code>someParentEl.append(myComp1)</code> or <code>someParentEl.insert(myComp1)</code> to connect it to the DOM.</p>
+<p>This “connection” time is the time when you’ll be able to inspect your parent element, children, siblings, and so on. Not before. This is also the time when you’ll be able to look for any attributes set on you, as a component. For instance:</p>
+<pre><code class="language-ts">class MyComponentElement extends HTMLElement {
+  
+  connectedCallback () {
+    if (this.hasAttribute("myprop")) {
+      this.myprop = this.getAttribute("myprop")
+    }
+  }
+}</code></pre>
+<p>You’ll even be able to detect when the instance is not part of the document anymore (typically when you replace the displayed contents), using <code>disconnectedCallback()</code>.</p>
+<h2 id="registration">Registration</h2>
+<p>Now that our custom element class is ready, we can associate it with the custom tag name of our choice, so that the document will know which class to instantiate when encountering that tag:</p>
+<pre><code class="language-ts">customElements.define("my-component", MyComponentElement)</code></pre>
+<p>Of course, you should do this only once. So if that code is possibly executed multiple times, make you won’t redefine the tag again:</p>
+<pre><code class="language-ts">if (!customElements.get("my-component")) {
+  customElements.define("my-component", MyComponentElement)
+}</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p>These are the basic steps to create a web component with only standard APIs already present in your browser.</p>
+<p>More advanced topics could be described, like:</p>
+<ul>
+  <li>how a web component can also have <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements#custom_states_and_custom_state_pseudo-class_css_selectors">custom <strong>states</strong></a> which can be used in forms or styling;</li>
+  <li>how to make a web component participate in a <strong>form </strong>validation;</li>
+  <li>how web components templates can include <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/slot"><strong>slots</strong></a> to be filled by third party HTML;</li>
+  <li>how web components <strong>style</strong> can be customized from the outside (using <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties">CSS variables</a> and/or styling “<a href="https://developer.mozilla.org/en-US/docs/Web/CSS/::part">parts</a>”)</li>
+  <li>how “built-in” web components can be defined as <strong>specializations of standard elements </strong>(other than HTMLElement), using the <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/is">“is” standard attribute</a>.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

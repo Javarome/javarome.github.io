@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Developers Bad habits — Jérôme Beau</title>
+  <meta content="Copy and paste, silenced errors, workarounds, blaming others: the reflexes we all have, and why they end up costing more." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/developers-bad-habits/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Developers Bad habits" property="og:title">
+  <meta content="Copy and paste, silenced errors, workarounds, blaming others: the reflexes we all have, and why they end up costing more." property="og:description">
+  <meta content="https://javarome.com/articles/developers-bad-habits/" property="og:url">
+  <meta content="https://javarome.com/media/articles/developers-bad-habits/1.webp" property="og:image">
+  <meta content="2021-02-19" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Developers Bad habits</h1>
+<p class="post-subtitle">You don’t want to do that</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2021-02-19">February 19, 2021</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Shrugging emoticon: “It works on my machine”." height="553" loading="lazy" src="/media/articles/developers-bad-habits/1.webp" width="850">
+</figure>
+<p>I should make clear that I made all those mistakes myself at least once, and still do a few of them every once in a while. Not because I am a developer, but because I am human: nobody likes to do some tedious things, nobody likes problems to fix, nobody wants to handle others’ problems, everybody… is lazy when it comes to this kind of tasks. But, on the long run,<strong> not handling them correctly will worsen the situation</strong>.</p>
+<p>Here is a list of things we should try to avoid, as good developers.</p>
+<h2 id="copy-paste">Copy &amp; Paste</h2>
+<p>Yeah, your work would be hard without cut &amp; paste, right? We do this all the time, to save time, and it actually has deeper roots: <strong>prototyping</strong> (creating from a canonical object) is a natural tendency to build concepts (B is a A but something).</p>
+<p>There are several use cases that involves cut &amp; paste. Typically what you are developing can be:</p>
+<ul>
+  <li><strong><em>similar</em> to existing </strong>things that would look the same, but you don’t want to re-write the common part. However, if you follow the <strong>DRY</strong> principle, you should <em>not</em> duplicate things and (hopefully) that’s probably not what you want: you want to edit it <em>afterwards</em>. But nobody’s perfect, and you may forget to do it everywhere it should be, thus leading to a bug. <em>Maybe you should wonder if that common part could be refactored as an object or a function, and the varying parts be arguments for such a function.</em></li>
+  <li><strong>repetitive</strong> and you don’t want to rewrite it every time. However, this must fit one of two cases: either A) it is a long repetition, and you should probably benefit of automating it (through a tool or code) ; or B) it is not long and you should not duplicate things according to the <strong>DRY</strong> principle (see above).</li>
+  <li><strong>complex</strong> and you don’t want to take the time to understand it. However if it is something you need to do, <em>you’d better understand what you are doing</em>. Pasting code or technical commands<strong> prevents you to memorize it</strong> or even understand what you’re doing. Even if you think you do when pasting it, you won’t memorize it as well as if you typed it.</li>
+</ul>
+<h2 id="questioning-the-need">Questioning the need</h2>
+<blockquote>Write us what you need, we will explain how to do without it — Coluche</blockquote>
+<p>When a fix or a feature is easy to implement, you a less akin to challenge the rationale for it (but you should).</p>
+<p>But when things get harder, as a sensible being with a preservation instinct, you start to look for an escape. And the first one is to avoid the obstacle: do we really need to go there? Is it worth suffering for it? So you end up in the anti-pattern of challenging a business need because of technical difficulties.</p>
+<p>If you’re developing the feature or fixing it, that is a question that has been settled way before. It is not the time to question it anymore. Face the problem, and <em>make it easier to fix the next time </em>through an agile design refactoring<em>,</em> so that the next discussion can focus on the business <em>need</em> rather than the development cost.</p>
+<h2 id="hushing-errors">Hushing errors</h2>
+<p>One way to avoid problems is to hide or hush them. This is what too many developers do in too many situations:</p>
+<pre><code class="language-ts">try {
+  result = canFail()
+} 
+catch (error) { 
+  <strong>// Do nothing</strong>
+}</code></pre>
+<p>While this kind of code seems to hide problems, <em>it actually hides the solution</em>: when an error is hushed this way, you will never get a chance to understand what is failing nor how you can fix it. Actually you might search for days why some code is never executed until you find that it is because some unexpected error was absorbed.</p>
+<p>This is why the <em>minimum</em> action of error handling should be to display a log message.</p>
+<h3 id="workaround-instead-of-fix">Workaround instead of fix</h3>
+<p>A variant of this is the false fix. Suppose your program crashes because something is null. What it is the solution?</p>
+<pre><code class="language-ts">canFail(myVar)   <strong>// Crashes because myVar is null!</strong></code></pre>
+<p>One of the worst short-minded behavior of some junior developers will be like this:</p>
+<pre><code class="language-ts"><strong>if (myVar != null)</strong>
+   result = canFail(myVar)</code></pre>
+<p>or</p>
+<pre><code class="language-ts"><strong>try {</strong>
+   result = canFail(myVar)
+} catch (nullError) {
+   // It's ok, continue
+}</code></pre>
+<p>Did this solve the problem? No, it <em>worked around</em> it. For sure the error won’t show up again, but as much sure is the fact that other problems will arise in the next steps, as we called this function for a reason.</p>
+<p>Errors are not things developers should exterminate. They can be very useful, and <em>often it is better to fail with an error than to continue with an inconsistent state that cannot succeed.</em></p>
+<h2 id="implementing-more-than-one-thing-at-a-time">Implementing more than one thing at a time</h2>
+<h3 id="committing-multiple-things">Committing multiple things</h3>
+<p>This one starts from good intentions: while implementing a feature or fixing a bug, you think about something else (refactoring, another fix or even another planned small feature) that should be done and for some reason (you’re in the right place in the code, it will be quick to do, etc.) you decide in include that secondary work in your current changes.</p>
+<p>The problems raised by such a choice are pretty obvious:</p>
+<ul>
+  <li><strong>size</strong>: Your changes will get bigger ; so the time to review them ;</li>
+  <li><strong>versatility</strong>: The topic of your changes will be diverse, so reviewing your code might require a broader knowledge. Also, depending on your pull request/committing policy (squashing or not), your whole set of change will become atomic, so that one cannot revert only the part of it that is relevant to a single topic.</li>
+</ul>
+<p>As the <a href="/articles/design-srp/">SRP</a> states, you should try to focus on doing one thing at a time. This applies to code, but it is also a good advice for all your <em>activities</em>.</p>
+<p>Maybe some exceptions should apply to this recommendation, though:</p>
+<ul>
+  <li><strong>refactoring</strong>: we all know that such tasks hardly find their place in a backlog where there is always something deemed as “more important” to do (which is wrong). So <em>moderate</em> refactoring should be allowed as an regular “hygienic” routine that prevents technical debt to grow way out of control.</li>
+  <li><strong>testing</strong>: obviously there is nothing wrong in adding or improving tests when you add a feature or fix a bug. Tests should not be postponed or planned for a “later task”.</li>
+</ul>
+<h3 id="bad-design">Bad design</h3>
+<p>There are other ways of developing multiple things at a time, when you:</p>
+<ul>
+  <li>write non-<a href="/articles/design-srp/">SRP</a> code that melt multiple concerns.</li>
+  <li>implement some <a href="/articles/refactoring-optional-parameter/">optionality</a> mechanism, which is actually about implementing two contracts at a time (the one when the optional thing is provided, and the one when it is not).</li>
+</ul>
+<h2 id="blaming-others">Blaming others</h2>
+<p>A fraction of humans have a difficulty to acknowledge they did something wrong. There can be many reasons for that, from ego to stress. This can lead to blame the machine, the operating system which “must be bugged”, software tools that “did not do want you wanted” or did it incorrectly (like if they became sentient), or… the users themselves.</p>
+<p>That’s a common situation in IT: a bug is reported and you cannot reproduce it on your local environment.</p>
+<blockquote>“It works on my machine”</blockquote>
+<p>you say.</p>
+<p>For sure, if a bug can be reproduced, you can consider it half fixed, as the fix becomes only a matter of development time. But not reproducing a problem is probably one of the worst situation for a developer, who can only guess.</p>
+<p>Still, the problem remains very real on the user side, and users don’t care about the fact that everything works fine for you. Keep in mind that you’re building the software for them, not for you.</p>
+<p>To avoid those problems, you might want to deliver reproductible environments through <a href="https://en.wikipedia.org/wiki/Category:Containerization_software">app containerization</a>.</p>
+<h3 id="silly-users">“Silly users”</h3>
+<p>Even if the user actually did something wrong with your software, you have to face the fact that you <em>allowed</em> it. It is <strong>your responsibility</strong> to <em>prevent </em>such misbehaviors: if you allowed users to do silly things with your software, that should be fixed too.</p>
+<h2 id="loss-of-rationality">Loss of rationality</h2>
+<p>Say you encounter some behavior (a bug, a message, etc) that <em>can’t</em> understand. You really can’t. All explanations have been exhausted, and your brain is — quite rationally actually — starting to look for other <em>variables: </em>Did it work yesterday, even if I didn’t touch that code? Maybe it is working only even days? Could this be a bug of the OS or hardware bug? Could a solar wind event affected my computer?</p>
+<p>Stop it, you’re being irrational. You’re just missing something. Walk away, then go back with fresh ideas.</p>
+<h3 id="belief-in-non-idempotence">Belief in non-idempotence</h3>
+<p>A specific case of this when you start to retry things that fails consistently. <a href="https://en.wikipedia.org/wiki/Idempotence">Idempotence</a> (same causes produce same effects, in short) is more the rule than the exception in software: if you give the same inputs, it is more than likely that you’ll get the same outputs.</p>
+<p>Nevertheless, some developers seem to loose faith in that rule when they encounter a bug that shouldn’t be there: they will immediately repeat the faulty operation, as if repetition would imply a different behavior. If you’re not playing with time or race conditions, it won’t.</p>
+<p>When a command fails, it doesn’t make sense to type that command again. If an error appears when you click on a button, it doesn’t make sense to click again on it. Reloading a web page usually won’t fix an error in it, and so on. The problem is there, and it’s not gonna disappear until you fix it.</p>
+<blockquote>Insanity is doing the same thing over and over again, but expecting different results —<a href="https://www.goodreads.com/work/quotes/546606-sudden-death"> Jane Fulton</a></blockquote>
+<p>Another case of irrational behavior is to see a bug, then walk away as if you never saw it.</p>
+<blockquote>I thought it was on my machine only</blockquote>
+<p>would you say.</p>
+<p>Actually the odds are way higher that a program behaves on other machines just like it behaves on yours. It’s an automated thing, after all. So, nine time out of ten, it wouldn’t be specific to you. It is <em>there</em>, and it will show up again, sooner or later. <em>It won’t disappear</em> automagically.</p>
+<p>Once again, such a behavior can be understood from a human point of vue. It is a natural reaction, when something doesn’t fit with the expected, to pretend it didn’t exist. Bugs are <em>bad</em> news and, depending on your stress state, you might want to <em>protect yourself</em> by <a href="https://en.wikipedia.org/wiki/Ostrich_algorithm">pretending not seeing them</a>. Because that would mean a lot of more stress, because you don’t have time to handle it right now.</p>
+<p>If that’s not a critical issue that you’re about to deliver on production, that’s ok. Just <em>note it</em> (in a project task card ideally) so you won’t forget to handle it when the time is right. But don’t pretend not seeing it, don’t try to forget it, because it would be worse if it’s the end user who sees it.</p>
+<blockquote>If you see something, say something.</blockquote>
+<h2 id="consider-the-feature-as-the-only-goal">Consider the feature as the only goal</h2>
+<p>Let’s say you asked a junior developer to develop some feature, and the feature is delivered (possibly on time), fully functional but with <em>unmaintainable</em> code. You complain about it but the developer assumes to invalidate all your remarks with a single argument:</p>
+<blockquote>Yes, but it works.</blockquote>
+<p>That’s something quite irritating to hear for a senior developer who learned <a href="/articles/project-quick-dirty/">the cost of bad design</a> over years, but that’s quite a natural response from a junior developer: you asked to develop a feature, and the feature is there ; so why do you complain?</p>
+<p>As if it was not hard enough, it is likely that people expecting the feature (customers, sales people, or even your manager sometimes) would agree with the argument: all of them just want the feature to work, they don’t care <em>how</em> it is made (and they would be right if the development stopped there).</p>
+<p>Then starts the tedious task of <em>justifying</em> good design. It is a most difficult task because you cannot transfer your experience to someone else: either A) they trust you, or B) you impose it ; or C) you try to make them understand that software development is not just about building a black box: <strong>making it work is just <em>half</em> of the job</strong>, and the other part is to make it maintainable for the box lifetime.</p>
+<p>Being maintainable is achieved through design <em>agility</em> (the real one, not the buzz word), that is, the ability to embrace <em>changes</em> over time.</p>
+<p>What can you do to <em>prevent</em> this?</p>
+<ul>
+  <li>Programming to mentor and show good practices ;</li>
+  <li>Check the developed code on a regular basis <em>before</em> it is finished.</li>
+  <li>Ask unit tests to be written, emphasising that such tests should allow to test <em>one thing</em>. That should drive the design toward a more granular design.</li>
+</ul>
+<h2 id="uncertainty">Uncertainty</h2>
+<p>Of course you can be sure of some things and uncertain about others ; but in the latter case, you should be able to say:</p>
+<blockquote>I don’t know</blockquote>
+<p>instead of:</p>
+<blockquote>It should work.</blockquote>
+<p>Paradoxically, the first sentence is more reassuring that the second one. Because saying that you don’t know something is an unambiguous affirmation, whereas using the “should” adverb is just a confession saying:</p>
+<blockquote>My work is not reliable.</blockquote>
+<p>If <em>you</em> don’t know for sure if your own work fixed a but or not, who could? This typically mean that you implement something but did not tested it, or did not tested extensively.</p>
+<p>Confidence is essential in your relationships with other members of the project team. They rely on you, and so must be able to provide them affirmations — even negative ones — not wild guesses.</p>
+<hr>
+<p>That’s it what what I can recall of. Feel free to suggest more, and I may add them to the list.</p>
+<p>All of those bad habits share the same trait: <strong>laziness</strong>. Such a trait is often depicted as a <em>virtue</em> in software development, as it drives you to automate things (through tooling typically) and so improve quality (predicability, stability). Behind laziness is the will to <a href="/articles/design-what-is-simple/">simplify</a> your work, and so your life.</p>
+<p>Still, the dark side of laziness remains, to prevent you to do what you <em>should</em>, or to see what you should see.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: Chain of responsibilities — Jérôme Beau</title>
+  <meta content="Adding a cache, or any other step, to an existing process without making it more complex." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-chain-of-responsibilities/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: Chain of responsibilities" property="og:title">
+  <meta content="Adding a cache, or any other step, to an existing process without making it more complex." property="og:description">
+  <meta content="https://javarome.com/articles/design-chain-of-responsibilities/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-chain-of-responsibilities/1.webp" property="og:image">
+  <meta content="2024-06-18" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: Chain of responsibilities</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-18">June 18, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Assigning everyone a single responsibility allows efficiency and flexibility" height="1024" loading="lazy" src="/media/articles/design-chain-of-responsibilities/1.webp" width="1536">
+  <figcaption>Assigning everyone a single responsibility allows efficiency and flexibility</figcaption>
+</figure>
+<p>A very common need in development is to <em>add</em> some process to an existing one. Whether it is optional or not, to be executed first or last (should you know), it can lead to poorly maintainable and non-flexible code.</p>
+<p>Let say you have a DataProvider (replace “Data” by any business type) :</p>
+<pre><code class="language-ts">class DataProvider {
+
+  get(key): Data {
+    // Fetch and return the selected data
+  }
+}</code></pre>
+<p>and you want to add a caching capability to it.</p>
+<h2 id="the-naive-way">The naive way</h2>
+<p>A naive way to add a cache capability to it could be like below (<em>of course there are several issues you should care about here, like the cache growing without limits – use a LRU implementation instead – not caching data when not found, using a WeakMap if appropriate, etc. but this is not the topic here</em>):</p>
+<pre><code class="language-ts">class DataProvider {
+
+  private cache = new Map&lt;string, Data&gt;()
+
+  get(key): Data {
+    let data = this.cache.get(key)
+    if (!data) {
+       data = // Fetch and return the selected data
+       this.cache.set(key, data)  // Cache it for next time
+    }
+    return data
+  }
+}</code></pre>
+<p>Now, imagine you need other features, like:</p>
+<ul>
+  <li>providing data from <strong>memory only</strong>: This could be useful to provide client-side results without issuing server requests (because the backend is not ready yet, or malfunctioning)</li>
+  <li><strong>disabling caching</strong>: sometimes you want to be sure to get the real deal from the database and not any cached value (without necessarily clearing the cache).</li>
+</ul>
+<h2 id="ugly-complexification">Ugly complexification</h2>
+<p>Both of those needs would require to complexify the implementation with something like:</p>
+<pre><code class="language-ts">class DataProvider {
+
+  private cache = new Map&lt;string, Data&gt;()
+
+  constructor(private useCache: boolean, fetch: boolean) {
+  }
+
+  get(key): Data {
+    let data = this.useCache &amp;&amp; this.cache.get(key)
+    if (!data) {
+       if (this.fetch) {
+         data = // Fetch and return the selected data
+       }
+       if (this.useCache) {
+         this.cache.set(key, data)  // Cache it for next time
+       }
+    }
+    return data
+  }
+}</code></pre>
+<p>and you would instantiate them using:</p>
+<pre><code class="language-ts">fullMemory = new DataProvider(true, false)
+nonCaching = new DataProvider(false, true)</code></pre>
+<p>Pretty ugly, right? You should have started worrying as soon as adding flags checked with a bunch of “if”s. Those are <em>code smells</em>.</p>
+<p>Furthermore, disabling flags doesn’t remove the relevant code, so anybody requiring only the full-memory version will get the code (and the potential bugs and maintenance hassle) of the non-caching one, and vice versa.</p>
+<p>What a mess. As soon as you have a problem, thinking of “adding a if” or “adding a flag” should be a warning in your head that you might heading to bad design.</p>
+<h2 id="thinking-clean">Thinking clean</h2>
+<p>To rewrite this ugly code in a clean way, we have to ask how many responsibilities we are dealing with. There are two:</p>
+<ul>
+  <li>fetching</li>
+  <li>caching</li>
+</ul>
+<p>Applying the golden <a href="/articles/design-srp/">SRP</a>, that means there should be <em>two</em> separate <strong>implementations</strong>, not a single one trying to deal about all the concerns.</p>
+<p>The non-caching one being purely about fetching:</p>
+<pre><code class="language-ts">class FetchDataProvider implements DataProvider {
+
+  get(key): Data {
+    // Fetch and return the selected data
+  }
+}</code></pre>
+<p>And the caching one purely about caching, with a twist: it <a href="https://en.wikipedia.org/wiki/Decorator_pattern"><strong><em>decorates</em></strong></a> (delegates to) the other one to perform fetching on cache miss:</p>
+<pre><code class="language-ts">class MemoryDataProvider implements DataProvider {
+
+  private cache = new Map&lt;string, Data&gt;()
+
+  constructor(fetchingProvider?: FetchingDataProvider) {
+  }
+
+  get(key): Data {
+    let data = this.cache.get(key)
+    if (!data) {
+       data = fetchingProvider?.get(key)
+       this.cache.set(key, data) 
+    }
+    return data
+  }
+}</code></pre>
+<p>Two simple codes instead of a complex, not flexible one. And any of the combination will load just the required code, no more:</p>
+<pre><code class="language-ts">memoryOnly = new MemoryDataProvider()
+fetching = new FetchingDataProvider()
+caching = new MemoryDataProvider(fetching)</code></pre>
+<p>As you saw, both of them aim the comply with the same “DataProvider” business contract, or <strong>interface</strong>:</p>
+<pre><code class="language-ts">interface DataProvider {
+
+  get(key): Data
+}</code></pre>
+<p>so that this API user will always and only see the public contract, without necessarily knowing about the implementation, which could even be a <em>mock</em> object implementing this interface to provide test-only values:</p>
+<pre><code class="language-ts">memoryOnly.get("myKey")
+fetching.get("myKey")
+caching.get("myKey")
+testDataProvider.get("testKey")</code></pre>
+<h3 id="generalizing">Generalizing</h3>
+<p>Now, what if you want to add a ciphering capability? That would mean writing a third CipherDataProvider implementation, then binding it as the delegate of another class… but where should it be, just after fetching, or later, or what?</p>
+<p>You shouldn’t care about that, and provide the best flexibility of a <a href="https://en.wikipedia.org/wiki/Chain-of-responsibility_pattern"><strong>chain of responsibility</strong></a> without much more effort, by generalizing the <a href="https://en.wikipedia.org/wiki/Delegation_pattern">delegation pattern</a>. For instance:</p>
+<pre><code class="language-ts">class CipherDataProvider implements DataProvider {
+
+  constructor(private delegate?: DataProvider) {}
+
+  get(key): Data {
+    let data = this.delegate?.get(key)
+    if (data) {
+       data = cipher(data)
+    }
+    return data
+  }
+}</code></pre>
+<p>Now, once all implementations are refactored this way, you can place the ciphering (or logging, or whatever other step) wherever you want:</p>
+<pre><code class="language-ts">cipheringLast = new CipheringDataProvider(new MemoryDataProvider(new FetchingDataProvider()))
+cipheringFirst = new MemoryDataProvider(new CipheringDataProvider(new FetchingDataProvider())))
+noCiphering = new MemoryDataProvider(new FetchingDataProvider())
+cipheringMemory = new CipheringDataProvider(new MemoryDataProvider())</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p>By applying <a href="/articles/design-srp/">SRP</a> and design patterns, you can design a complex chain of responsibilities as a set of <em>simple</em> and easily <a href="/articles/project-testing/"><em>testable</em></a> implementations of the same business contract. There separate classes provide the best <strong>flexibility</strong> and ease <strong>maintenance</strong> and <a href="/articles/project-testing/"><strong>testing</strong></a>.</p>
+<p>This shows how <a href="/articles/design-what-is-simple/">simplicity</a> relates more to maintainability than a number of files or types, and so can emerge from a “divide-and-conquer”/<a href="/articles/design-srp/">SRP</a> design strategy.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

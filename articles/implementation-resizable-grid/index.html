@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Resizable Grid — Jérôme Beau</title>
+  <meta content="Building side panels that can be resized, shown and hidden on top of CSS Grid, with transitions." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-resizable-grid/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Resizable Grid" property="og:title">
+  <meta content="Building side panels that can be resized, shown and hidden on top of CSS Grid, with transitions." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-resizable-grid/" property="og:url">
+  <meta content="https://javarome.com/media/articles/implementation-resizable-grid/1.webp" property="og:image">
+  <meta content="2025-07-05" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Resizable Grid</h1>
+<p class="post-subtitle">The grid of the web</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2025-07-05">July 5, 2025</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Grid layout has been discussed for <a href="https://www.w3.org/TR/css-grid-1">inclusion in the CSS standard</a> since <a href="https://www.w3.org/TR/2007/WD-css3-grid-20070905/#example">2007</a>, but started to be popular only a decade later, when all major browsers finally supported it unprefixed.</p>
+<p>The idea wasn’t new (<code><a href="https://web.mit.edu/java_v1.0.2/www/apibook/javai3.htm">GridBagLayout</a></code> was shipped in the very first version of Java, a decade <em>before</em> that) but powerful: as soon as you have a grid structure, you can define panes as a combinaison of cells group, spanning horizontally or vertically. But, beyond what the <code>flex</code> layout can do, it is not an exclusive “or”: panes can span on cells in <strong><em>both</em> dimensions</strong> at the same time.</p>
+<h2 id="use-case">Use case</h2>
+<p>Let’s describe a typical use case with:</p>
+<ul>
+  <li>a <strong>header </strong>with a fixed height<strong>, </strong>that will contain switches to show or hide the side panels;</li>
+  <li>a <strong>contents</strong> area;</li>
+  <li>a <strong>left pane</strong> to, say, display “settings”;</li>
+  <li>a <strong>right pane</strong> to, say, display “comments”.</li>
+</ul>
+<figure>
+  <img alt="The 2 rows x 3 columns grid structure" height="758" loading="lazy" src="/media/articles/implementation-resizable-grid/1.webp" width="1600">
+  <figcaption>The 2 rows x 3 columns grid structure</figcaption>
+</figure>
+<p>In CSS terms, this grid has two <strong>rows</strong>:</p>
+<ul>
+  <li>one full-width row, spanning 3 columns for a <code>header</code> pane, and 48px high;</li>
+  <li>another row with the sequence of <code>settings</code>, <code>contents</code> and <code>comments</code> cells occupying the remaining available vertical space (<code>1fr</code>). Horizontally, the first and last cells should occupy only the width required by their contents (<code>min-content</code>), the contents one occupying the remaining space:</li>
+</ul>
+<pre><code class="language-scss">#parent-pane {
+  display: grid;
+  grid-template:
+    "header header header" 48px
+    "settings contents comments" 1fr
+    / "min-content" 1fr "min-content";
+  }
+}</code></pre>
+<p>Then all you have to do is to assign those <strong>grid area names</strong> to your HTML pane elements:</p>
+<pre><code class="language-scss">#settings {
+  grid-area: settings;
+  min-width: min-content;
+}
+#contents {
+  grid-area: contents;
+}
+#comments {
+  grid-area: comments;
+  min-width: min-content;
+}</code></pre>
+<p>Quite easy, isn’t it? Now, let’s say that we want to make the panes <em>resizable</em>.</p>
+<h2 id="resizing">Resizing</h2>
+<p>The usual UI for resizing is a gutter between resizable panels which, when hovered, displays an horizontal or vertical resizing icon.</p>
+<figure>
+  <img alt="The cool but non-standard resize UI 🤷" height="112" loading="lazy" src="/media/articles/implementation-resizable-grid/2.webp" width="124">
+  <figcaption>The cool but non-standard resize UI 🤷</figcaption>
+</figure>
+<p>Unfortunately the implied UX is not natively supported by browsers, and to implement it you need to add JavaScript code to manually listen to pointer events (down, moving and up) then programmatically set new sizes.</p>
+<p>Alternatively, the standard way to resize a block <em>does not any require JS</em>, but one a line of CSS:</p>
+<pre><code class="language-scss">#settings, #comments {
+  resize: horizontal;  // Or vertical, or both
+}</code></pre>
+<p>When doing so, a new icon appear at the bottom-right corner of the block. It will be the same, whatever the resize axis your specified:</p>
+<figure>
+  <img alt="The standard resize icon, at bottom-right corner" height="32" loading="lazy" src="/media/articles/implementation-resizable-grid/3.webp" width="32">
+  <figcaption>The standard resize icon, at bottom-right corner</figcaption>
+</figure>
+<p>Another side benefit of using it is that it will <strong>automatically remembers it new size </strong>once you modify it. Also, as a CSS feature, it implicitly propagates that size change to the parent layout. In the case of our grid example, it means that a <code>min-content</code> or a <code>1fr</code> can be implicitly changed to some greater of smaller pixels size, when the resizing occurs.</p>
+<h3 id="resizing-backwards">Resizing backwards</h3>
+<p>Now appears an issue we may not have foreseen: if we can only resize from the bottom-<em>right</em>, how can we resize the <em>left</em> position of this pane on the <em>right</em> side of the screen?</p>
+<p>The trick here is to reverse the direction of the horizontal flow: if the contents is assumed as flowing from right-to-left (like in arabic or hebrew languages), the resize UI will consistently display at the end of the flow, which becomes at left.</p>
+<pre><code class="language-scss">#comments {  
+  direction: rtl;  // right-to-left
+}</code></pre>
+<p>Ok cool, now the resize UI appears on the left, so that we now can resize toward that direction… but all the block content (text, etc) now displays this way 😱.</p>
+<p>To fix this, let’s distinguish the pane container from its contents:</p>
+<pre><code class="language-scss">#comments {  
+  direction: rtl;
+  
+  .comments-contents {
+    direction: ltr;     // left-to-right
+  }
+}</code></pre>
+<p>Now we have both of the benefits.</p>
+<h2 id="showing-and-hiding">Showing and hiding</h2>
+<p>The goal here is to change the default widths of the panes (<code>min-content</code>) with zero (to collapse them), depending on the switch state. To do so, let’s change them from constant to variables:</p>
+<pre><code class="language-scss">#parent-pane {
+  --settings-width: min-content;
+  --comments-width: min-content;
+
+  grid-template:
+    "header header header" 48px
+    "settings contents comments" 1fr
+    / var(--settings-width) 1fr var(--comments-width);
+  }
+}</code></pre>
+<p>Then, let’s add a bit of JavaScript to handle the switches clicks:</p>
+<pre><code class="language-ts">const settingsCheck = document.querySelector("#settings-check");
+const commentsCheck = document.querySelector("#comments-check");
+
+const parentPane = document.querySelector("#parent-pane");
+const settingsPane = document.querySelector("#settings");
+const commentsPane = document.querySelector("#comments");
+
+settingsCheck.onchange = (e) =&gt; {
+  parentPane.style.setProperty(
+    "--settings-width",
+    settingsCheck.checked ? "min-content" : "0"
+  );
+};
+
+commentsCheck.onchange = (e) =&gt; {
+  parentPane.style.setProperty(
+    "--comments-width",
+    commentsCheck.checked ? "min-content" : "0"
+  );
+};</code></pre>
+<p>Here is an example of the result:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/KwwxNpZ?default-tab=css%2Cresult" title="CodePen KwwxNpZ"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/KwwxNpZ">CodePen</a></p>
+  <figcaption>Resizable panes</figcaption>
+</figure>
+<p>Now in this example, the switch is a bit too «flip/flop»: we would like to have a smoother transition, in which the side panes collapse and expand progressively when hidden or shown. How can we do that?</p>
+<h2 id="transitions">Transitions</h2>
+<p>Such an improvement becomes tricky because transitions only work between <em>discrete</em> values. That means that we should set the exact widths of the columns: either <code>0</code> (to hide them) or any pixel value set by the user when resizing. Of course, we still want to values to never be below each panel’s <code>min-content</code>.</p>
+<p>To do so, we have to remember two things:</p>
+<p>First, we should <em>not</em> try to set the <code>width</code> of the <code>#settings</code>, <code>#contents</code> and <code>#comments</code> elements themselves, because what we want to control is the whole layout, not the individual elements (actually we never any size on the elements themselves). So the transition should apply on the grid columns:</p>
+<pre><code class="language-scss">#parent-pane {
+  transition: grid-template-columns 0.3s;
+}</code></pre>
+<p>Second, since we <em>already</em> created widths variables (<code>--settings-width</code> and <code>--comments-width</code> CSS properties), all we have to do is to use their values instead of the <code>min-content</code> “constant”:</p>
+<pre><code class="language-ts">let settingsWidth;
+let commentsWidth;
+
+settingsCheck.onchange = (e) =&gt; {
+  parentPane.style.setProperty(
+    "--settings-width",
+    settingsCheck.checked ? settingsWidth + "px" : "0"
+  );
+};
+
+commentsCheck.onchange = (e) =&gt; {
+  parentPane.style.setProperty(
+    "--comments-width",
+    commentsCheck.checked ? commentsWidth + "px" : "0"
+  );
+};</code></pre>
+<p>But where do the values of those <code>settingsWidth</code> and <code>commentsWidth</code> JS variables come from? We read them by observing the resizing of the panes:</p>
+<pre><code class="language-ts">const settingsObserver = new ResizeObserver((entries) =&gt; {
+  settingsWidth = entries[0].borderBoxSize[0].inlineSize;
+  parentPane.style.setProperty("--settings-width", settingsWidth + "px");
+});
+settingsObserver.observe(settingsPane);
+
+const commentsObserver = new ResizeObserver((entries) =&gt; {
+  commentsWidth = entries[0].borderBoxSize[0].inlineSize;
+  parentPane.style.setProperty("--comments-width", commentsWidth + "px");
+});
+commentsObserver.observe(commentsPane);</code></pre>
+<p>Now that should work… aside some glitches: because reading those values and setting them on the CSS variables triggers unwanted immediate UI updates. To make sure to have transitions visually occur only when hitting the switches, let’s disable the transition in the interim:</p>
+<pre><code class="language-ts">settingsCheck.onchange = (e) =&gt; {
+  parentPane.style.setProperty("--transition", "0.3s");
+  parentPane.style.setProperty(
+    "--settings-width",
+    commentsCheck.checked ? settingsWidth + "px" : "0"
+  );
+};
+commentsCheck.onchange = (e) =&gt; {
+  parentPane.style.setProperty("--transition", "0.3s");
+  parentPane.style.setProperty(
+    "--comments-width",
+    commentsCheck.checked ? commentsWidth + "px" : "0"
+  );
+};
+const settingsObserver = new ResizeObserver((entries) =&gt; {
+  settingsWidth = entries[0].borderBoxSize[0].inlineSize;
+  parentPane.style.setProperty("--transition", "0");
+  parentPane.style.setProperty("--settings-width", settingsWidth + "px");
+});
+const commentsObserver = new ResizeObserver((entries) =&gt; {
+  commentsWidth = entries[0].borderBoxSize[0].inlineSize;
+  parentPane.style.setProperty("--transition", "0");
+  parentPane.style.setProperty("--comments-width", commentsWidth + "px");
+});</code></pre>
+<p>Now everything is working fine. Here is an example of doing it:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/ZYYMqzx?default-tab=html%2Cresult" title="CodePen ZYYMqzx"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/ZYYMqzx">CodePen</a></p>
+  <figcaption>Toggling panes with transitions</figcaption>
+</figure>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

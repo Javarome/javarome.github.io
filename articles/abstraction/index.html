@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: Abstraction — Jérôme Beau</title>
+  <meta content="Abstractions are everywhere, even for those who dislike them: what makes a good one, and when to introduce it." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/abstraction/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: Abstraction" property="og:title">
+  <meta content="Abstractions are everywhere, even for those who dislike them: what makes a good one, and when to introduce it." property="og:description">
+  <meta content="https://javarome.com/articles/abstraction/" property="og:url">
+  <meta content="https://javarome.com/media/articles/abstraction/1.webp" property="og:image">
+  <meta content="2024-06-29" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: Abstraction</h1>
+<p class="post-subtitle">Some say it’s a big word, but “big word” is an abstraction</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-29">June 29, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Bason, Ralph: “Abstraction”, 1950" height="801" loading="lazy" src="/media/articles/abstraction/1.webp" width="1200">
+  <figcaption>Bason, Ralph: “Abstraction”, 1950</figcaption>
+</figure>
+<p>You live with them. Abstractions are everywhere around you or, should we say, inside you. Even people who don’t like abstractions are using them, if not only through the use of programming concepts like procedures/<strong>functions</strong>/routines or <strong>objects</strong>. Because abstraction helps to manage complexity.</p>
+<p>But of course most of the time “abstraction” refers to business or UI concepts. It can be a button, or a user.</p>
+<h2 id="what">What</h2>
+<h3 id="the-good">The good</h3>
+<p>But what is a “good” abstraction? That is a common question asked by newcomers to object-oriented programming, for instance: they are afraid of designing a concept “incorrectly”, whereas there is <strong>no absolute bad answer</strong>. The “good” abstraction is the one that allows you to correctly represent a actor of your problem and your solution.</p>
+<figure>
+  <img alt="There is no “right” abstraction over another. Each of the ones above may be perfectly valid to fit with a different need." height="374" loading="lazy" src="/media/articles/abstraction/2.webp" width="791">
+  <figcaption>There is no “right” abstraction over another. Each of the ones above may be perfectly valid to fit with a different need.</figcaption>
+</figure>
+<p>So there can be multiple good (and different) abstractions <em>bearing the same name</em>, but <em>each differently suited to a specific need</em>. There is no single way to represent a chair, a car, a button, or a user, since an abstraction is designed to suit to a <em>use case</em> with a given context.</p>
+<h3 id="the-bad">The bad</h3>
+<p>That doesn’t mean that designing <em>any</em> abstraction will fit well with your need, though. You should care about designing it to meet your requirements and no more.</p>
+<p>But even a concept meeting your requirements could be overly complex. If you implement a car as a single, monolithic concept for instance, you will have a hard time replacing a defecting carburetor, for instance. It will also be difficult to <a href="/articles/project-testing/">test</a> only the carburetor without <a href="/articles/project-testing/">testing</a> the whole car.</p>
+<p>So you get it, abstraction <strong>granularity</strong> is important. You should care about <a href="/articles/design-srp/">not designing concepts which handle multiple concerns</a>, which are usually bad abstractions.</p>
+<h2 id="when">When?</h2>
+<p>Actually, you’re doing it all the time. Because <strong><em>pattern</em></strong><em> detection </em>is a natural brain reflex to look for <em>similarities</em> with what you already know. As soon as you find some, you start building a <strong>concept</strong> out of it.</p>
+<p>But that’s what occurs in your mind. When it’s about developing software concepts, some developers will sometimes prefer to <em>duplicate</em>: copy and paste code, either because of <strong>laziness</strong> for refactoring, <strong>time pressure</strong>, or a because of a red alert 🚨 coming to their mind (a distortion of <a href="https://en.wikipedia.org/wiki/You_aren%27t_gonna_need_it">YAGNI</a> called “premature abstraction”), or both.</p>
+<p>However, usually, they should.</p>
+<h2 id="why">Why</h2>
+<p>As soon as you start to <em>repeat yourself</em>, you should apply the <a href="https://en.wikipedia.org/wiki/Don%27t_repeat_yourself">DRY</a> principle, to benefit from:</p>
+<ul>
+  <li><strong>less code</strong> (and so less bugs) since you are factorizing/removing duplication;</li>
+  <li><strong>less complexity</strong> (because a matter is at a <em>single place</em> which hides/encapsulates its own implementation complexity and only expose a public interface);</li>
+  <li><strong>more flexibility</strong> by allowing different implementations of the same single concept/interface;</li>
+  <li>a <strong>single source of truth</strong> (and so less synchronization issues, by using a single <em>reference</em> instead of duplicates);</li>
+  <li>a <strong>reusable</strong> concept.</li>
+</ul>
+<h2 id="how">How</h2>
+<p>At the implementation stage, you need language primitives to forge abstractions. They can built from:</p>
+<ul>
+  <li><strong>functions</strong></li>
+  <li>data <strong>structures</strong></li>
+  <li>objects <strong>interfaces </strong>preferably over concrete classes, since the concept is usually about a usage <em>contract</em>, not a specific implementation.</li>
+  <li><strong>other abstractions</strong>, since the power of abstractions is to be reused. Most abstractions are <a href="https://en.wikipedia.org/wiki/Object_composition">composed</a> (or aggregated) from others.</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>Abstractions allows you to:</p>
+<ul>
+  <li><strong>make sure your design is clean</strong>: define a clear and simple contract that doesn’t depend on what it shouldn’t.</li>
+  <li><strong>support alternative implementations </strong>without repeating yourself, you can’t forget fixing it in multiple places. This improves maintainability/robustness/readability.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

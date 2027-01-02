@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Errors — Jérôme Beau</title>
+  <meta content="From error codes to exceptions: classifying errors, handling them at the right level and keeping them easy to debug." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-errors/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Errors" property="og:title">
+  <meta content="From error codes to exceptions: classifying errors, handling them at the right level and keeping them easy to debug." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-errors/" property="og:url">
+  <meta content="https://javarome.com/media/articles/implementation-errors/1.webp" property="og:image">
+  <meta content="2024-07-05" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Errors</h1>
+<p class="post-subtitle">Sh*t happens, but how should you handle it?</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-07-05">July 5, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>There are many reasons why things might not work as expected, as each of these should be handled differently.</p>
+<h2 id="the-raise-of-exceptions">The raise of exceptions</h2>
+<p>At the beginning were <strong>error codes</strong>. Programs, typically written in <a href="https://en.wikipedia.org/wiki/C_%28programming_language%29">C</a>, were returning <code>-1</code> or some other code that ought to be interpreted, then actioned upon. However this had several limitations:</p>
+<ul>
+  <li><strong>information was scarce</strong>: carrying more info about what did fail, why, etc. required more code to add, once in a while;</li>
+  <li><strong>not handling was possible:</strong> if you didn’t think about looking at the returned error code, you might <em>miss</em> the error notification, or miss to notify callers about it.</li>
+</ul>
+<p>To fix this, exceptions were invented as objects which:</p>
+<ul>
+  <li>could <strong>hold any amount of data</strong> about the error and its context, recommendations for fixing it, etc;</li>
+  <li>could be part of a <strong>hierarchy</strong> of errors, thus allowing to handle a whole <em>family</em> of errors consistently;</li>
+  <li>were “thrown” (or “raised”) to be <strong>automatically propagated</strong> up to the hierarchy of callers, who might choose to “catch” them or not.</li>
+  <li>could be <strong>declared</strong> as potentially thrown by some function, so that the callers would be aware as to what to handle, or even be <em>required</em> to handle them (a.k.a. “checked exceptions”).</li>
+</ul>
+<p>This occurred as early in the 1960s and was implemented in <a href="https://en.wikipedia.org/wiki/Lisp_%28programming_language%29">LisP</a> then the robust <a href="https://en.wikipedia.org/wiki/Ada_%28programming_language%29">Ada</a>, <a href="https://en.wikipedia.org/wiki/C%2B%2B">C++</a>, Borland’s <a href="https://en.wikipedia.org/wiki/Object_Pascal">Object Pascal</a>, <a href="https://en.wikipedia.org/wiki/Java_%28programming_language%29">Java</a> in the 1990s and many others, including todays’ JavaScript <code>Error</code>s.</p>
+<h2 id="taxonomy">Taxonomy</h2>
+<p>Speaking of hierarchy, the first split between the population of errors is between:</p>
+<ul>
+  <li>the ones <strong>you expect</strong>, which you can handle early;</li>
+  <li>the ones <strong>you didn’t expect</strong> (a stack overflow, a memory shortage, an illegal argument, etc.) which, because you didn’t anticipated how to handle them, may end up interrupting the whole process or have other nefarious implications.</li>
+</ul>
+<p>And you must handle both.</p>
+<figure>
+  <img alt="Java errors hierarchy, where “checked” errors require to be handled. The “Error” family is not expected (and so not checked) but fatal" height="491" loading="lazy" src="/media/articles/implementation-errors/1.webp" width="729">
+  <figcaption>Java errors hierarchy, where “checked” errors require to be handled. The “Error” family is not expected (and so not checked) but fatal</figcaption>
+</figure>
+<p>Another dimension of errors is their criticality. Some errors:</p>
+<ul>
+  <li>are <strong>recoverable</strong>, which means that re-trying the operation (automatically or by user request) might eventually succeed;</li>
+  <li><strong>cannot be recovered</strong>, i.e. they are fatal.</li>
+</ul>
+<p>You’ll probably want to notify recoverable errors as “warnings” rather than errors, then.</p>
+<h3 id="business-hierarchy">Business hierarchy</h3>
+<p>Now this system errors taxonomy is just aimed to be the <em>base</em> of your error types. Many developers don’t care about extending it with their own error types, and keep on just using the existing ones:</p>
+<pre><code class="language-ts">if (!handler) {
+  throw new Error(`No handler found for ${format} in registry`);
+}</code></pre>
+<p>Using such code, there’s no much you can do:</p>
+<pre><code class="language-ts">try {
+  registry.get(format) 
+} catch (e) {
+  console.error(e)
+}</code></pre>
+<p>This has several drawbacks, though:</p>
+<ul>
+  <li>the message uses one single language only;</li>
+  <li>there is no error data aside the message (would you parse it?)</li>
+  <li>the error is not easily distinguishable from other errors (same type as system errors).</li>
+</ul>
+<p>Alternatively, defining your own error types provides an abstraction than you can benefit from:</p>
+<pre><code class="language-ts">class MyAppError extends Error {
+
+  constructor(message, rootCause = undefined) {
+    super(message)
+    this.cause = rootCause
+  }
+}</code></pre>
+<pre><code class="language-ts">class HandlerNotFoundError extends MyAppError {
+
+  constructor(format) 
+    super(`No handler found for ${format} in registry`)
+  }
+}</code></pre>
+<pre><code class="language-ts">if (!handler) {
+  throw new HandlerNotFoundError(format);
+}</code></pre>
+<p>Using this new code, you can now leverage error type and data:</p>
+<pre><code class="language-ts">try {
+  registry.get(format) 
+} catch (e) {
+  if (e instanceof MyAppError) {
+     if (e instanceof HandlerNotFoundError) {
+        console.error(`Gestionnaire non trouvé pour le format "${e.format}"`)
+     } else {
+        console.error("Business error:", e)
+     }
+  } else {
+    console.error(e) 
+  }
+}</code></pre>
+<h2 id="handling">Handling</h2>
+<p>We saw previously the benefits of exceptions and you should of course go for them instead of error codes. Now, what should you do and avoid about them?</p>
+<h3 id="app-level-handler">App-level handler</h3>
+<p>Whether you’re on the front or back end, exceptions you didn’t expect will end up reaching the root call of your app, and some last-resort handler should be there to catch them.</p>
+<p>This could be some hardcoded code in your main file, but you’d probably benefit from encapsulating its handling into dedicated software item, so that you can easily <a href="/articles/project-testing/">test</a> it.</p>
+<h3 id="displaying">Displaying</h3>
+<p>Now that the exception has been thrown, it’s time to report them. To do so:</p>
+<ul>
+  <li><strong>Don’t display messages directly from them</strong>. Most exceptions are design to hold one, but this can only be some “default”, internal message for logs. The actual messages displayed to the user should be inferred from the exception itself (typically an error code in it), if only because those messages should be internationalized.</li>
+  <li><strong>include a display target</strong> in them: not all errors are meant to be reported in the same place (the console, a web page, a popup, a monitoring system like <a href="https://sentry.io/welcome/">Sentry</a>, a combination of all this, etc.). This could be inferred from the exception type, but one size doesn’t fit all and he most revelant place to decide where an error should display is probably the throwing place.</li>
+  <li><strong>use criticality channels</strong> such as the usual info/warn/error/debug levels, which will allow to tune information details when debugging. Notably, you will not enable the same channels in development or production environments.</li>
+  <li><strong>always display something</strong>, at worse as a debug log; otherwise you might never realize that something went wrong.</li>
+</ul>
+<h3 id="patterns-anti-patterns">Patterns &amp; anti-patterns</h3>
+<ul>
+  <li><strong>never absorb errors</strong> as stated above. Doing something like <code>catch (e) { // Do nothing }</code> is called “absorbing” errors on the premise that “you know this is ok” because you think you know what <code>e</code> will <em>always</em> be. Instead, at worse log what e is, at the debug level if you will.</li>
+  <li>it’s perfectly <strong>fine to catch an error in order to re-throw another</strong>, more high-level error instead. However, re-throwing the <em>same</em> error is a smell, since it means the error management is split in several places.</li>
+  <li><strong>Using a </strong><a href="/articles/design-context/"><strong>context object</strong></a><strong> to customize error handling</strong> can be powerful. For instance, delegating error handling to the context of a form might display form errors instead of bubbling up to the app root call.</li>
+  <li><strong>Don’t try to acquire a resource and use it in the same </strong>block. <a href="/articles/refactoring-resource-management/">This leads to overly complex and faulty code</a>.</li>
+  <li><strong>don’t use exceptions for normal flow</strong>. Aside the fact that, depending on the language, they be may be less performant than conditional checks, this would trigger exception breakpoints or system/libraries handlers (sending them to <a href="https://sentry.io/welcome/">Sentry</a> for instance) and biasing your error metrics, whereas normal handling would have not.</li>
+</ul>
+<h2 id="debugging">Debugging</h2>
+<p>Hopefully logging is not the only way to track errors. Debugging can help a lot more than that. I’m always amazed on many developers still rely on logs exclusively, without beneficing of breakpoints (including conditional or exception-triggerred), variables evaluations/edition or call stack navigation.</p>
+<p>There is also some coding habits that help or not the debugging activity per se:</p>
+<ul>
+  <li><strong>avoid multiple returns</strong> in a function. This can be tempting, but leaving a function early (aside exceptions) might keep you wondering why your late breakpoint is never reached.</li>
+  <li><strong>use different messages</strong> for different problems: this might sound obvious but, as stated above, “Could not fetch data” might have different causes. The root cause (now available <a href="https://caniuse.com/mdn-javascript_builtins_error_cause">in browsers</a> and since <a href="https://nodejs.org/fr/blog/release/v16.9.0#error-cause">Node 16.9</a>) or error code, if specified, may help to discriminate, but basically not having two exceptions with the same message in your codebase will help you a lot to quickly track down the origin of a problem.</li>
+  <li><strong>display the calling context</strong> of an error, since the same error might occur at different places of a software. Just seeing a message might not be enough to track down where the error is occurring. This will typically be done by displaying the stack trace, but sometimes adding business context in logs will help. This would also help filtering to discard significant amounts of useless logs when hunting down a problem.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

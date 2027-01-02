@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>JavaScript: Modules — Jérôme Beau</title>
+  <meta content="AMD, CommonJS, UMD, ES modules: how JavaScript got into such a mess, and why ESM alone is now enough." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/javascript-modules/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="JavaScript: Modules" property="og:title">
+  <meta content="AMD, CommonJS, UMD, ES modules: how JavaScript got into such a mess, and why ESM alone is now enough." property="og:description">
+  <meta content="https://javarome.com/articles/javascript-modules/" property="og:url">
+  <meta content="https://javarome.com/media/articles/javascript-modules/1.webp" property="og:image">
+  <meta content="2025-01-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>JavaScript: Modules</h1>
+<p class="post-subtitle">A bedtime story that turned a nightmare, but ends well</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2025-01-25">January 25, 2025</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Let’s put it simply: <em>modules are a mess</em> in the JavaScript world. Not speaking about TypeScript, where it gets even messier. Try to mix both, and it becomes suffering. Why that?</p>
+<p>Actually this is more about the <strong>history</strong> of JavaScript than its latest choices and standards: over the years, different modules systems were developed for it: AMD (RequireJS), CommonJS, UMD, SystemJS, ES6. As a result, ensuring <strong>interoperability</strong> between them <em>became</em> a hell of a task.</p>
+<h2 id="what-s-a-module">What’s a module?</h2>
+<p>A set of software items such as functions, classes or even resources (files). Just like a class <strong>encapsulates</strong> methods or a big function can aggregate nested ones, it is way to <a href="/articles/abstraction/">abstract</a> a set of <strong>reusable</strong> components or services without publishing its internals.</p>
+<figure>
+  <img alt="Metal balls linked by rods, forming a network on a blue background." height="240" loading="lazy" src="/media/articles/javascript-modules/1.webp" width="400">
+</figure>
+<p>And, as anything that wraps, it implies:</p>
+<ul>
+  <li>a private/local <strong>scope</strong>, where your implementation details are isolated from unallowed access and name collision;</li>
+  <li>a list of <strong>exports</strong> that constitute the public contract with your users.</li>
+</ul>
+<h2 id="a-pattern">A pattern</h2>
+<p>In the beginning, there was nothing, so the only way to have modules was to implement them by yourself. A first naive approach could be to reduce it as an <strong>object</strong> providing the expected API. For instance:</p>
+<pre><code class="language-ts">var myModule = {
+  internalVar = "intern"
+  internalFunc: function(params) {
+    // use internalVar
+  }
+  apiFunc1: function () {
+    internalFunc(null)
+  }  
+  apiFunc2: function (params) {
+    internalFunc(params)
+  }
+} 
+result1 = myModule.apiFunc1()
+result  = myModule.internalFunc()  // Works but shouldn't be allowed</code></pre>
+<p>Here <code>internalFunc</code> is accessible whereas it shouldn’t. Since there were no property access modifiers (later TypeScript would feature <code>private</code>, <code>protected</code>, <code>public</code> modifiers, an the <code>#</code> private field prefix would finally land in JS), there was no proper way to encapsulate/hide such internal members.</p>
+<p>In order to properly hide such a hand-crafted module internals, <a href="https://groups.google.com/g/comp.lang.javascript/c/eTzWVa1W_pE/m/N9lnvRG9WJ8J?pli=1">Richard Cornford</a> and others (then later <a href="https://www.crockford.com/javascript/private.html">Douglas Crockford</a>) recommended in 2003 to encapsulate them as a <em>scoping</em> <strong>function</strong> so it inherently hides (scopes) its local (private) variables:</p>
+<pre><code class="language-ts">var MyModule = function() {
+  var internalFunc = function (params) {
+    // ...
+  }
+  function apiFunc1 () {
+    // ...
+  }  
+  function apiFunc2 (params) {
+    // ...
+  }
+  return {  // The public part
+    apiFunc1: apiFunc1,
+    someApi: apiFunc2  // Change name
+  }
+}
+var myModule = MyModule()
+result1 = myModule.apiFunc1()
+result  = myModule.internalFunc()  // Does not exist</code></pre>
+<p>There are a few variations of this, such as:</p>
+<ul>
+  <li><strong>inlining</strong> functions’ code directly in the returned public object: <code><strong>return { </strong><br> apiFunc1: function () { ... },<br> someApi: function (params) { ... }<br><strong>}</strong></code></li>
+  <li><strong>an anonymous closure</strong> <code>var myModule = function() { ... } <strong>()</strong></code> which invokes the function just after declaring it. This warrants the module instance as a <a href="https://en.wikipedia.org/wiki/Singleton_pattern">singleton</a>.</li>
+  <li><strong>module export</strong>: instantiating the returned module object first, then populating it: <code>var<strong> module = {}<br>module.apiFunc1 </strong>= apiFunc1()<br><strong>return module</strong></code></li>
+</ul>
+<p>This pattern was implemented in a number of JavaScript frameworks, like <a href="https://dojotoolkit.org/">Dojo</a>, Sencha’s <a href="https://www.sencha.com/products/extjs/">ExtJS</a>, <a href="https://jquery.com/">JQuery</a> and notably Yahoo’s <a href="https://clarle.github.io/yui3/">YUI library</a> by Eric Miraglia.</p>
+<h3 id="dependencies">Dependencies</h3>
+<p>Now what if such a module depends on other things, i.e. needs to import other modules? Just provide them as parameters to the scoping function:</p>
+<pre><code class="language-ts">var MyModule = function(dep1, dep2) {
+  var internalFunc = function (params) {
+    return dep1(params).dep2()
+  }
+  // ...
+}
+var myModule = MyModule(dep1, dep2)</code></pre>
+<p>However, all of this was <em>synchronous</em>, which didn’t suit well the <em>browser</em> environment, where you don’t want to block rendering.</p>
+<h2 id="amd">AMD</h2>
+<p>In order to handle the loading of dependencies in a <em>dynamic</em> and <strong>asynchronous</strong> way, <em>Asynchronous Module Definition</em> was proposed a few years later. It got traction on the front end, with <a href="https://requirejs.org/">RequireJS</a> (initially RunJS, created in 2009 by James Burke, a <a href="https://dojotoolkit.org/">Dojo</a> developer) being the most popular implementation of it, and this looked like this:</p>
+<pre><code class="language-ts">define(
+  ["dependency1", "dependency2"], 
+  function (dep1, dep2) {  // Injection
+    function privateFunction() {
+      // ...
+    } 
+    function apiFunc1() {
+      dep1()
+    }  
+    function apiFunc2() {
+      dep2()
+      privateFunction()
+    }
+    return {
+      apiFunc1: apiFunc1
+      someApi: apiFunc2
+    }
+  }
+)</code></pre>
+<p>Basically, the AMD <code>define()</code> API allows you to declare your module with the following parameters:</p>
+<ul>
+  <li>the names (as strings) of its <strong>dependencies</strong></li>
+  <li>a callback function which will receive those dependencies, once loaded.</li>
+</ul>
+<p>This is an API that Angular 1.x developers will find familiar, as it was used for the initial module system of this <a href="/articles/design-noframework/">framework</a>.</p>
+<h2 id="commonjs">CommonJS</h2>
+<p>On the back end, <a href="https://requirejs.org/docs/commonjs.html">CommonJS</a> was an effort to provide a module system to JavaScript servers. It used a style you may be familiar with if you’re written anything for <a href="https://nodejs.org/">NodeJS</a> (which used a slight variant) a few years ago.</p>
+<p>You didn’t see it when developing your module but at runtime, under the hood, CommonJS <strong>loaders</strong> wrapped any module code into a function (thus providing <em>isolation</em> through the function <em>scope</em>), like this:</p>
+<pre><code class="language-ts">function (exports, require, module, __filename, __dirname) {
+  // code of your module
+}</code></pre>
+<p>This is why variables/functions such as <code>require()</code>, <code>exports</code>, <code>module</code>, <code>__dirname</code>, etc. are magically known in any module code:</p>
+<pre><code class="language-ts">var dep1 = require("dep1")
+var dep2 = require("dep2")
+
+function internalFunc() {}
+function apiFunc1() {
+  dep1(__dirname)
+} 
+function apiFunc2() {
+  dep2()
+}
+
+module.exports = {
+  apiFunc1: apiFunc1,
+  someApi: apiFunc2,
+}</code></pre>
+<p>But there was more to it: for the first time, it allowed an isomorphic module API between the back and the front ends, thanks to <a href="https://browserify.org/">Browserify</a>, a tool which converted NodeJS modules into browser-compliant (ES) modules.</p>
+<h2 id="umd-uglify-amd-commonjs">UMD = uglify (AMD + CommonJS)</h2>
+<p>Things were starting to become complex though, since two systems, AMD and CJS, were competing as the reference module system for JavaScript. As an attempt to abstract those differences, the <a href="https://github.com/umdjs/umd">Unified Module Definition</a> was invented. It was implemented as an Immediately Invoked Function Expression (IIFE) which could handle both:</p>
+<pre><code class="language-ts">(function (root, factory) {
+  if (typeof define === "function" &amp;&amp; define.amd) {
+    // AMD
+    define(["jquery", "underscore"], factory);
+  } else if (typeof exports === "object") {
+    // Node, CommonJS-like
+    module.exports = factory(require("jquery"), require("underscore"));
+  } else {
+    // Browser globals (root is window)
+    root.returnExports = factory(root.jQuery, root._);
+  }
+})(this, function ($, _) {
+  // methods
+  function a() {}  // private because it's not returned (see below)
+  function b() {}  // public because it's returned
+  function c() {}  // public because it's returned
+
+  // exposed public methods
+  return {
+    b: b,
+    c: c,
+  };
+});</code></pre>
+<p>Of course, while this worked, not many module authors would agreed to write their module this way. Even when generated, this introduced a third module format to choose among.</p>
+<h2 id="es-modules">ES Modules</h2>
+<p>Standards came at the rescue with EcmaScript Modules (ESM). We had to wait for <strong>ES2015</strong> (a.k.a. ES6 or “JavaScript 6”) to have them land officially, so <a href="https://github.com/systemjs/systemjs">SystemJS</a> showed up as a kind of polyfill to provide them in the interim, from the existing other module formats.</p>
+<p>ESM use the following syntax:</p>
+<pre><code class="language-ts">import something from "someModule"</code></pre>
+<p>or, from browser’s HTML:</p>
+<pre><code class="language-html">&lt;script type="module" src="someModule.mjs"&gt;&lt;/script&gt;</code></pre>
+<p>or, from a <code>package.json</code>:</p>
+<pre><code class="language-json">{
+  "name": "my-module",
+  "type": "module",
+  "main": "someModule.js",
+  "exports": {
+    "something": "./SomeThing.js"
+  }
+}</code></pre>
+<p>At this time, we started to see some light at the end of the tunnel. But still, we had to make our way out of it, now copying with <em>four</em> formats of modules:</p>
+<ul>
+  <li><strong>Authors</strong> still feared to loose users if they didn’t provide their module in every possible format, because adoption was still fragmented.</li>
+  <li><strong>Users</strong> struggled to find the right format to use, and honestly most of them didn’t understand much about them and their differences. They just wanted to use a library and “make it work”.</li>
+</ul>
+<h3 id="node">Node</h3>
+<p>The above <code>package.json</code> definitions is typical from NodeJS, the reference standalone/server engine for JavaScript (now with competitors such as <a href="https://deno.com/">deno</a> then <a href="https://bun.sh/">bun</a>). Node historically used the CommonJS module system, with ESM becoming a more and more popular standard, it had to find a way to:</p>
+<ul>
+  <li><em>load</em> ESM modules</li>
+  <li>resolve .<code>js</code>files as either CommonJS modules or ESM.</li>
+</ul>
+<p>It started to support it in three ways:</p>
+<ol>
+  <li>by <strong>using the </strong><code><strong>.mjs</strong></code><strong> file extension</strong> to denote ESM module, starting experimentally in 2018 (in its version 8.5)</li>
+  <li>by specifying <code><strong>"type": "module"</strong></code><strong> in </strong><code><strong>package.json</strong></code> (starting with version 12) to load <code>.js</code> files as ESM modules (through a command-line flag until 12.17). As for any module, you can then define what its <code>"exports"</code>.</li>
+  <li>by specifying the <code><strong>--input-type=module</strong></code> as a CLI argument.</li>
+</ol>
+<p>The last two options being overridden if you use a <code>.cjs</code> extension.</p>
+<h3 id="fesm">FESM</h3>
+<p>However resolving a chain of ESM imports can be tricky, and you’d want to avoid doing this at runtime. To avoid impairing loading performance, Angular 4+ devised Flat ESM (FESM), which basically merged/flattened the sum of static imports into a single file to <a href="https://github.com/angular/angular/blob/master/CHANGELOG.md#flat-es-modules-esm">help tree-shaking, help reduce the size of your generated bundles, and speed up build, transpilation, and loading in the browser in certain scenarios</a>.</p>
+<h3 id="dynamic-imports">Dynamic imports</h3>
+<p>While ESM was gaining momentum, ES2020 (ES11) brought a further sophistication which both boosted it and raised new (async) issues: the ability to load a module dynamically, at runtime. This would allow conditional loading, such as:</p>
+<pre><code class="language-ts">if (secure) {               // Must be the case in prod
+  crypto = window.crypto
+  console.log("Secure env, using window.crypto=", crypto)
+} else {
+  const { Crypto: PeculiarCrypto } = await import("@peculiar/webcrypto")
+  crypto = new PeculiarCrypto()
+  console.log("Non-secure env, using PeculiarCrypto=", crypto)
+}</code></pre>
+<p>or lazy loading, such as:</p>
+<pre><code class="language-ts">edit: async (data) =&gt; {
+  const { EditPage } = await import("edit/EditPage")
+  editPage = new EditPage(data)
+}</code></pre>
+<p>In browsers, this implies that modules code is fetched though HTTP calls. JS app builders could compile such calls and relevant chunks to be loaded, but would have a harder guess devising which file chunk to prepare for variable imports or, should I say, imports with variables:</p>
+<pre><code class="language-ts">async loadMessages(lang) {
+  const { default: msg } = await import(`./i18n/messages_${lang}`)
+  this.messages = msg 
+}</code></pre>
+<p>To fine tune such loading, you’ll want to fallback with code using constant values, if they are known:</p>
+<pre><code class="language-ts">async loadMessages(lang) {
+  switch (lang) {
+     case 'fr':
+       const { default: msg } = await import(`./i18n/messages_fr`)
+       this.messages = msg 
+       break;
+    case 'en':
+    default:
+       const { default: msg } = await import(`./i18n/messages_en`)
+       this.messages = msg
+  }
+}</code></pre>
+<h2 id="typescript">TypeScript</h2>
+<p>As you probably know, TypeScript is just a different way to write JavaScript, since its “compiler” converts the <code>.ts</code> code into JavaScript code according a TS configuration. TS modules look the same as ESM. For example:</p>
+<pre><code class="language-ts">import dep1 from "dep1"
+
+function apiFunc1() {
+  dep1()
+} 
+
+export default const = {
+  apiFunc1: apiFunc1
+}</code></pre>
+<p>Nothing much different from what standard JavaScript can do today. However, using the old CJS <code>require()</code> remains allowed:</p>
+<pre><code class="language-ts">var dep2 = require("dep2")</code></pre>
+<p>And indeed, CommonJS remaining popular for some time, most developers used to configure their <code>tsconfig.json</code> to transpile those imports back to this CJS <code>require()</code> call format.</p>
+<p>This was configured using two properties of the <code>"compilerOptions"</code> of <code>tsconfig.json</code>:</p>
+<ul>
+  <li><code><strong>moduleResolution</strong></code>: Aside the historical <code>classic</code> resolution mode, you’ll use either <code>node</code> for CommonJS or <code>node16</code> / <code>nodeNext</code> for ESM since TypeScript 4.7.</li>
+  <li><code><strong>module</strong></code>: the compilation format for the modules, either <code>CommonJS</code> or ESM (<code>ES2015</code>, <code>ES2020, ES2022, ESNext</code>... but also <code>Node16</code>, <code>NodeNext</code>…)</li>
+</ul>
+<p>Depending on what you choose for that latest <code>module</code> property, this will result in:</p>
+<ul>
+  <li>Generating <code>require()</code> calls for each of your <code>import</code>s if you specify <code>"CommonJS"</code>. This will produce, for instance:</li>
+</ul>
+<pre><code class="language-ts">"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.twoPi = void 0;
+const constants_1 = require("./constants");
+exports.twoPi = constants_1.valueOfPi * 2;
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.twoPi = void 0;
+const constants_1 = require("./constants");
+exports.twoPi = constants_1.valueOfPi * 2;</code></pre>
+<ul>
+  <li>Generating (keeping) native <code>import</code> statements if you specify <code>"ES2015"</code> , <code>"ES2020"</code> (or <code>"ESNext"</code>). In such a case, make sure specify <code>"type": "module"</code> in your <code>package.json</code> to denote that you root module is an ESM (and so will be able to issue sub-imports).</li>
+</ul>
+<h3 id="absolute-paths">Absolute paths</h3>
+<p>By default, paths of import modules are relative to the importing one. This can be unconvenient for the reader when displaying only a partial path, or sometimes when you refactor and move files, depending on the cleverness of your IDE.</p>
+<p>To avoid this, TypeScript extensions such as <a href="https://www.npmjs.com/package/tsconfig-paths">tsconfig-paths</a> can help, through the <a href="https://www.typescriptlang.org/docs/handbook/module-resolution.html">path mapping</a> TS capability, to use arbitrary module paths (that doesn’t start with “/” or “.”).</p>
+<h3 id="execution">Execution</h3>
+<p>Specifying the format of modules to be generated is not enough for NodeJS to recognize them as such at runtime: you have to tell it which module <strong>loader</strong> it should use to run to execute your transpiled code properly:</p>
+<ul>
+  <li>if you run <strong>CommonJS</strong> code that uses <code>require()</code>, you can use any of:<code>ts-node</code> CLI, <code>node -r ts-node/register</code>, <code>NODE_OPTIONS="ts-node/register" node</code> or <code>require('ts-node').register({/* options */})</code></li>
+  <li>if you run <strong>ESM </strong>code (experimental), you must use:<br><code>node --loader ts-node/esm</code> or <code>NODE_OPTIONS="--loader ts-node/esm" node</code>.</li>
+</ul>
+<h2 id="stylesheets">Stylesheets</h2>
+<p>The <code>import</code> ESM/TS statement is actually not limited to JavaScript code modules. You can actually import any file, provided the MIME type is expected. A typical need aside <code>.js</code> files is the load of <code>.json</code> , <code>.html</code> or <code>.css</code> files (in order to lazy-load style with components). For instance:</p>
+<pre><code class="language-ts">import myComponentStyle from './myComponent.css'</code></pre>
+<p>As the imported contents will typically result in module objects in memory, even if not JS-originated, these would be called <a href="https://github.com/tc39/proposal-json-modules">JSON modules</a>, “HTML modules” or <a href="https://github.com/css-modules/css-modules">CSS modules</a>. This is also why you might want to follow the <code>mystyle.module.css</code> naming convention.</p>
+<p>This can be done natively, or through tools.</p>
+<h3 id="native-custom-import">Native custom import</h3>
+<p>By default this will not be understood by browsers, which assume imports to deliver code…</p>
+<pre><code class="language-text">Failed to load module script: Expected a JavaScript module script but the server responded with a MIME type of "text/css".</code></pre>
+<p>…unless you specify the proper <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import/with">import attributes</a>:</p>
+<pre><code class="language-ts">import myComponentStyle from './myComponent.css' with { type: "css" }</code></pre>
+<p>However this syntax is not supported by Firefox, so you might want to use a safer tool transpilation for that.</p>
+<h3 id="imports-transpilation">Imports transpilation</h3>
+<p>Delegating imports parsing to tools can actually provide more benefits than support on most platforms. It can also bring support for more formats (<code>.scss</code>, raw text…) and behaviors (such as resolving sub-imports or not).</p>
+<p>Such tools can be:</p>
+<ul>
+  <li>Webpack, which has plugins to load <code>.scss</code> for instance;</li>
+  <li>a modern build tool like <a href="https://vite.dev/">ViteJS</a>, which supports a number of import flavors: you can import <a href="https://vite.dev/guide/assets.html#importing-asset-as-url">images URLs</a>, etc.</li>
+  <li>the TypeScript compiler (<code>tsc</code>), provided you declared it in your global types declaration file (<code>Globals.d.ts</code>):</li>
+</ul>
+<pre><code class="language-ts">declare module "*.module.css"
+declare module "*.module.scss"</code></pre>
+<p>Note that those tools could also help for CSS <code>@import</code>s.</p>
+<h2 id="tools">Tools</h2>
+<h3 id="build">Build</h3>
+<p>Build tools aim to optimize your code for:</p>
+<ul>
+  <li><strong>production</strong> by bundling your modules in an optimized way (through merging and minification). Examples are <a href="https://rollupjs.org/">Rollup</a>.</li>
+  <li><strong>development</strong> by providing quick Hot Module Replacement (HMR). Examples are <a href="https://vite.dev/">ViteJS</a> (which uses Rollup under the hood)</li>
+</ul>
+<p>Those tools do a great job allowing to import virtually anything from a JS/TS file: other code, but also CSS or any other file (HTML or whatever) actually, just by looking at import statements in your sources.</p>
+<h3 id="circular-dependencies">Circular dependencies</h3>
+<p>As soon as you have dependencies (through imports), you may create circular dependencies and sometimes load failures. Some tools such as <a href="https://github.com/pahen/madge">madge</a> or the even better <a href="https://github.com/acrazing/dpdm#readme">dpdm</a> will help you debug this.</p>
+<h3 id="publication">Publication</h3>
+<p><a href="/articles/deploy-publishing-a-package/">Your own modules can be published</a> in a package registry. This can be the default <a href="https://www.npmjs.com/">npmjs</a>, cloud registries (<a href="https://cloud.google.com/artifact-registry/docs/nodejs/manage-packages?hl=fr">GCP Artifact registry</a>, <a href="https://aws.amazon.com/fr/codeartifact/">AWS Code Artifact</a>, etc.) or even your own private registry (<a href="https://verdaccio.org/">Verdaccio</a> for instance).</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Modules have been a mess in JavaScript, with authors packaging up to four different formats to make sure to match every users contraints.</p>
+<p>Hopefully, the ESM standard has reached a large adoption, thus simplifying and boosting capabilities of modules in modern apps. So don’t feed the hell and keep stopping using and building other module formats: use ESM everywhere you can, and only that.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

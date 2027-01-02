@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Static or not static? — Jérôme Beau</title>
+  <meta content="From global variables to modules, what static code really costs (mocking, hidden dependencies, security) and the few cases where it is legitimate." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-static-or-not-static/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Static or not static?" property="og:title">
+  <meta content="From global variables to modules, what static code really costs (mocking, hidden dependencies, security) and the few cases where it is legitimate." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-static-or-not-static/" property="og:url">
+  <meta content="https://javarome.com/media/articles/implementation-static-or-not-static/1.webp" property="og:image">
+  <meta content="2026-07-30" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Static or not static?</h1>
+<p class="post-subtitle">this.isTheQuestion</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2026-07-30">July 30, 2026</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Bob was doomed to stay static, watching Alice choose her context at will, from carriage to carriage." height="768" loading="lazy" src="/media/articles/implementation-static-or-not-static/1.webp" width="1408">
+  <figcaption>Bob was doomed to stay static, watching Alice choose her context at will, from carriage to carriage.</figcaption>
+</figure>
+<p>In the beginning, everything was static. The only way to program was to use pointers jumping from one memory address to another, and data was accessed from such addresses, found in CPU registries.</p>
+<pre><code class="language-text">mov ax, [1234h]   ; Load from fixed memory address into AX  
+add ax, 1         ; Increment AX  
+mov [1236h], ax   ; Store into another fixed address  
+jmp 0100h         ; Jump to absolute address (static control flow)</code></pre>
+<p>Then came <strong>labels</strong>, an <a href="/articles/abstraction/">abstraction</a> of those addresses, that could be referenced by a <a href="/articles/programming-naming/">name</a>. This allowed executing code or accessing data through <strong>routines</strong> and <strong>variables</strong> names, respectively. But none of them had a <strong>scope</strong>: they were all “<strong>global</strong>” variables, as we call them today. Or had they?</p>
+<pre><code class="language-text">mov ax, [data1]   ; Load value from variable name  
+add ax, 1         ; Increment  
+mov [data2], ax   ; Store into another variable  
+jmp routine       ; Jump using a label (named routine)</code></pre>
+<p>And the same idea was applied to higher-level languages:</p>
+<pre><code class="language-text">LET A = 1  
+GOSUB PRINTVAL  
+END  
+  
+PRINTVAL: PRINT A : RETURN</code></pre>
+<h2 id="the-rise-of-scopes">The rise of scopes</h2>
+<p>When such routines became <strong>procedures</strong> with <strong>parameters</strong>, those arguments were considered <strong>“local” variables</strong>, that would only live (have an allocated address) for the time of the execution: they were accessible only for the <strong>scope</strong> of this procedure:</p>
+<pre><code class="language-pascal">procedure IncAndPrint(x: integer);  
+begin  
+  writeln(x + 1);  
+end;</code></pre>
+<p>This was the first scoping (using the stack), but the procedures — or functions, for the returning-value flavor — were still themselves in the <strong>global scope</strong>.</p>
+<p>Then came <a href="/articles/javascript-modules/"><strong>modules</strong></a> (or packages, or units, depending on the language) to allow better organization by <em>scoping</em> those variables and functions inside them: the <em>same</em> identifier (variable or function name) could be used in different modules, each with its own different implementation and semantics:</p>
+<pre><code class="language-pascal">unit MathStuff;
+
+var Value: integer;
+
+procedure DoIt; begin writeln('Math=', Value); end;
+end.</code></pre>
+<pre><code class="language-pascal">program Demo;
+
+uses MathStuff;
+
+begin
+  Value := 42;
+  DoIt;
+end.</code></pre>
+<p>However, you can only have <em>one instance</em> of a module. Even today, with <a href="/articles/javascript-modules/">JavaScript modules</a>:</p>
+<pre><code class="language-ts">export let value = 0;  
+  
+export function setValue(newValue) {  
+  value = newValue;  // Only the module itself may reassign its own binding  
+}  
+  
+export function doIt() {  
+  console.log("Math=", value);  
+}</code></pre>
+<pre><code class="language-ts">import { value, setValue, doIt } from "./MathStuff.js";  
+  
+// value = 42 would throw: imported bindings are read-only  
+setValue(42);  
+doIt();  // "Math= 42"</code></pre>
+<p>What <a href="/articles/javascript-modules/">modules</a> brought was a form of <strong>encapsulation</strong>: scoped code and even a <strong>state</strong> (set of variables). But business often requires the ability to replicate the same <strong>model</strong> with different states.</p>
+<p>This can be implemented through data structures like <strong>records</strong> (or even arrays):</p>
+<pre><code class="language-ts">let account1 = { owner: "Alice", balance: 0 };  
+let account2 = { owner: "Bob", balance: 0 };  
+  
+account1.balance += 100;  
+account2.balance += 50;  
+  
+console.log(account1.balance, account2.balance); // 100 50</code></pre>
+<p>Then some found it more convenient to bind them with custom business code, through <strong>objects</strong>. All of them were <strong>instances</strong> of a model (or prototype, or “class” for objects) that provided a <strong>dynamic scope</strong> (created by the <code>new</code> keyword):</p>
+<pre><code class="language-ts">class Account {  
+  constructor(owner) { this.owner = owner; this.balance = 0; }  
+  deposit(amount) { this.balance += amount; }  
+}  
+  
+let a1 = new Account("Alice")  
+let a2 = new Account("Bob");  
+a1.deposit(100);   
+a2.deposit(50);  
+  
+console.log(a1.balance, a2.balance); // 100 50</code></pre>
+<p>So it sounds like static is the opposite of dynamic: it is about code and data structure that are <strong>not bound</strong> to an instance. It looks like it’s about code that executes <strong>without</strong> <a href="/articles/design-context/"><strong>context</strong></a>.</p>
+<h3 id="there-s-always-a-context">There’s always a context</h3>
+<p>But even nothing is something, as you always start from somewhere. So we should rather consider static context as some root, system <a href="/articles/design-context/">context</a>. For example, some languages allow having <a href="https://devblogs.microsoft.com/typescript/announcing-typescript-4-4-rc/#static-blocks">static code executed as soon as the class code is loaded</a>. In such a case, that static code context is the class itself, along with its static members:</p>
+<pre><code class="language-ts">class Document {  
+  
+  static instancesCount: number  
+    
+  static {  // Static code block  
+    Document.instancesCount = loadPersistentInstancesCount()  
+  }  
+}</code></pre>
+<p>So yes, there’s always a <a href="/articles/design-context/">context</a>. Even a program can be started multiple times, leading to multiple <em>instances</em> (of a process) executing the same code (provided it doesn’t stick to the same exclusive resources, such as ports):</p>
+<pre><code class="language-ts">staticFunction(process.env.SOME_VAR)</code></pre>
+<p>Then, if static is not about context, what is it?</p>
+<h2 id="movement-is-relative">Movement is relative</h2>
+<p>As the word itself suggests, static is about things that don’t move; understand: that don’t <strong>change</strong>. Indeed, every context/scope can have its variable and invariable (constant) parts.</p>
+<p>In a few words, static is about the <a href="https://en.wikipedia.org/wiki/Invariant_%28mathematics%29#Invariants_in_computer_science"><strong>invariant</strong></a> part of something, and is a <strong>relative</strong> concept: a scope can be viewed as static locally, but considered as dynamic (hosted in a new instance, typically) from a calling context.</p>
+<p>Aside a whole program process, another illustration of this relativity is that you can have static members of dynamic instances. They are static <em>relative to the class:</em></p>
+<pre><code class="language-ts">class Document {  
+  
+  static format = new Format("article")  
+  
+  constructor() {  
+    console.log("My format is", Document.format)   
+  }  
+}  
+  
+const doc = new Document()  // Logs "My format is …"</code></pre>
+<p>As you can see, most often you’ll have to specify the <em>scope</em> of static things you want to use: you can’t use <code>format</code> because this will be assumed to be a variable from the (implicit) global scope, and so will have to use <code>Document.format</code>.</p>
+<h3 id="module-scope">Module scope</h3>
+<p>Since static things are context-relative, they are not always in your current “global” scope. If defined in modules, typically, you’ll have to explicitly import them:</p>
+<pre><code class="language-ts">// mymodule.js  
+  
+export function myFunction(param) {  
+  // compute  
+  return result  
+}  
+  
+export const myValue = 12</code></pre>
+<pre><code class="language-ts">import * as myModule from "mymodule.js"  
+  
+myModule.myFunction(param1)  
+let startValue = myModule.myValue</code></pre>
+<p>We described modules as a good way to provide scoping, but this doesn’t guarantee that you can’t have name collisions in the import scope, as two modules can export the same identifier:</p>
+<pre><code class="language-ts">// Module1
+export function init() {}</code></pre>
+<pre><code class="language-ts">// Module2
+export function init() {}</code></pre>
+<p>Fortunately, there’s a way to distinguish them:</p>
+<pre><code class="language-ts">import {init} from "Module1"  
+import {init as init2} from "Module2"  
+  
+init()  
+init2()</code></pre>
+<h3 id="global-scope">Global scope</h3>
+<p>OK, but at least global variables are available from anywhere, right? Yes and no: at runtime, <code>var</code> (or <code>globalThis.xxx</code>) declarations will be found, but your IDE will consider them as undeclared. When using TypeScript, you’ll need to either import or declare them:</p>
+<pre><code class="language-ts">// MyModule
+
+declare var myGlobal;  // Declare to the compiler that the var exists  
+  
+export function myFunction(param) {  
+  // compute  
+  return result + myGlobal  
+}</code></pre>
+<pre><code class="language-ts">import * as MyModule from "MyModule"  
+  
+globalThis.myGlobal = 12  // A module-scoped var would not be visible there  
+MyModule.myFunction(param1)  // Will use value of myGlobal</code></pre>
+<p>A bit risky, isn’t it? As there is no guarantee that the <code>myGlobal</code> will be assigned by the caller of the module function. Paradoxically, declaring “trust me there will be a myGlobal var in the global scope” lacks static checking.</p>
+<h2 id="the-choice">The choice</h2>
+<p>o in the end it looks like static versus dynamic is not about preferences of programming style, but about <strong>supporting change</strong> or not: it may be easier to use static things… as long as they don’t change.</p>
+<p>For sure a number of things seem inherently static: constants, those business data that you’re sure “will be unique” 🤞 or those configurations and business rules that “will never be instantiated differently” 🍀:</p>
+<pre><code class="language-ts">// MyModule
+
+export class DocumentService {  
+  
+  static get(name) {  
+    const handle = DocumentService.find(name)  
+    const contents = DocumentService.read(handle)   
+    return new DocumentImpl(contents)  
+  }  
+  
+  protected static find(name) {   
+    // ...  
+    return handle  
+  }  
+  
+  protected static read(handle) {  
+    //   
+    return contents  
+  }  
+}</code></pre>
+<pre><code class="language-ts">const doc = DocumentService.read("someDoc")</code></pre>
+<p>The problem is that it is just an assumption:</p>
+<ul>
+  <li>maybe that factory doesn’t require any configuration at the start of the project, but will eventually require one; who knows?</li>
+  <li>what if you want to override some part of the code?</li>
+</ul>
+<p>As soon as you need to build code that is more flexible and doesn’t rely on such assumptions, you will create an instance of it.</p>
+<pre><code class="language-ts">// MyModule  
+  
+export class MyFactory {  
+  
+  constructor(protected config: Config) {  
+  }  
+  
+  create(params) {  
+    if (this.config.impl) {  
+      return new MyImpl(params)  
+    } else {  
+      return new MyOtherImpl(params)  
+    }  
+  }  
+}</code></pre>
+<pre><code class="language-ts">import {MyFactory} from "MyModule"  
+  
+const fact = new MyFactory(config)  
+const obj = fact.create(params)</code></pre>
+<p>However one might argue that there is a risk of instantiating multiple factories in the case you want to make sure there is only one. This can be worked around by the traditional <a href="https://en.wikipedia.org/wiki/Singleton_pattern">singleton pattern</a>:</p>
+<pre><code class="language-ts">// MyModule  
+  
+export class MyFactory {  
+  
+  protected static singleton: MyFactory  
+  
+  // Protected to prevent instantiation from outside  
+  protected constructor(protected config: Config) {  
+  }  
+  
+  static getInstance(config: Config): MyFactory {  
+    if (!MyFactory.singleton) {  
+      MyFactory.singleton = new MyFactory(config)  
+    }  
+    return MyFactory.singleton     
+  }  
+}</code></pre>
+<pre><code class="language-ts">import {MyFactory} from "MyModule"  
+  
+const fact = MyFactory.getInstance(config)  
+const obj = fact.create(params)</code></pre>
+<p>That way, you are:</p>
+<ul>
+  <li><strong>future proof</strong> : whether your object will need a state or not, callers won’t be affected ;</li>
+  <li><strong>safe</strong> : you guarantee a single instance.</li>
+</ul>
+<h3 id="not-mockable">Not mockable</h3>
+<blockquote>Fine, but my static method has no state to fake anyway.</blockquote>
+<p>That objection sounds reasonable, and it is exactly where the confusion sits. Mocking is not about state, it is about <em>substitution</em> : a <a href="/articles/project-testing/">test</a> needs a place where it can put something else in front of the real collaborator. Call that place a <strong>seam</strong>.</p>
+<p><code>Math.max()</code> is static, and perfectly testable: give it numbers, check the number that comes back. It has no collaborator, so there is nothing to substitute. Now compare:</p>
+<pre><code class="language-ts">class ArticleExporter {  
+  
+  export(name) {  
+    const doc = DocumentService.get(name)   // Reads the real file system  
+    return this.render(doc)  
+  }  
+}</code></pre>
+<p>There is no seam here. <code>DocumentService</code> is named at the call site, so a test of <code>export()</code> has exactly two options: hit the real file system, or reach for whatever module-patching magic your test runner provides — that is, work around your own design. This can be refactored as:</p>
+<pre><code class="language-ts">class ArticleExporter {  
+  
+  constructor(protected docService: DocumentSource) {  
+  }  
+  
+  export(name) {  
+    const doc = this.docService.get(name)   // Whatever we were handed  
+    return this.render(doc)  
+  }  
+}
+
+const exporter = new ArticleExporter(new FakeDocumentSource())</code></pre>
+<p>What was gained:</p>
+<ul>
+  <li><strong>testable</strong> : the collaborator arrives through the constructor, so a test can pass a fake one ;</li>
+  <li><strong>explicit</strong> : reading the signature is enough to know what the class needs ;</li>
+  <li><strong>unchanged in production</strong> : the caller that has nothing to fake just passes the real one.</li>
+</ul>
+<p>So <strong>it is not statelessness that makes static code hard to test, it is the missing seam</strong>. A static function with no dependency is fine forever. A static function that names another one has hard-coded its collaborator, and no test will talk you out of it.</p>
+<h3 id="a-non-contractual-api">A non-contractual API</h3>
+<p>An interface is a promise about <em>who answers</em> at a call site. A static call has already decided.</p>
+<pre><code class="language-ts">interface DocumentSource {  
+  get(name: string): Article  
+}  
+  
+class DocumentService implements DocumentSource {   // Fine  
+  get(name: string): Article { return articleOf(name) }  
+}  
+  
+class StaticDocumentService {  
+  static get(name: string): Article { return articleOf(name) }   // Implements nothing  
+}</code></pre>
+<p><code>implements</code> only ever constrains instance members, in TypeScript as in Java: statics are not part of the type an interface describes. The same goes for <code>abstract</code> — there is nothing to defer to a subclass, because there is no subclass in the picture at the moment of the call.</p>
+<blockquote><em>But statics are inherited, and I can override them.</em></blockquote>
+<p>True, and that deserves a fair hearing. In JavaScript, static members <em>are</em> inherited through the prototype chain, and <code>this</code> inside a static method is the class itself, so this works:</p>
+<pre><code class="language-ts">class Reader {  
+  
+  static handleClass = FileHandle  
+  
+  static open(name) {  
+    return new this.handleClass(name)   // this is the class, so a subclass can swap it  
+  }  
+}  
+  
+class TestReader extends Reader {  
+  static handleClass = FakeHandle  
+}</code></pre>
+<p>Still, look at what it costs to use: the caller has to name <code>TestReader</code> instead of <code>Reader</code>. The polymorphism is real, but it is resolved by the caller’s <em>source code</em> , not by what the caller was handed. That is not a contract, <strong>that is a hard-coded choice with extra steps</strong>.</p>
+<h3 id="hidden-dependencies">Hidden dependencies</h3>
+<pre><code class="language-ts">class MyClass {  
+    
+  doSomething(params) {  
+    OtherClass.doSomethingStatic(params)  // Nobody outside can tell we need OtherClass  
+  }  
+}  
+  
+const myObject = new MyClass()  
+myObject.doSomething(params)</code></pre>
+<p>A user of <code>MyClass</code> might not realize you need <code>OtherClass</code>. One may argue that makes sense since they are implementation details, but that can also have significant impacts. Instead just allow providing/injecting dependencies, even if a single instance:</p>
+<pre><code class="language-ts">class MyClass {  
+  
+  constructor(protected other: OtherClass) {  
+  }  
+    
+  doSomething(params) {  
+    this.other.doSomething()  
+  }  
+}  
+  
+const myOther = new OtherClass(params)  
+const myObject = new MyClass(myOther)  
+myObject.doSomething(params)</code></pre>
+<h3 id="security">Security</h3>
+<p>Last but not least: it’s easier to access static data than dynamic data. I don’t need to locate and access a <code>SecretGenerator</code> instance to set <code>SecretGenerator.prefix</code>.</p>
+<h2 id="use-cases">Use cases</h2>
+<p>There are some cases where static can be justified.</p>
+<h3 id="instances-counters">Instances counters</h3>
+<p>Since it is only about instances, there is no risk of being wrong by counting them at their class level:</p>
+<pre><code class="language-ts">class MyClass {  
+    
+  static instancesCount = 0  
+    
+  constructor(params) {  
+    MyClass.instancesCount++  
+  }  
+}</code></pre>
+<h3 id="utility-functions">Utility functions</h3>
+<pre><code class="language-ts">class MyUtils {  
+    
+  static readContents(path: string): string {  
+  }  
+  
+  static objToString(obj): string {}  
+}</code></pre>
+<p>A utility is static because it has nothing to be relative to: give it its arguments and it answers, today and in six months. That is the whole test — <strong>does this function have a collaborator it did not receive as a parameter?</strong></p>
+<p><code>objToString(obj)</code> does not. <code>readContents(path)</code> already does, quietly: the file system. Which is why the first one will still be static in ten years, and the second one will one day have to read from an archive, or a cache, or a bucket… and that day you will want an instance.</p>
+<p>But not factories. A factory’s job is to <em>choose</em> an implementation, so it <a href="/articles/design-third-party-dependencies/">depends</a> on whatever drives that choice: a configuration, an environment, a feature flag. Making it static freezes that choice into every call site, which is precisely the decision you wanted to keep open.</p>
+<h3 id="singletons">Singletons</h3>
+<p>A very common use of static instances is to implement a singleton:</p>
+<pre><code class="language-ts">export class MyClass {  
+    
+  static readonly instance = new MyClass()  
+  
+  protected constructor() {  
+    // Disallow creating other instances   
+  }  
+}</code></pre>
+<p>Here you’re <em>assuming</em> that there will always be a single instance of something in… in what? The app, the VM, the machine, or just in a hosting object? Does this unicity allow easy testing? You’d better double check that.</p>
+<p>Another problem with staticity is that it becomes very inconvenient if you need to initialize the instance with some parameters that would come from… non-static code. Then you find yourself juggling with lazy accessors and so on, thus making your code more complex and error-prone.</p>
+<p>A more flexible option is to scope your singleton to a class, then decide if you really need a single instance of that class or not.</p>
+<pre><code class="language-ts">// Not exported, so not instantiable from outside the module  
+class MyClass {  
+  
+  constructor() {  
+  }  
+}  
+  
+export const instance = new MyClass()</code></pre>
+<blockquote><em>And how do I test it, if the class is not exported?</em></blockquote>
+<p>You don’t, not in isolation: the module hands your test the same instance it hands production, and that is the trade-off you accepted when you decided there would be only one. If it hurts, that is information — <strong>export the class as well and let the tests build their own</strong> , or admit that the unicity was a wish rather than a requirement.</p>
+<h3 id="preparing-valid-constructor-arguments">Preparing valid constructor arguments</h3>
+<p>Here is the one static I write without arguing with myself: a <strong>named constructor</strong>.</p>
+<p>A constructor has a single name, and it must accept whatever it is given. As soon as an object can be built from two different kinds of input, you end up with this:</p>
+<pre><code class="language-ts">class Duration {  
+  
+  constructor(ms?: number, seconds?: number, label?: string) {  
+    // Sort out what the caller actually meant  
+  }  
+}  
+  
+new Duration(undefined, 90)   // What am I even reading?</code></pre>
+<p>Every parameter is optional, so every combination compiles, including the ones that mean nothing. This can be refactored as:</p>
+<pre><code class="language-ts">class Duration {  
+  
+  protected constructor(readonly ms: number, readonly label: string) {  
+  }  
+  
+  static ofMilliseconds(ms: number) {  
+    return new Duration(ms, ms + "ms")  
+  }  
+  
+  static ofSeconds(seconds: number) {  
+    return new Duration(seconds * 1000, seconds + "s")  
+  }  
+}  
+  
+const timeout = Duration.ofSeconds(90)</code></pre>
+<p>What was gained:</p>
+<ul>
+  <li><strong>no optional state</strong> : the constructor takes exactly what the object needs, and every field is final ;</li>
+  <li><strong>named intent</strong> : <code>ofSeconds</code> says at the call site what <code>(undefined, 90)</code> did not ;</li>
+  <li><strong>one place to validate</strong> : whatever is refused is refused before the object exists.</li>
+</ul>
+<p>Note what this static does <em>not</em> do: it holds no state, it has no collaborator, and it does not decide <em>which class</em> to build — it only prepares arguments for its own. <strong>The moment it starts choosing an implementation, it is a factory, and it belongs in an instance.</strong></p>
+<h2 id="the-best-of-both-worlds">The best of both worlds</h2>
+<p>There is a way to benefit from both the convenient static API and the ability to customize behavior of an API instance: provide both:</p>
+<pre><code class="language-ts">export class DocumentService {  
+  
+  constructor(args) {  
+  }  
+  
+  get(name) {  
+    const handle = this.find(name)  
+    const contents = this.read(handle)   
+    return new DocumentImpl(contents)  
+  }  
+  
+  protected find(name) {   
+    // ...  
+    return handle  
+  }  
+  
+  protected read(handle) {  
+    // ...  
+    return contents  
+  }  
+}  
+  
+export const docService = new DocumentService(defaultArgs)</code></pre>
+<p>You can now import that instance exactly as you would import a class, and you use it as is: nothing to construct, nothing to configure. It is ready to use, already set up with its default arguments:</p>
+<pre><code class="language-ts">import { docService } from "./DocumentService"
+
+const doc = docService.get("someDoc")  // Nothing to set up, ready to use</code></pre>
+<p>And the class is still exported next to it, so you can build other instances whenever you need one — as the application evolves and requires a different configuration, or in tests that have to simulate another construction context:</p>
+<pre><code class="language-ts">const customDocService = new DocumentService(otherArgs)    // Still possible</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p>Static code is bad, static instances are OK. Don’t confuse those needs.</p>
+<p>As <a href="https://www.baeldung.com/author/jonathan-cook">Jonathan Cook says</a>:</p>
+<blockquote>A class depending on a static method has tight coupling (…) it nearly always leads to code that is difficult to test. Ideally, a class should not be responsible for obtaining its dependencies, and if possible, they should be externally injected.</blockquote>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

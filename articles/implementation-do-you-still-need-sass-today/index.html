@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Do you still need Sass today? — Jérôme Beau</title>
+  <meta content="Imports, variables, computations, nesting: a before/after comparison of what standard CSS now does by itself." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-do-you-still-need-sass-today/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Do you still need Sass today?" property="og:title">
+  <meta content="Imports, variables, computations, nesting: a before/after comparison of what standard CSS now does by itself." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-do-you-still-need-sass-today/" property="og:url">
+  <meta content="2024-06-27" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Do you still need Sass today?</h1>
+<p class="post-subtitle">Probably not, but not because of Tailwind</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-27">June 27, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>While CSS3 officially started in 1999, its features only shipped roughly a decade later into browsers. This is why the <a href="https://sass-lang.com/">Sass</a> preprocessor was still useful in those days, allowing to use an advanced styling syntax.</p>
+<p>Sass was created in 2006 (its competitor <a href="http://lesscss.org/">Less</a> in 2009) and helped many frontend developers to write decent, more maintainable styling code. It still does, despite the raise of the infamous <a href="https://tailwindcss.com/">Tailwind</a>.</p>
+<p>In the meantime, the CSS standard pursued his merry way at a slower pace, reducing the gap between Sass and the standard, and sometimes even going beyond. As of today, CSS support in browsers has reached significant milestones that are worth looking at, before using <a href="https://sass-lang.com/">Sass</a> or any other tool.</p>
+<p>For each of the issues mentioned, I will describe the problem, how we dealt with it before (using Sass typically), and how we can handle it today, using modern CSS.</p>
+<h2 id="imports">Imports</h2>
+<p>One important feature of any programming language is the ability to modularize, i.e. split source code into distinct files that will improve both <strong>modularity</strong> (and so encapsulation, reusability) and readability, as well as reducing the risk of VCS conflicts.</p>
+<p>However, loading multiple modules means handling multiple files, which could impair <strong>performance</strong>. Conversely, reducing the number of requests should not impair the ability to <strong>lazy-load</strong> stylesheets (i.e. load them only when code requiring them is loaded).</p>
+<h3 id="before">Before</h3>
+<p>Strictly speaking, you could have your CSS split in multiple files <em>since the beginning</em>, using basic HTML:</p>
+<pre><code class="language-html">&lt;head&gt;
+   &lt;link rel="stylesheet" href="main.css/&gt;   
+   &lt;link rel="stylesheet" href="utils.css/&gt;
+   &lt;link rel="stylesheet" href="component.css/&gt;
+&lt;/head&gt;</code></pre>
+<p>But that would imply one HTTP request per CSS file (and so the performance overhead), which is more than you’d want.</p>
+<p>Tools (including frameworks build tools) would allow you to merge all those file contents into one (hopefully minified) to warrant a single fetch. But this would also mean loading too much, and prevent the other optimization of lazy loading.</p>
+<p>Sass featured an “<a href="https://sass-lang.com/documentation/at-rules/import/">@import</a>” statement but with detrimental duplication side-effects in some cases, which motivated the introduction of “<a href="https://sass-lang.com/documentation/at-rules/use/">@use</a>”.</p>
+<h3 id="today">Today</h3>
+<ul>
+  <li>You can <code><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@import">@import</a></code><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@import"> CSS files</a> from other CSS files. So the example above could be replaced by just an import of <code>main.css</code> which would itself contain two <code>@import</code> rules for instance. That would still require as many HTTP requests, but according to the dependency graph.</li>
+  <li>You can also <code>import</code> CSS files from JavaScript modules (to load web components style, for instance), using the <code>?raw</code> suffix or, in browsers which support it), <a href="https://web.dev/articles/css-module-scripts">using import assertions</a>.</li>
+  <li>You still need build tools (like <a href="https://vitejs.dev/">vite</a>) to package chunks of lazy-loadable dependencies.</li>
+</ul>
+<h2 id="variables">Variables</h2>
+<p>Using constants in stylesheets, like in any programming language, raises a number of issues:</p>
+<ul>
+  <li>when you want to change a value, <strong>you have to replace constants everywhere</strong> (instead of just changing the value of a variable) ;</li>
+  <li><strong>constants with the same value might not have the same meaning</strong> (i.e. <code>16px</code> might be set for both a margin and a width, but you only want to change one of them).</li>
+  <li><strong>you cannot give semantics</strong> to a constant: comments are not supported in CSS, and the only way to convey the meaning of a value is through a variable name.</li>
+</ul>
+<p>Because of this, variables support is required.</p>
+<h3 id="before-2">Before</h3>
+<p>Sass has helped to associate values with meaning by introducing variables through the <code>$</code> prefix:</p>
+<pre><code class="language-scss">$colorAlert: red;
+.alert-text {
+   color: $colorAlert;
+}
+.alert-button {
+   background-color: $colorAlert;
+}</code></pre>
+<p>However, it just replaces variables by their values <em>at preprocessing time</em>:</p>
+<pre><code class="language-scss">.alert-text {
+   color: red;
+}
+.alert-button {
+   background-color: red;
+}</code></pre>
+<p>You won’t be able to change such “variables” at runtime.</p>
+<h3 id="today-2">Today</h3>
+<p>“CSS variables” (actually <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties">Custom Properties</a>) implement the concept at the core of the rendering engine.</p>
+<pre><code class="language-scss">:root {
+   --color-alert: red;
+}
+.alert-text {
+   color: var(--color-alert);
+}
+.alert-button {
+   background-color: var(--color-alert);
+}</code></pre>
+<p>As for Sass, their value can be redefined depending on context:</p>
+<pre><code class="language-scss">:root {
+   --color-alert: red;
+}
+.alert-text {
+   color: var(--color-alert);
+}
+.alert-button {
+   background-color: var(--color-alert);
+}
+.warning {
+  // Redefine the alert color when inside a warning element
+  --color-alert: orange;
+}</code></pre>
+<p>But we go beyond Sass here: <strong>changing the value of the variable dynamically has an immediate impact on rendering</strong> 👍</p>
+<p>As you can see above, a variable’s value can be overridden depending on any styling context (a nested class, whatever you can specify using a selector), but that’s also something which can be updated dynamically from JavaScript code:</p>
+<pre><code class="language-ts">style = getComputedStyle(someElement)
+if (style.getPropertyValue("--color-alert") === "orange") {
+  someElement.style.setProperty("--color-alert", "yellow");
+}</code></pre>
+<h2 id="computations">Computations</h2>
+<p>Sometimes you may need to compute values like sizes (margin, padding, width, height) or business values.</p>
+<h3 id="before-3">Before</h3>
+<p>You can compute in Sass but, hey, it’s static/before runtime.</p>
+<h3 id="today-3">Today</h3>
+<p>the <code>calc()</code> function allows dynamic computations with % and variables. You can mix different types like <code>16px + 20% - 2em</code></p>
+<h2 id="nesting">Nesting</h2>
+<p>As “Cascading” indicates, CSS is about scope and inheritance. However it didn’t allow to declare rules in a given scope, thus leading to <strong>numerous repetitions in selectors</strong>:</p>
+<pre><code class="language-scss">.user-form .first-name {
+  left: 1em;
+}
+.user-form .last-name {
+  left: 20em;
+}</code></pre>
+<h3 id="before-4">Before</h3>
+<p>Sass brought the nesting feature:</p>
+<pre><code class="language-scss">.user-form {
+
+  .first-name {
+    left: 1em;
+  }
+  .last-name {
+    left: 20em;
+  }
+}</code></pre>
+<p>Far more more readable. Good for maintainability, but the generated CSS remains the same, thus leading to no payload reduction.</p>
+<h3 id="today-4">Today</h3>
+<p>The CSS standard had <a href="https://tabatkins.github.io/specs/css-nesting/">a spec proposal</a> about nesting as soon as 2015, but was not adopted. Instead, some new pseudo-selectors were proposed as part of CSS4: <code>:<strong>any</strong>(selectors)</code>, replaced by <code>:<strong>matches</strong>(selectors)</code>, finally replaced by <code>:<strong>is</strong>(selectors)</code> or <code>:<strong>where</strong>(selectors)</code>.</p>
+<p>Hopefully, the rejected spec was replaced by <a href="https://www.w3.org/TR/css-nesting-1/">another one</a> which <strong>has landed </strong><a href="https://caniuse.com/css-nesting"><strong>in all modern browsers</strong></a> 🎉. Just use the <code>&amp;</code> nesting selector. It still suffers from two limitations however:</p>
+<ul>
+  <li>you cannot nest pseudo-element (<code>::before</code>, etc.) rules, for performance reasons.</li>
+  <li>nesting is not supported (yet) inside web components style 😖.</li>
+</ul>
+<h2 id="extends">Extends</h2>
+<p>Sometimes you want to define a style as a specialized version of another.</p>
+<h3 id="before-5">Before</h3>
+<p>Sass had the <code>@extends</code>keyword, but it had <a href="https://www.sitepoint.com/avoid-sass-extend/">its own issues</a>.</p>
+<h3 id="today-5">Today</h3>
+<p>The <code><strong>:is</strong>(.someAncestor)</code> selector is standard and more powerful, allowing to match more complex selectors.</p>
+<h2 id="mixins">Mixins</h2>
+<p>Sometimes you want to repeat CSS code without the “extend” semantics, thus leading to duplicated, less maintainable and error-prone code.</p>
+<h3 id="before-6">Before</h3>
+<p>Sass provided mixins as kind of function inlining CSS code where they are called.</p>
+<p>The “<code>@apply</code>” rule allowed to do this, and mixins parameters would be replaced by the use of CSS variables:</p>
+<pre><code class="language-scss">:root {
+  --brand-color: red; /* Default value */
+  --header-theme: {
+    color: var(--brand-color);
+    font-family: cursive;
+    font-weight: 600;
+  };
+}
+h1 {
+  @apply --header-theme;
+}
+h2 {
+  --brand-color: green;
+  @apply --header-theme;
+}</code></pre>
+<p>but it raised other potential issues and so <a href="https://www.xanthir.com/b4o00">was deprecated</a>.</p>
+<h3 id="today-6">Today</h3>
+<p><code>@apply</code> has been replaced by a renewal of the <a href="https://drafts.csswg.org/css-shadow-parts/">CSS shadow </a><code><a href="https://drafts.csswg.org/css-shadow-parts/">::part</a></code> pseudo-element which allows to redefine the whole style of parts of web components. That’s cool, but restricted to web components.</p>
+<p>As a complementary solution, <a href="https://github.com/css-modules/css-modules/blob/master/docs/composition.md#composition">CSS Modules’ <strong>composition</strong></a> allows to reuse parts CSS classes. And, as you know, composition is more flexible than inheritance.</p>
+<h2 id="functions">Functions</h2>
+<p>Sometimes you want to repeatedly perform computations without re-writing the same code.</p>
+<h3 id="before-7">Before</h3>
+<p>Sass allowed you to write functions. The difference with Sass mixins is that they return a value.</p>
+<h3 id="today-7">Today</h3>
+<p>Depending on what your function does, you may find what you need in modern standard <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Functions">CSS functions</a>. Common used ones are:</p>
+<ul>
+  <li><code>calc()</code> to perform mathematical computations</li>
+  <li><code>color-mix()</code> to replace Sass functions like <code>darken()</code>, <code>brighten()</code>, etc. in a more generic way.</li>
+</ul>
+<p>See the full list for more details. Also note that, should you need more complex, business oriented function, there is a good language for that: JavaScript, which can update CSS and/or its variables.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Sass helped a lot when most of its features where missing from browsers, but at the cost of:</p>
+<ul>
+  <li>integrating its preprocessing phase in our <strong>build pipeline</strong>. This was not always as smooth as it could be, because it required native code;</li>
+  <li>a <strong>generated code which was not always optimal</strong>.</li>
+</ul>
+<p>Also, aside nesting, variables and mixins, a lot of its features (loops, functions, etc.) were just not used.</p>
+<p>Today, with most of those features integrated in a standard way we can:</p>
+<ul>
+  <li><strong>remove the cost of the preprocessing</strong> phase</li>
+  <li><strong>remove the cost of using/learning a proprietary language</strong> such as Sass</li>
+  <li><strong>benefit from new features</strong> which Sass cannot provide, such as dynamic variables and computations.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

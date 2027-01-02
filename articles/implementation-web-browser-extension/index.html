@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Implementation: Web browser extension — Jérôme Beau</title>
+  <meta content="How a browser extension is built, from its files and background tasks to messages, tests and store review." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/implementation-web-browser-extension/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Implementation: Web browser extension" property="og:title">
+  <meta content="How a browser extension is built, from its files and background tasks to messages, tests and store review." property="og:description">
+  <meta content="https://javarome.com/articles/implementation-web-browser-extension/" property="og:url">
+  <meta content="https://javarome.com/media/articles/implementation-web-browser-extension/1.webp" property="og:image">
+  <meta content="2024-07-26" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Implementation: Web browser extension</h1>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-07-26">July 26, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Browser extensions allow to extend browser’s (<a href="https://developer.chrome.com/docs/extensions">Chrome</a>, <a href="https://extensionworkshop.com/">Firefox</a>, <a href="https://developer.apple.com/documentation/safariservices/safari_web_extensions">Safari</a>, <a href="https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/">Edge</a>, <a href="https://help.opera.com/en/extensions/">Opera</a>) functionality through custom JavaScript executed at various times and/or events occurring during the browsing experience. Once published and installed from the browser’s extensions store, an extension can, for instance:</p>
+<ul>
+  <li>add an extension button in the browser toolbar (to trigger an action or display a popup)</li>
+  <li>interact with the browsed web page <code>document</code> through a “content script”</li>
+  <li>augment browser’s contextual menus</li>
+  <li>save info in web storage (for user preferences or cache, typically)</li>
+  <li>change the default web page (when opening a new tab)</li>
+</ul>
+<h2 id="how">How</h2>
+<p>With no surprise, you’ll learn that every web browser started featuring its own extension system. Hopefully, since then, their design has converged as follows:</p>
+<ul>
+  <li><strong>content </strong>scripts injected into browsed pages. With the proper permissions, they can read and/or write the browsed DOM;</li>
+  <li><strong>background </strong>scripts performing operations not <em>directly</em> related to the browsed page, such as issuing HTTP requests, caching or performing an action (such as displaying a popup) when the extension button is clicked.</li>
+</ul>
+<figure>
+  <img alt="Diagram: in the web page thread, content scripts read and write the DOM of the browsed tab; they exchange messages with the background and button scripts of the extension thread, which can send HTTP requests. Each side has access to its own set of standard WebExtensions APIs and proprietary Chrome APIs." height="540" loading="lazy" src="/media/articles/implementation-web-browser-extension/1.webp" width="960">
+</figure>
+<p>Because they‘re not executed in the same thread, content and background scripts communicate through <strong>messages</strong> (more on this later).</p>
+<p>Note that none of those scripts is mandatory: you can just add a toolbar button without accessing browsed pages (and so not ask the user for the permissions), or perform background operations without displaying a popup, or even interact with the page using some <a href="https://developer.mozilla.org/fr/docs/Mozilla/Add-ons/WebExtensions/API/tabs/executeScript">script execution</a> instead of a content script (but that would require different permissions).</p>
+<h3 id="files">Files</h3>
+<p>Accordingly, files to be packaged in a web extension are (still optionally):</p>
+<ul>
+  <li><strong>content script</strong>(s) files such as a <code>content.js</code> file for instance;</li>
+  <li><strong>background </strong>file(s) such as a<code>background.js</code> for instance;</li>
+  <li>Browser <strong>action</strong> files such as ones to display a popup (<code>popup.html, popup.js, popup.css</code> for instance) when the extension button is clicked;</li>
+  <li><strong>new tab</strong> files (<code>newtab.html, newtab.js, newtab.css</code> for instance) if you choose to override the default “new tab” URL of of the browser. As for the extension popup, you should take care of <a href="/articles/coding-dark-mode/">supporting dark mode here</a>.</li>
+  <li>a <code>_locales</code>subdirectory to host translations, if any;</li>
+  <li>a <code><strong>manifest</strong>.json</code> file to sum all that up. While V2 is still supported, you should target V3 syntax (a.k.a. “MV3”).</li>
+</ul>
+<p>However <a href="https://developer.apple.com/documentation/safariservices/safari_web_extensions/creating_a_safari_web_extension">Safari require setting up a full-fledged XCode project</a>. Hopefully, the “Resources” of such a project are nearly identical to the above-mentioned web resources directory, so that you can build any extension as a subset of the Safari one.</p>
+<figure>
+  <img alt="The “standard” part of a Safari web extension project can be used a the source for a cross-browser extension" height="582" loading="lazy" src="/media/articles/implementation-web-browser-extension/2.webp" width="320">
+  <figcaption>The “standard” part of a Safari web extension project can be used a the source for a cross-browser extension</figcaption>
+</figure>
+<h3 id="api">API</h3>
+<p>APIs have notoriously been proprietary for a long time. For instance, the API to send a message in Chrome and Opera is:</p>
+<pre><code class="language-ts">chrome.runtime.sendMessage({greeting: "hello"})</code></pre>
+<p>whereas in Safari, Firefox and Edge it is:</p>
+<pre><code class="language-ts">browser.runtime.sendMessage({ greeting: "hello" })</code></pre>
+<p>So, even with Firefox also supporting the <code>chrome.*</code> namespace for convenience, building an extension for both these families of browsers, you had to develop two codebases… before the rise of the <a href="https://developer.mozilla.org/fr/docs/Mozilla/Add-ons/WebExtensions">WebExtension</a> API 🥳.</p>
+<p>This API aims to standardize browser extensions under the <code>browser.*</code> namespace, including the use of Promises instead of callbacks. But it is not fully implemented by all browsers 😞 : Chrome is still sticking on <code>chrome.*</code>, Edge supports <code>browser.*</code> but still with callbacks, etc. So, in any case, you should use <a href="https://github.com/mozilla/webextension-polyfill/">a polyfill which aligns all APIs</a> before all your JS files. For instance in your <code>manifest.json</code>:</p>
+<pre><code class="language-json">{
+  // ...
+
+  "background": {
+    "scripts": [
+      "browser-polyfill.js",
+      "background.js"
+    ]
+  },
+
+  "content_scripts": [{
+    // ...
+    "js": [
+      "browser-polyfill.js",
+      "content.js"
+    ]
+  }]
+}</code></pre>
+<p>For HTML documents, such as <code>browserAction</code> popups, or tab pages, it must be included more explicitly:</p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;script type="application/javascript" src="browser-polyfill.js"&gt;&lt;/script&gt;
+    &lt;script type="application/javascript" src="popup.js"&gt;&lt;/script&gt;
+  &lt;/head&gt;
+  &lt;!-- ... --&gt;
+&lt;/html&gt;</code></pre>
+<p>Also note that API runtime availability will depend on whether:</p>
+<ul>
+  <li>you have enabled/configured the API in your <code>manifest.json</code>;</li>
+  <li>you’re using the <code>chrome.*</code> or <code>browser.*</code> namespace, with or without the <a href="https://github.com/mozilla/webextension-polyfill/">polyfill</a>;</li>
+  <li>you’re using API names matching your manifest version or the <a href="https://github.com/mozilla/webextension-polyfill/">polyfill</a> version.</li>
+  <li>you’re using an API that is available on your browser + platform (for instance, some <code>chrome.*</code> APIs are really Chrome-specific and may only be available on some Chrome versions or even ChromeOS, for instance).</li>
+</ul>
+<p>For instance, a <code>browser.action</code> API will be available only:</p>
+<ul>
+  <li>it you’re using Firefox/Safari/Edge or included the <a href="https://github.com/mozilla/webextension-polyfill/">polyfill</a>,</li>
+  <li><em>and </em>you’re in a background script (this API is <em>not</em> available from the contents scripts)</li>
+  <li>and you’re using the MV3/polyfill <code>action</code> name instead of the MV2 <code>browserAction</code> name.</li>
+</ul>
+<h3 id="background-tasks">Background tasks</h3>
+<p>Extensions should provide a service without impairing browser usage, especially regarding <strong>performance</strong>, and this is why “background” pages (background or button/popup) <em>run in a parallel thread</em>. This way, they <strong>won’t block browsing</strong> even when performing computing-intensive tasks because <em>they cannot access the browsed DOM</em>.</p>
+<p>Another reason their lifecycle is uncorrelated from browsed pages in that this makes them able to <strong>maintain an extension state across multiple web pages</strong>.</p>
+<p>Such background pages started as HTML files containing <code>&lt;script&gt;</code> tags (or iframes). You would declare them in your <code>manifest.json</code> as below:</p>
+<pre><code class="language-json">{
+  "background": {
+    "page": "my-background.html"
+  }
+}</code></pre>
+<p>Then, as most of use cases only required scripts, the <code>scripts</code> option was added (in such a case, an HTML page will the relevant <code>&lt;script&gt;</code> tags is generated on the fly):</p>
+<pre><code class="language-json">{
+  "background": {
+    "scripts": ["jquery.js", "my-background.js"]
+  }
+}</code></pre>
+<p>Since then, manifest V3 introduced the support a standard way of handling all of this: <a href="https://developer.mozilla.org/fr/docs/Web/API/Service_Worker_API">service workers</a> as extension-dedicated web workers:</p>
+<pre><code class="language-json">{
+  "background": {
+    "service_worker": "my-sw.js"
+  }
+}</code></pre>
+<p><em>Chrome only supports this kind of background script</em>… but <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1573659">Firefox does not (yet)</a>. This incompatibility between V2 and V3 support implies <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background#browser_support">some tricky configuration</a> in order to define cross-browser background tasks.</p>
+<h3 id="messages">Messages</h3>
+<p>Because they aren’t executed by the same thread, background pages and content scripts communicate through asynchronous messages. For instance, a content script might listen for a given message:</p>
+<pre><code class="language-ts">browser.runtime.onMessage.addListener((message, sender, sendResponse) =&gt; {
+  if (message.someType === "giveMeText") {
+    const pageText = document.body.textContent  // DOM elements are not serializable as a whole
+    sendResponse({pageText})
+  } 
+})</code></pre>
+<p>and a background script might send such a message to use that DOM data:</p>
+<pre><code class="language-ts">browser.tabs.onActivated.addListener(async (activeInfo) =&gt; {
+  browser.tabs.sendMessage(activeInfo.tabId, {someType: "giveMeText"}).then(response =&gt; {
+    console.log("Text from tab is", response.pageText)
+  }
+})</code></pre>
+<p>and vice versa: the content script could send a message to background scripts and wait for a response… <em>if the background script is ready</em>.</p>
+<p>Indeed, while initially designed to be loaded automatically and remain in memory (i.e. be <code>persistent</code>), background scripts were soon optimized as being loaded only <em>on-demand</em> (i.e. when the buttosn is pressed, when a listened event is triggered — this is why background pages are sometimes called “event pages”).</p>
+<p>For instance, if you’re sending a message to a popup script before the extension button is pressed, you’ll get: <code>Error: Could not establish connection. Receiving end does not exist</code> until the popup is opened and so ready to listen.</p>
+<p>So, because background scripts can be disposed at any time, you cannot rely on any memory state anymore, and have to use a more clever design instead, such as:</p>
+<ul>
+  <li>instead of sending messages to the popup, make the popup ask for data;</li>
+  <li>write the data to the storage and make the data read it (when <code>browser.storage.onChanged</code> typically);</li>
+</ul>
+<h2 id="test">Test</h2>
+<p>Every browser allows to manually <a href="/articles/project-testing/">test</a> a non-packaged (i.e. non-zipped) extension:</p>
+<ul>
+  <li>Chrome through <code>chrome://extensions</code> then <code>Load Unpacked Extension</code>. The extensions UI will display potential errors occurring when loading/executing the provided extension.</li>
+  <li>Firefox through <code>about:debugging#/runtime/this-firefox</code> then <code>Load Temporary Add-on</code></li>
+  <li>Safari through a run of the extension project from XCode. This will install the app in your local Safari.</li>
+</ul>
+<h2 id="deployment">Deployment</h2>
+<p>While file structure and APIs have somewhat been unified, each publication process is specific to the targeted “store”. However any of them will require the same steps:</p>
+<ol>
+  <li>Packaging the extension as a <strong>ZIP file</strong>;</li>
+  <li>Connecting with <strong>developer account</strong>, with<strong> 2-steps verification</strong> enabled.</li>
+</ol>
+<p>Specifics will be:</p>
+<ul>
+  <li>Chrome extensions have to be published on the Chrome Web Store, using your Google developer account (which requires a 5$ one-time registration fee). You can both target desktop &amp; Android Chrome, but beware of testing on Android first.</li>
+  <li>Submitted on Firefox store requires having a <a href="https://accounts.firefox.com/">Firefox account</a>. automated checks are more picky than the Chrome one: they will warn you about hidden files, dynamic parts in code and lack of <code>browser_specific_settings</code>/ manifest ID. They will also complain if you provide a ZIP file of the extension’s directory instead of the directory contents.</li>
+</ul>
+<h3 id="review">Review</h3>
+<p>Your submitted code will be reviewed automatically and, depending on its complexity, possibly manually. Should you want to ease the process, make sure to:</p>
+<ul>
+  <li>avoid any unnecessary files;</li>
+  <li>avoid any unnecessary variabilities (use constants, inlined values);</li>
+  <li>avoid build tools: plain javascript without any further build process will be easier to check and <a href="/articles/project-testing/">test</a>.</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>Browser extensions are like the JavaScript of JavaScript: they initially seemed very proprietary, very obscure and poorly documented, very varying over time… so that only a few developers attempted to look at it.</p>
+<p>Today however, like JavaScript again, they reached a level of maturity that nearly meets the standards of industrial development, aside a few minor discrepancies and support level.</p>
+<p>Developing an extension requires a deep understanding of the lifecycle of each script type, notably their ability to be not or un-loaded, as well as the ability to design a resilient solution to such conditions.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

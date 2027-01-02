@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Vanilla selection UI of browser elements — Jérôme Beau</title>
+  <meta content="Selecting any element of a page as in Figma or Canva, web components included, with standard APIs only." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/vanilla-selection-ui-of-browser-elements/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Vanilla selection UI of browser elements" property="og:title">
+  <meta content="Selecting any element of a page as in Figma or Canva, web components included, with standard APIs only." property="og:description">
+  <meta content="https://javarome.com/articles/vanilla-selection-ui-of-browser-elements/" property="og:url">
+  <meta content="https://javarome.com/media/articles/vanilla-selection-ui-of-browser-elements/1.webp" property="og:image">
+  <meta content="2025-07-22" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Vanilla selection UI of browser elements</h1>
+<p class="post-subtitle">Choose wisely</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2025-07-22">July 22, 2025</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Suppose you want to select whole (web) components on your screen, just like <a href="https://www.adobe.com/fr/products/illustrator.html">Illustrator</a>, <a href="https://www.figma.com/">Figma</a> or <a href="https://www.canva.com/">Canvas</a> do. When talking about selection in browsers, we use to think about text, but can <a href="https://developer.mozilla.org/en-US/docs/Web/API/Selection">the relevant API</a> be used to select more complex objects like whole (web) components? Yes, but that won’t bring you a customized UI with resizing handles.</p>
+<figure>
+  <img alt="A selection of a text block, with resizing and rotation handles — Google Slides" height="478" loading="lazy" src="/media/articles/vanilla-selection-ui-of-browser-elements/1.webp" width="1600">
+  <figcaption>A selection of a text block, with resizing and rotation handles — <a href="https://docs.google.com/presentation">Google Slides</a></figcaption>
+</figure>
+<p>Let’s look at how we can do that, with no libraries, just standard APIs.</p>
+<h2 id="the-goal">The goal</h2>
+<p>We want to select elements in a given <strong>selectable area </strong>(<code>div</code>):</p>
+<ul>
+  <li><strong>any element can be selected</strong>. That is, there should be no limitation as to the type or shape (admitedly rectangular) of an element that is selected, whether it can be hold focus or not, be interacted with or not (like a text input or a button). Notably, <a href="https://developer.mozilla.org/fr/docs/Web/API/Web_components">web components</a>, including nested ones (in <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_templates_and_slots#adding_flexibility_with_slots">slots</a>) must be selectable;</li>
+  <li><strong>multiple elements</strong> can be selected, using some predefined mechanism (holding [⬆Shift] when clicking). If not, single selection will apply;</li>
+  <li><strong>selectable elements</strong> are hinted when hovered;</li>
+  <li>selection must <strong>still work when elements are scrolled or resized</strong> (because of container/window resize typically).</li>
+</ul>
+<figure>
+  <img alt="Two elements selected (solid red with handles) inside the selectable area (dashed green). Selectable elements are highlighted on hover (dashed red). The selected elements are identified in a output field (label and image) at the bottom." height="528" loading="lazy" src="/media/articles/vanilla-selection-ui-of-browser-elements/2.webp" width="876">
+  <figcaption>Two elements selected (solid red with handles) inside the selectable area (dashed green). Selectable elements are highlighted on hover (dashed red). The selected elements are identified in a output field (label and image) at the bottom.</figcaption>
+</figure>
+<p>Now let’s see how to design such selection software, in three steps.</p>
+<h2 id="design">Design</h2>
+<p>For the sake of maintainability and evolutivity along our design steps, we’ll keep our code split between two classes:</p>
+<ul>
+  <li>the <code><strong>SelectionUI</strong></code> (or view) that will take care of rendering selection visual hints for both hovering an selection. It <em>represents</em> the state, but holds none.</li>
+  <li>the <code><strong>SelectionController</strong></code> that listens for selection events: elements hovering and selection — we’ll exclude keyboard selection in this example. Depending on received events, it maintains a state of <code>selected</code> elements, then asks the UI to render it.</li>
+</ul>
+<p>We’re not far from <a href="https://en.wikipedia.org/wiki/Model%E2%80%93view%E2%80%93controller">MVC</a> here.</p>
+<h2 id="step-1-outlining">Step 1: Outlining</h2>
+<p>The first and simplest, possibly naive approach to implement selection is to listen for mouse/finger events inside the selection area. When clicking on any element there, the mouse event’s <code>target</code> will return that element.</p>
+<p>While <strong>hovering</strong> start and end can already be implicitly managed through separate (<code>mouseover</code>, <code>mouseout</code>) events listeners, actual selection can be implemented by deselecting the latest <code>selected</code> element then selecting a new one on each <code>click</code>. The controller part goes like this:</p>
+<pre><code class="language-ts">class SelectionController {
+  /**
+   * @type {Element}
+   */
+  selected
+
+  /**
+   * @param {SelectionUI} ui
+   */
+  constructor(ui) {
+    this.ui = ui;
+  }
+
+  /**
+   * @param {Element} selectableArea
+   */
+  listen(selectableArea) {
+    selectableArea.addEventListener("mouseover", (e) =&gt; {
+      this.ui.hover(e.target, true)
+    });
+    selectableArea.addEventListener("mouseout", (e) =&gt; {
+      this.ui.hover(e.target, false)
+    });
+    selectableArea.addEventListener("click", (e) =&gt; {
+      const clickedEl = e.target
+      this.ui.select(clickedEl, false)
+      this.selected = clickedEl
+      this.ui.select(this.selected, true)
+    });
+  }
+}</code></pre>
+<p>Then the UI can be summed up as applying styling classes to hovered and selected elements:</p>
+<pre><code class="language-ts">class SelectionUI {
+
+  hover(element, isHovered) {
+    element.classList.toggle("selectable-element", isHovered)
+  }
+
+  select(selectedElement, isSelected) {
+    element.classList.toggle("selected-element", isSelected)
+  }
+}</code></pre>
+<p>At the CSS level, we UI uses <code>outline</code> (instead of <code>border</code>) to avoid adding pixels which were not part of the original UI:</p>
+<pre><code class="language-scss">.selectable-element {
+  outline: 2px dashed red;
+}
+
+.selected-element {
+  outline: 2px solid red;
+}</code></pre>
+<h3 id="multiple-selection">Multiple selection</h3>
+<p>Now that’s handling single selection only: there can be only one <code>selected</code> element at a time, and selecting another one deselects previous selection.</p>
+<p>To allow selection of several elements, we need to:</p>
+<ul>
+  <li><strong>detect the UI contract to distinguish multiple selection</strong> from single one. As said in the beginning of this article, this will be by detecting <code>mousEvent.shiftKey</code> at <code>click</code> time.</li>
+  <li>improve our controller with a <strong>collection of </strong><code><strong>selected</strong></code><strong> elements</strong>, which will now be an array of any number of elements, not only one. This array will be populated with one element or more, depending on the selection mode (single or multiple).</li>
+</ul>
+<p>So the controller listener can be improved this way:</p>
+<pre><code class="language-ts">class SelectionController {
+  /**
+   * @type {Element[]}
+   */
+  selected = []
+
+  listen(selectableArea) {
+    selectableArea.addEventListener("click", (e) =&gt; {
+      const clickedEl = e.target
+      const clickedIndex = this.selected.indexOf(clickedEl)
+      const alreadySelected = clickedIndex &gt;= 0
+      if (alreadySelected) {
+        this.selected.splice(clickedIndex, 1)
+      } else {
+        if (!e.shiftKey) {
+          this.selected.splice(0, 1)
+        }
+        this.selected.push(clickedEl)
+      }
+      this.ui.select(this.selected)
+    });
+  }
+}</code></pre>
+<p>The UI selection method, also, needs to be sophisticated: we’ll <a href="https://developer.mozilla.org/en-US/docs/Web/API/TreeWalker">walk</a> through the selectable area nodes, in order to update their style depending on how they belong to the <code>selectedElements</code> or not:</p>
+<pre><code class="language-ts">class SelectionUI {
+  /**
+   * @param {Element[]} selectedElements
+   */
+  select(selectedElements) {
+    const walker = document.createTreeWalker(
+      this.selectableArea,
+      NodeFilter.SHOW_ELEMENT
+    )
+    let element
+    while ((element = walker.nextNode())) {
+      const isSelected = selectedElements.includes(element)
+      element.classList.toggle("selected-element", isSelected)
+    }
+  }
+}</code></pre>
+<p>Now we do have multiple selection, and here is the result:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/azvdpJe?default-tab=js%2Cresult" title="CodePen azvdpJe"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/azvdpJe">CodePen</a></p>
+</figure>
+<p>But there’s a problem here, that you can quickly spot: clicked elements still handle clicking (or hovering) by themselves. For instance, an input will focus, or a button will perform an action. How can we avoid that to just <em>select</em>?</p>
+<ul>
+  <li>Focus comes to mind, but that’s not what you want. Not only this can have side effects on the original UI (if focus listeners are registered on it), but you can only focus one element at a time. Not well suited for multiple selection.</li>
+  <li>You could think also about using <code>event.preventDefault()</code> , <code>event.stopPropagation()</code>, <code>event.stopImmediatePropagation()</code>and other listening options like <code>capture</code> that you may not fully understand, but this won’t help much. You could absorb button clicks for instance, but not all interactions with the selectable area (such as focusing, etc.).</li>
+</ul>
+<p>No, only one solution seems to warrant both real interaction isolation and a safe place to draw a custom UI: a totally separate layer.</p>
+<h2 id="step-2-layering">Step 2: Layering</h2>
+<p>This idea is not new: 25+ years ago, Java already designed its <a href="https://docs.oracle.com/javase/tutorial/uiswing/components/rootpane.html">Swing UI with a stack of panes</a>, including the transparent “glass pane”. And it wasn’t the first.</p>
+<h3 id="design-2">Design</h3>
+<p>To make sure that that selection layer will overlap the selectable area, we will just put both of them as blocks in the same container:</p>
+<pre><code class="language-html">&lt;div class="selectable-container"&gt;
+  &lt;div class="selectable-area"&gt;
+    &lt;!-- some contents to select --&gt;
+  &lt;/div&gt;
+  &lt;div class="selection-layer"&gt;
+    &lt;!-- selection widgets --&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+<p>To make them <strong>overlap</strong>, we:</p>
+<ul>
+  <li><code>position</code> the wrapper as <code>relative</code>. As any <code>block</code>-displayed element (as a <code>div</code>), the <code>selectable-area</code> will occupy all available space.</li>
+  <li><code>position</code> the <code>.selection-layer</code> as <code>absolute</code>, rooted at top left and to occupy the same available space (<code>100%</code>):</li>
+</ul>
+<pre><code class="language-scss">.selectable-container {
+  position: relative;
+
+  .selection-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hovered-element {
+    outline: 2px dashed red;
+  }
+
+  .selected-element {
+    outline: 2px solid red;
+  }
+}</code></pre>
+<p>Now that we have a selection style, where to apply it? To know this, we need to know <strong>which element was targeted</strong> for selection <em>behind</em> the selection layer.</p>
+<h3 id="targets-behind-a-wall">Targets behind a wall</h3>
+<p>For sure that’s a transparent layer, but that’s doesn’t change the fact that it intercepts clicks, and so never target an underlying element. So how can we target such an element without interacting with it?</p>
+<ul>
+  <li>Could we <strong>disable pointer events</strong> (<code>pointer-events: none</code>) on the selection layer? No, that would be shooting ourself in the foot, as it would just restore the problem we’re trying to avoid, by allowing interacting with the original elements 🤪;</li>
+  <li>Could we use <code>document.<a href="https://developer.mozilla.org/en-US/docs/Web/API/Document/elementFromPoint"><strong>elementFromPoint</strong>(x,y)</a></code> which returns the element at a given position (here we could use <code>clickEvent.clientX</code> and <code>clickEvent.clientY</code>)? No, because the element targeted by a <code>click</code> on our layer is just… our layer <code>😞</code>.</li>
+</ul>
+<p>This seems impossible… Almost. Actually we’re getting close, but just miss a plural: <code><a href="https://developer.mozilla.org/en-US/docs/Web/API/Document/elementsFromPoint"><strong>elementsFromPoint</strong></a>(x,y)</code> is what we’re looking for. This invaluable API returns <em>all</em> the elements of a <code>document</code> (or shadowRoot) at the specified position, from the topmost (closest to the user) to the bottommost (ending with the <code>body</code> or even the <code>html</code> element). So our layer will be first element (<code>[0]</code>) a click will hit, and our target element behind will be the second one (<code>[1]</code>).</p>
+<p>So, when using an intermediate selection layer, we can’t listen for <code>mousover</code> and <code>mouseout</code> anymore: instead, we’re going to listen to <code>mousemove</code> over that layer, then ask for elements behind that transparent wall for hover and for <code>click</code>s:</p>
+<pre><code class="language-ts">class SelectionController {
+  /**
+   * @protected
+   * @param {MouseEvent} e
+   * @return {Element}
+   */
+  getSelectableElement(e) {
+    return document.elementsFromPoint(e.clientX, e.clientY)[1];
+  }
+
+  listen() {
+    let latestHovered;
+    this.ui.selectableLayer.addEventListener("mousemove", (e) =&gt; {
+      if (latestHovered) {
+        this.ui.hover(latestHovered, false)
+      }
+      latestHovered = this.getSelectableElement(e)
+      this.ui.hover(latestHovered, true)
+    });
+
+    this.ui.selectableLayer.addEventListener("click", (e) =&gt; {
+      const clickedEl = this.getSelectableElement(e)
+      // handle as before...
+    });
+  }
+}</code></pre>
+<p>Yehaa! In this step, we succeeded in avoiding interaction with selectable and selected elements. Here is the result:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/raOxjgN?default-tab=js%2Cresult" title="CodePen raOxjgN"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/raOxjgN">CodePen</a></p>
+</figure>
+<p>Note we’ve been listening to selection events on that new layer, but we still draw on the original one. The <code>SelectionUI</code> didn’t change: it still applies hovered and selection styles to the detected elements.</p>
+<p>However such UI will be hard to customize: if we want to provide a complex one with positioning and resizing handle, typically. Furthermore, drawing and listening to such UI in the same layer of the original elements may disrupt its layout and would require to play with <code>elementsFromPoint()</code> all the time. To avoid this, let’s draw selection UI on the selection layer. What’s more natural, after all?</p>
+<h2 id="step-3-drawing-on-a-glass">Step 3: Drawing on a glass</h2>
+<figure>
+  <img alt="In 1947, John Forbes Nash Jr (Russell Crowe) also drew on glass — A Beautiful Mind, 2001" height="333" loading="lazy" src="/media/articles/vanilla-selection-ui-of-browser-elements/3.webp" width="500">
+  <figcaption>In 1947, John Forbes Nash Jr (Russell Crowe) also drew on glass — <a href="https://en.wikipedia.org/wiki/A_Beautiful_Mind_%28film%29">A Beautiful Mind</a>, 2001</figcaption>
+</figure>
+<p>To draw selection on that layer, we’ll need to add on it:</p>
+<ul>
+  <li><strong>one </strong>element to draw the <strong>hovered</strong> region.</li>
+  <li>a <strong>collection of elements</strong> to draw the <strong>selected</strong> regions.</li>
+</ul>
+<p>The only change in UI style there is that, since we’re going to draw from precise coordinates, the <code>.hovered-element</code> will then need to have an <code>absolute</code> position:</p>
+<pre><code class="language-scss">.selectable-container {
+
+  .selection-layer {
+    // ...
+  }
+
+  .hovered-element {
+    position: absolute;
+  }
+}</code></pre>
+<p>But where did the <code>.selected-element</code> style go? Well, since our goal is to display some sophisticated UI (width resizing handles) for selected elements, we’ll need more than a few style classes. We’ll need to include multiple sub-elements, listen for resizing events… so it’s probably better so encapsulate all this in a <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components">web component</a>, which will include its own style:</p>
+<pre><code class="language-ts">class SelectionWidget extends HTMLElement {
+  /** 
+   * @readonly 
+   */
+  static NAME = "selection-widget";
+
+  constructor() {
+    super();
+    this.dom = this.attachShadow({ mode: "open" });
+  }
+
+  /**
+   * @protected
+   */
+  createHandle(x, y, cursor) {
+    const handle = document.createElement("div");
+    handle.className = "handle";
+    handle.style.left = x;
+    handle.style.top = y;
+    handle.style.cursor = cursor;
+    return handle;
+  }
+
+  connectedCallback() {
+    const style = document.createElement("style");
+    style.innerHTML = `
+      :host{
+        --color: red;
+        --x: 0;
+        --y: 0;
+        --width: 0;
+        --height: 0;
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: var(--width);
+        height: var(--height);
+        display: block;
+        outline: 2px solid var(--color);
+        cursor: move;
+      }
+      .handle {
+        position: absolute;
+        background-color: var(--color);
+        width: 6px;
+        height: 6px;
+      }
+    `;
+    const rootPos = "-4px";
+    const rightPos = "calc(var(--width) - 2px)";
+    const bottomPos = "calc(var(--height) - 2px)";
+    const resizeLeft = "nwse-resize";
+    const resizeRight = "nesw-resize";
+    const topLeftHandle = this.createHandle(rootPos, rootPos, resizeLeft);
+    const topRightHandle = this.createHandle(rightPos, rootPos, resizeRight);
+    const bottomLeftHandle = this.createHandle(rootPos, bottomPos, resizeRight);
+    const bottomRightHandle = this.createHandle(rightPos, bottomPos, resizeLeft);
+    this.dom.append(style, topLeftHandle, topRightHandle, bottomLeftHandle, bottomRightHandle);
+  }
+  
+  set coords(coords) {
+    this.style.setProperty("--x", coords.left + "px");
+    this.style.setProperty("--y", coords.top + "px");
+    this.style.setProperty("--width", coords.width + "px");
+    this.style.setProperty("--height", coords.height + "px");
+  }
+}
+
+customElements.define(SelectionWidget.NAME, SelectionWidget);</code></pre>
+<p>Ok we do have those new UI widgets in our layer, but this implies that they’ll become the first elements hit by a click from now! Let’s improve our <code>getSelectableElement()</code> function accordingly to stop assuming the role of the first of second elements, but instead just care about skipping 1) our selection widget and 2) selection layer to finally reach the original elements behind:</p>
+<pre><code class="language-ts">/**
+ * @param {MouseEvent} e - The hover or click event
+ */
+getSelectableElement(e) {
+  const targets = document.elementsFromPoint(e.clientX, e.clientY);
+  let target;
+  for (target of targets) {
+    if (
+      target !== this.ui.selectableLayer &amp;&amp;
+      target.tagName !== SelectionWidget.NAME.toUpperCase()
+    ) {
+      break;
+    }
+  }
+  return target;
+}</code></pre>
+<p>Now that we have our styles and widget, what about their positioning on the transparent selection layer? More specifically, how can we <strong>draw that selection UI at the same position</strong> as the original elements behind?</p>
+<p>Let’s start with the new version of our <code>hover()</code> method. In order to display the position of the <code>hoverElement</code>, it will:</p>
+<ol>
+  <li>compute the position of the original element on the selection layer. This is what <code>getCoords()</code> does by substracting the original element coordinates with the selectable area offset, so that they can be comparable with the absolute <code>mouseEvent.client</code> and <code>mouseEvent.clientY</code>.</li>
+  <li>update the <code>absolute</code> position of the selection widget with those computed coordinates. This is what <code>setPosition()</code> does.</li>
+  <li><code>display</code> or not the widget, depending on entering in hover style or leaving it.</li>
+</ol>
+<pre><code class="language-ts">class SelectionUI {
+  /**
+   * The hovering UI element
+   * 
+   * @type {HTMLElement}
+   */
+  hoverElement = document.createElement("div");
+
+  constructor(selectableContainer) {
+    this.hoverElement.className = "hovered-element";
+    selectableLayer.append(this.hoverElement);
+  }
+
+  /**
+   * Compute coordinates of an original element on the selection layer.
+   * 
+   * @param {Element} from - the original element
+   * @protected
+   */
+  getCoords(from) {
+    const parentBounds = this.selectableLayer.getBoundingClientRect()
+    const bounds = from.getBoundingClientRect()
+    return {
+      left: bounds.left - parentBounds.left,
+      top: bounds.top - parentBounds.top,
+      width: bounds.right - bounds.left,
+      height: bounds.bottom - bounds.top
+    }
+  }
+
+  /**
+   * @param {HTMLElement} widget - The selection widget to position.
+   * @param {Element} from - The original element to mimic the position of.
+   * @protected
+   */
+  setPosition(widget, from) {
+    const coords = this.getCoords(from);
+    widget.style.left = coords.left + "px";
+    widget.style.top = coords.top + "px";
+    widget.style.width = coords.width + "px";
+    widget.style.height = coords.height + "px";
+  }
+
+  /**
+   * @param {Element} hovered - The original hovered element
+   * @param {boolean} value - If the hovering is a new one (or left)
+   */ 
+  hover(hovered, value) {
+    this.setPosition(this.hoverElement, hovered);
+    this.hoverElement.style.display = value ? "block" : "none";
+  }
+}</code></pre>
+<p>A similar positioning occurs for <code>selectedElements</code>, with the difference of n-ary processing (to display multiple selected elements) and the use of a <code>SelectionWidget</code> web component to render one instead of just a styled <code>div</code>. The <code>render()</code> method now:</p>
+<ol>
+  <li><code>remove()</code> all UI elements that represented the previous <code>selection</code>;</li>
+  <li>create new <code>SelectionWidget</code> instances for each new <code>selectedElements</code> provided by the controller and position them according to the same algorithm used for hovering.</li>
+</ol>
+<pre><code class="language-ts">class SelectionUI {
+  /**
+   * The selection UI elements
+   * @protected
+   */
+  selection = []
+  
+  render(selectedElements) {
+    let element
+    for (let wasSelected of this.selection) {
+      wasSelected.remove()
+    }
+    this.selection = []
+    for (let element of selectedElements) {
+      const selectionEl = document.createElement(SelectionWidget.NAME)
+      this.selectableLayer.append(selectionEl)
+      this.selection.push(selectionEl)
+      const coords = this.getCoords(element, selectionEl)
+      selectionEl.coords = coords
+    }
+  }
+}</code></pre>
+<p>And here it is, hovered and selected elements are now displayed using a custom and potentially complex UI, in a layer above the original ones:</p>
+<figure>
+  <iframe allowfullscreen height="500" loading="lazy" src="https://codepen.io/Javarome/embed/JoYGNjL?default-tab=js%2Cresult" title="CodePen JoYGNjL"></iframe>
+  <p class="embed-link"><a href="https://codepen.io/Javarome/pen/JoYGNjL">CodePen</a></p>
+</figure>
+<h2 id="conclusion">Conclusion</h2>
+<p>We implemented a graphical selection of elements in a web page area with:</p>
+<ul>
+  <li><strong>isolation</strong> from the original elements. Notably, we never impose any constraint on the selectable items, nor apply any change on their style or markup.</li>
+  <li>a <strong>sophisticated UI</strong> that is not limited to applying classes but can be a full selection widget.</li>
+</ul>
+<hr>
+<h3 id="possible-improvements">Possible improvements</h3>
+<ul>
+  <li>We did not implement the re-positioning and resizing UI (i.e. handling the dragging of resizing handles, typically), which goes beyond the scope of the selection topic.</li>
+  <li>We didn’t implement resize listening on the whole selection area in order to immediately resize/redraw the selected UI.</li>
+  <li>We could improve our selection controller to apply more sophisticated rules when allowing or not an element to be selected. This could be excluding some types, some classes or specific instances.</li>
+</ul>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: #noFramework — Jérôme Beau</title>
+  <meta content="What frameworks really cost, and how to do without them using standards, libraries and patterns. Discussed on Hacker News and translated by InfoQ China." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-noframework/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: #noFramework" property="og:title">
+  <meta content="What frameworks really cost, and how to do without them using standards, libraries and patterns. Discussed on Hacker News and translated by InfoQ China." property="og:description">
+  <meta content="https://javarome.com/articles/design-noframework/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-noframework/1.webp" property="og:image">
+  <meta content="2022-02-27" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: #noFramework</h1>
+<p class="post-subtitle">Is it as hard as you think?</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2022-02-27">February 27, 2022</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Do you need the framework layer?" height="512" loading="lazy" src="/media/articles/design-noframework/1.webp" width="512">
+  <figcaption>Do you need the framework layer?</figcaption>
+</figure>
+<p>Trendy ones used to be <a href="https://angular.io/">Angular</a>, then <a href="https://reactjs.org/">React</a>, now <a href="https://vuejs.org/">Vue.js</a>… others like <a href="https://emberjs.com/">Ember</a>, <a href="http://backbonejs.org/">Backbone</a> or <a href="https://knockoutjs.com/index.html">Knockout</a> have nearly disappeared. Standard ones like <a href="https://www.webcomponents.org/">Web Components</a> are seldom used, “yet another framework” seem to ship every year, like <a href="https://svelte.dev/">Svelte</a>, <a href="https://aurelia.io/">Aurelia</a>, <a href="https://qwik.builder.io/">Quik</a> or <a href="https://fresh.deno.dev/">Fresh</a> and each one is now featuring its server side counterpart (<a href="https://nestjs.com/">NestJS</a>+<a href="https://angular.io/guide/universal">Angular Universal</a>, <a href="https://nextjs.org/">NextJS</a> or <a href="https://nuxtjs.org/fr/">Nuxt</a> for the first mentioned ones, <a href="https://sapper.svelte.dev/">Sapper</a> for Svelte, etc.). Not speaking about non-Javascript web frameworks (<a href="https://www.djangoproject.com/">Django</a>, <a href="https://spring.io/web-applications">Spring</a>, <a href="https://laravel.com/">Laravel</a>, <a href="https://rubyonrails.org/">Rails</a>, <a href="https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor">Blazor</a>, etc.). There’s even frameworks over frameworks (<a href="https://quasar.dev/">Quasar</a>, <a href="https://www.solidjs.com/">SolidJS</a>), frameworks to generate components code for frameworks (<a href="https://stenciljs.com/">Stencil</a>, <a href="http://mitosis.builder.io">Mitosis</a>) and, at the end of that spectrum, <a href="https://en.wikipedia.org/wiki/No-code_development_platform">NCDP</a>s<strong>.</strong></p>
+<p>This <a href="https://medium.com/hackernoon/how-it-feels-to-learn-javascript-in-2016-d3a717dd577f#.758uh588b">multiplicity is confusing</a> for both developers who want to know which technology is worth learning, and deciders who have to make strategic choices.</p>
+<p>Pretending to help, comparison articles are published or updated as often. However most of them are usually biased as “I worked with this one” versus “I tried others a bit”. Less biased authors will conclude with a “it depends” (on performance, tooling, support, community, etc.), which is just another way of being inconclusive.</p>
+<p>Even benchmarks, by comparing the same application on every framework, can hardly provide a realistic comparison, as limited by the scope of dummy app (such as a todo list).</p>
+<p>In the end, frameworks look like religions (or politics): each of them pretend to have the solution, but each of them is different. Each of them claim to provide the best vision of ̶t̶h̶e̶ ̶w̶o̶r̶l̶d̶ an app, but there are heated debates about which one holds the truth. Each of them requires you to follow specific rules and, while there may be similarities, it is always hard to convert from one to another.</p>
+<p>Let’s look at an “atheist” approach of frameworks: use none.</p>
+<h3 id="where-am-i-talking-from">Where am I talking from?</h3>
+<p>Aside from a 25+ years of professional experience in software development, this article is based on experience in building a real-world vanilla JS web app (front and back).</p>
+<h2 id="why-not-using-frameworks">Why not using frameworks?</h2>
+<p>Actually the idea is not new. As back as 2017, Adrian Holovaty, co-creator of the <a href="https://www.djangoproject.com/">Django</a> web framework, spoke about his own frameworks <em>fatigue</em> and why he left Django to build <a href="https://www.soundslice.com/">his own vanilla JS project</a>.</p>
+<figure>
+  <iframe allowfullscreen class="video" loading="lazy" src="https://www.youtube-nocookie.com/embed/VvOsegaN9Wk" title="YouTube"></iframe>
+  <figcaption>Holovaty’s talk at <a href="https://www.dotconferences.com/2017/12/adrian-holovaty-a-framework-author-case-against-frameworks">dotJS 2017</a></figcaption>
+</figure>
+<p>A year later, a <a href="https://www.frameworklessmovement.org/">“frameworkless” movement</a> was launched by Francesco Strazzullo and others, who ended up publishing a book entitled <a href="https://www.amazon.fr/Frameworkless-Front-End-Development-Dependencies-Controlling/dp/1484249666"><em>Frameworkless Front-End Development</em></a>.</p>
+<p>One may wonder why would someone want to dive into such a (supposedly) hard task of building a web app without a framework. Why not building an app on top of previous work, using robust frameworks with hundreds of years of combined engineering hours? Is it a <a href="https://en.wikipedia.org/wiki/Not_invented_here">NIH</a> syndrome that will eventually lead to building a custom framework?</p>
+<p>No, that’s not the reason. Developers are not more inclined to masochism than the general population. Actually, they are probably more lazy than anyone: they want to write less code (so they get less bugs), they want to automate processes (to avoid human mistakes)…</p>
+<figure>
+  <img alt="Engraving of a man lounging in an armchair with his feet up, captioned “Laziness: the most prominent characteristic of a developer”." height="287" loading="lazy" src="/media/articles/design-noframework/2.webp" width="511">
+</figure>
+<p>…but they also want to be <strong>agile</strong>, that is, to be able to handle any problem easily and so, <a href="/articles/project-quick-dirty/">quickly</a>.</p>
+<p>While “quick” sounds akin to one promise frameworks make (to save you time by doing plumbing for you, while increasing reliability), this doesn’t come for free: they want you to:</p>
+<ul>
+  <li>sign a contract to agree with a <strong>tax</strong></li>
+  <li>put your code into a <strong>silo*</strong>.</li>
+</ul>
+<h3 id="the-framework-tax">The Framework Tax</h3>
+<p>Framework services come with a cost. They require you to:</p>
+<ul>
+  <li><strong>comply</strong> with their API so that they <em>can</em> provide your their services. This is just <a href="/articles/framework-or-library/">the way frameworks work</a>: your code <em>need</em> to adhere to some rules, including more or less <a href="https://en.wikipedia.org/wiki/Boilerplate_code">boilerplate code</a>. So it’s the framework way, or the highway. Your daily challenges will be less about “how to do this” than “how to make <em>the framework</em> (not) do this”. Try to dodge those constraints, and you’re at risk: bypassing a framework by directly calling low-level APIs means that you cannot expect to be understood, and so you cannot expect the framework to be consistent with it. So it’s a false promise frameworks make that you’ll be “focusing on your business”: in reality you have to care on the framework too, and a lot. Sometimes, you will spend <em>more</em> time handling a framework-specific problem than a business problem.</li>
+  <li><strong>upgrades</strong> are effectively <em>forced</em> if you:<br>1) want a new feature (even if you didn’t wanted all those of the next release, you need to upgrade the whole thing) or <br>2) want a bugfix, or <br>3) want to avoid loosing support (as new versions are shipped, the one on which you have based your app will get deprecated). <br>Upgrades can also be <em>lacking</em> and let you frustrated (and possibly with a project at risk) with an identified bug but no planned date for a fix. Third-party framework-specific libraries (such as widgets) or plugins are no exception to that rule and will be less and less compatible with your app if you keep using old versions. Maintaining backward compatibility has became such a hassle for frameworks authors that they now find more profitable to work on tools that <em>automate</em> upgrades of your code as much as possible (Angular’s <a href="https://angular.io/cli/update">ng-update</a>, React native <a href="https://reactnative.dev/docs/upgrading">Upgrade helper</a>, Facebook’s <a href="https://github.com/facebook/jscodeshift">jscodeshift</a>, etc.). Because they know that, without such automation, you would have dumped them already.</li>
+</ul>
+<figure>
+  <img alt="Choose between migrating to the new API or be stuck to an old, unsupported version of the whole framework." height="426" loading="lazy" src="/media/articles/design-noframework/3.webp" width="1556">
+  <figcaption>Choose between migrating to the new API or be stuck to an old, unsupported version of the whole framework.</figcaption>
+</figure>
+<ul>
+  <li><strong>train</strong> to learn about their “magic” (what they can/cannot do, what are their concepts, APIs, ecosystem, tools… but never <em>how</em> they do it), including about changes that may occur in upcoming versions. Should you pick the most popular framework of the day, this might be easier, but it’s unlikely that you’ll ever know about every aspects of a given framework. Also, hype comes and goes: should you decide to use another framework for a new app (or even worse, to migrate from one to another), your investment in such proprietary knowledge will be lost (because this is mostly about proprietary magic, not patterns you could reuse elsewhere). This explains a lot of inertia in enterprise projects, even if each project is different than the previous one. “Compatibility means deliberately repeating other people’s mistakes,” said the late <a href="https://en.wikipedia.org/wiki/David_Wheeler_%28computer_scientist%29">David Wheeler</a>.</li>
+  <li><strong>compromise</strong> with the drawbacks implied by delegating control: you may not be able to do whatever you want (or to <em>prevent</em> the framework from doing things you do <em>not</em> want) or you may not achieve the performance you want (because of additional layering, too-generic code, bigger code size or backward compatibility requirements).</li>
+  <li><strong>loose</strong> skills. A number of developers either don’t know much about the lower-level APIs (because they always used the framework layer instead) or live in the past (i.e. are stick on an outdated knowledge of it, not being aware of the latest improvements and new capabilities). The <a href="https://en.wikipedia.org/wiki/Law_of_the_instrument">law of the instrument</a> then leads too often to build overkill solutions to simple problems, and loose (if even once acquired) knowledge to build simpler ones. Being guided by blueprints and recipes, they loose (or not gain) a culture of good software design (principles, patterns) and barely build a significant engineering experience. Just like users of CSS frameworks (<a href="https://getbootstrap.com/">Bootstrap</a>, <a href="https://tailwindcss.com/">Tailwind</a>, etc.) lack CSS skills, users of web frameworks are doomed to lack experience in both modern web APIs and software design in general.</li>
+</ul>
+<figure>
+  <img alt="Once you put your money inside a framework, it’s hard to get it out." height="400" loading="lazy" src="/media/articles/design-noframework/4.webp" width="640">
+  <figcaption>Once you put your money inside a framework, it’s hard to get it out.</figcaption>
+</figure>
+<h3 id="the-framework-silo">The Framework Silo</h3>
+<p>Aside the “tax” that you have to pay to get their benefits, frameworks can also induce an additional major issue <em>when they are not standard</em>.</p>
+<p>As they enforce rules — but each one of them is different — this implies binding your app with a <em>proprietary</em> ecosystem. That means <strong>locking</strong> your app code with a proprietary API (and its upgrade process). That’s a risky bet for your project, as it implies:</p>
+<ul>
+  <li><strong>no portability</strong>: migrating your code toward another framework (or a new version of it with breaking changes, or even vanilla code) will be very costly, including the cost of possible re-training ;</li>
+  <li><strong>no interoperability</strong> of your code with other frameworks runtime or other framework’s components libraries that you’d like to use: as their rules are different, most frameworks do not interoperate easily one with each other.</li>
+</ul>
+<p>Of course you can get reassured by selecting the most popular framework… at the time of your project starts. That may be acceptable for an app that is quite short lived, but not for a long term investment.</p>
+<figure>
+  <img alt="Frameworks come and go. Their fate is a decline in interest, replaced by 1 to 3 new ones per year, since 2018." height="1105" loading="lazy" src="/media/articles/design-noframework/5.webp" width="1600">
+  <figcaption>Frameworks come and go. Their fate is a decline in <a href="https://2021.stateofjs.com/en-us/libraries/front-end-frameworks/">interest</a>, replaced by 1 to 3 new ones per year, since 2018.</figcaption>
+</figure>
+<p><strong>Standard </strong>frameworks, however, don’t imply this silo effect. On the web platform (i.e. the browser framework), using standard web APIs makes your investment less risky are they are <a href="https://wpt.fyi/interop-2022">expected to work on most browsers</a>. If not all (or not all the ones you target), support can still be provided through <a href="https://en.wikipedia.org/wiki/Polyfill_%28programming%29"><em>polyfills</em></a>.</p>
+<p>For instance, Web components are today both <em>portable</em> (they can be used in <a href="https://caniuse.com/?search=web%20components">nearly all browsers</a>) and <em>interoperable</em> (can be used by any code, including proprietary frameworks) as they are encapsulated as any HTML element. Even better for performance, their runtime (Custom Elements, Shadow DOM, HTML Templates) is executed as part of the browser, so it’s both <em>already there</em> (i.e. not downloaded) and <em>native</em>.</p>
+<figure>
+  <img alt="Rare image of developers trying to escape a framework silo." height="1065" loading="lazy" src="/media/articles/design-noframework/6.webp" width="1600">
+  <figcaption>Rare image of developers trying to escape a framework silo.</figcaption>
+</figure>
+<h3 id="so-are-frameworks-bad-by-nature">So are frameworks bad by nature?</h3>
+<p>No, if only because coding an app almost always results in creating your own framework: any app implement its <em>own business rules</em> to be enforced on its own business components.</p>
+<p>So frameworks are a good thing if either they:</p>
+<ul>
+  <li>are <strong>standard </strong>or end up with a standard. For instance the web platform is a standard web framework, and Web Components frameworks (<a href="https://lit.dev/">lit</a>, <a href="https://stenciljs.com/">stencil</a>, <a href="https://skatejs.netlify.app/">skatejs</a>, etc.) end up building components that comply with the standard.</li>
+  <li>are <strong>product-specific</strong>, so you have no choice but to comply with it if you want to ship a product-related component. This may be an Azure or Chrome extension, a Webpack or Parcel plugin, an OS-specific app, etc. Locking is not an issue here as product-specificity is the very goal (even if upgrades will remain a pain).</li>
+  <li>are used to build <strong>non-critical apps</strong> (short lived, with lower quality expectations) where tax and silo effect are acceptable. For instance it makes sense to use Bootstrap to build some prototype, MVP or internal tool, but <a href="https://www.smashingmagazine.com/2022/05/you-dont-need-ui-framework/">not professional websites</a>.</li>
+  <li>are <strong>app-specific</strong>: they make sense and are useful only in the context of a specific app. This is the case we’re going to discuss.</li>
+</ul>
+<h3 id="the-goal">The goal</h3>
+<p>So, in a nutshell, avoiding general-purpose frameworks to build an app aims to:</p>
+<ul>
+  <li><strong>maximize flexibility</strong> by avoiding “one size fits all” constraints from frameworks. Also, not having blueprints avoids the <a href="https://en.wikipedia.org/wiki/Law_of_the_instrument">law of the instrument</a> to increase the <em>creativity </em>for ambitious applications. Most web apps using Bootstrap can be recognized as such, because they’re having a hard time getting out of the predefined components and styles. In the end, they’ll have a hard time <em>thinking</em> another way.</li>
+  <li><strong>minimize dependency</strong> to any of the currently hyped frameworks. Not being locked with a framework avoids issues with portability and interoperability.</li>
+  <li><strong>maximize performance</strong> by allowing the most fine-grained operations only when required (no framework-dependent refresh cycle for instance) and reducing dependencies to a selection of precise, required-only, set of lightweight libraries.</li>
+</ul>
+<p>And, of course, the goal is neither to “reinvent the wheel”. Let’s see how we can do that.</p>
+<h2 id="the-alternative">The alternative</h2>
+<p>So, what is it to build apps without framework tax and silo?</p>
+<p>First, we must clarify the anti-goal: <strong>“building an app without a framework” is NOT to be confused with “replacing the framework”</strong>. This is <em>not</em> the challenge at stake: a framework is a <em>general purpose</em> technical solution to host virtually <em>any</em> app, so it is less about <em>your</em> app than <em>all</em> apps. On the opposite, going vanilla is an opportunity to focus on <em>your</em> app’s needs <em>only</em>.</p>
+<figure>
+  <img alt="Developing an app without a framework doesn’t mean to re-implement the framework." height="435" loading="lazy" src="/media/articles/design-noframework/7.webp" width="847">
+  <figcaption>Developing an app without a framework doesn’t mean to re-implement the framework.</figcaption>
+</figure>
+<p>This is an important scope narrowing to make to assess the (non-)difficulty of building your app without a framework: it is <em>not</em> as hard as building a framework, because you do <em>NOT</em> aim to build:</p>
+<ul>
+  <li>a proprietary component model (a container implementing a specific components lifecycle)</li>
+  <li>a proprietary plugins/extension system :</li>
+  <li>a fancy template syntax (JSX, Angular HTML, etc.)</li>
+  <li>optimizations that make sense for general-purpose (change detection, virtual DOM)</li>
+  <li>framework-specific tools (debugging extensions, UI builders, version migration tools)</li>
+</ul>
+<p>So building a vanilla app is not an enormous task of “reinventing the wheel” as often caricatured, because the major part of this “wheel” is actually about the APIs/contracts, their implementations, the general-purpose engine and associated optimizations, the debugging capabilities, etc.. Leaving the general-purpose goal and focusing on <em>your app’s</em> goals means that you can rid of most of it. Ironically, this is the<em> real</em> “focus on your app” approach.</p>
+<p>Now, how to design and implement a vanilla app? When most of apps are built using a framework, it may indeed be hard to devise a way to achieve similar results without <a href="https://en.wikipedia.org/wiki/Law_of_the_instrument">that familiar instrument</a>. You’ll have to:</p>
+<ul>
+  <li><strong>change your state of mind</strong>: don’t look for the framework-specific services mentioned above. As a vanilla app, you will probably don’t need it. Don’t think change detection, just update the DOM, etc.</li>
+  <li><strong>use technical alternatives</strong> for the common tasks you performed with frameworks (updating the DOM — including reactively — , loading lazily, etc.)</li>
+</ul>
+<p>This latter topic has been addressed by authors like Jeremy Likness (who has devised some bits of JS to <a href="https://blog.jeremylikness.com/blog/build-a-spa-site-with-vanillajs/">provide common framework facilities to a vanillaJS app</a>), <a href="https://gomakethings.com/">Chris Ferdinandi</a> (a.k.a. “the vanilla JS guy”) and <a href="https://github.com/frameworkless-movement/awesome-frameworkless#javascript">compiled by the frameworkless movement</a> but, by definition, any vanilla app may choose to use one of those techniques or not, depending on its needs. For instance, <a href="https://www.smashingmagazine.com/2017/05/why-no-framework/">the authors of MeetSpace didn’t need much more than the standard APIs</a>. Jack Franklin (a Google engineer working on Chrome dev tools, Puppeteer and other tools) also <a href="https://www.jackfranklin.co.uk/blog/working-with-react-and-the-web-platform/">emphasized a small set of recommendations</a> and shared his feedback on going vanilla:</p>
+<blockquote>After working with React for over five years, I was nervous about moving on and not having its power and features available to me. It’s ended up being a pleasant experience.</blockquote>
+<p>Let’s look at a number of common recipes, though.</p>
+<h3 id="standards">Standards</h3>
+<p>As we have seen above, standards APIs are among the “good frameworks” as they:</p>
+<ul>
+  <li>allow <strong>portability</strong>: they are <a href="https://wpt.fyi/interop-2022">expected to be available everywhere</a>. When not yet available, they can be polyfilled.</li>
+  <li>allow <strong>interoperability</strong>: they can interact with other standards and be used by proprietary code.</li>
+  <li>are <strong>long lived:</strong> as devised by multiple industry actors rather than only one, they are well designed and here to stay once released. So investing in them is less risky.</li>
+  <li>are <strong>immediately available</strong> in the browser most of the time, which avoids downloading them. In some case you may have to download polyfills instead but, contrary to proprietary frameworks (which are doomed to be less and less trendy), their fate is to be more and more available (thus reducing download probability).</li>
+</ul>
+<p>One could also consider that the choice of the <em>programing language</em> should focus on standards. JavaScript have evolved over the years, and now contains features usually provided by other languages like the <code>class</code> keyword, or limited type checking support through JSDoc comments such as <code>@type</code>.</p>
+<p>A number of languages transpile to JavaScript: <a href="https://www.typescriptlang.org/">TypeScript</a>, <a href="http://coffeescript.org/">CoffeeScript</a>, <a href="https://guide.elm-lang.org/interop/">Elm</a>, <a href="https://kotlinlang.org/docs/js-overview.html">Kotlin</a>, <a href="https://www.scala-js.org/">Scala.js</a>, <a href="https://haxe.org/manual/target-javascript.html">Haxe</a>, <a href="https://dart.dev/tutorials/web/get-started">Dart</a>, <a href="https://developer.mozilla.org/en-US/docs/WebAssembly/Rust_to_wasm">Rust</a>, <a href="https://flow.org/">Flow</a>, etc. Each of them adds different values to your source code (type checking, additional abstractions, syntax sugar); should a vanilla app use them? To answer that question, let’s look if they imply the same drawbacks as frameworks:</p>
+<ul>
+  <li><strong>comply</strong> with their syntax: by definition, most languages enforce this (CoffeeScript, Elm, Kotlin, etc.) with the notable exception of those which are <em>supersets</em> of JavaScript (<a href="https://www.typescriptlang.org/">TypeScript</a>, <a href="https://flow.org/">Flow</a>) which allows you to write some the parts of your choice using pure, lower-level JavaScript.</li>
+  <li><strong>upgrade</strong> can be required if you use very old versions of any language (including JavaScript itself) but at a very lower pace than frameworks.</li>
+  <li><strong>train</strong>, by definition again, is required to use their syntax. However superset languages allow you learn progressively, since you can stick on traditional JS in some parts of your code.</li>
+  <li><strong>loosing</strong> skills about the target language (JavaScript) is indeed a risk for non-superset languages, as the transpilation/compilation is general-purpose, can be non-optimal, and you may be unaware of it. Maybe you could have performed the same operation with more simple and efficient JS code.</li>
+  <li><strong>compromise</strong> with the drawbacks is indeed required, as you cannot change the transpilation to JS (or just customize it a bit, using <code>tsconfig.json</code> for instance) nor the compilation to WebAssembly. Some languages may also <a href="https://coffeescript.org/#unsupported">omit some JS languages concepts</a>.</li>
+  <li><strong>portability</strong> is achieved, as transpilation can usually target ES5 (but sometimes you will have to compromise with that target even if you’d wanted to target ES6). WebAssembly is more recent but supported by all modern browsers.</li>
+  <li><strong>interoperability</strong> with other JS code is provided or not. Typescript can be configured to allow JS for instance.</li>
+</ul>
+<p>As you can see, you should we wary about the source language to use in a vanilla app, as all of them imply more or less constraints. Superset languages (<a href="https://www.typescriptlang.org/">TypeScript</a>, <a href="https://flow.org/">Flow</a>) allow to minimize those constraints by avoiding an “all or nothing choice” and can be used only where it adds value.</p>
+<p>In any case, keep in mind that adding a language layer above JavaScript implies a layer of complexity in your tooling chain that may fail for some reason (see below). Also, development-time benefits are lost after compilation/transpilation (type checking or restricted visibility might not be enforced at runtime typically).</p>
+<h3 id="libraries">Libraries</h3>
+<p>As for the “rewrite a framework” false assumption, it is often considered that vanilla JS apps are <em>NOT </em>supposed to use libraries. This is utterly false. Once again, “reinventing the wheel”, i.e. rewriting everything from scratch cannot be a sensible goal. The vanilla goal of <em>removing constraints</em> <a href="/articles/framework-or-library/">implied by frameworks and not libraries</a>, must not be confused with a “write everything by yourself” dogma.</p>
+<p>So <strong>there is nothing wrong in using libraries</strong> as code that you cannot write by yourself (because you don’t have time to do it, or because this requires too much expertise). All you have to care about:</p>
+<ul>
+  <li><strong>modularity</strong>: avoid using a big lib if you use only a small percentage of it;</li>
+  <li>avoid <strong>redundancy</strong>: only use a lib if there is no standard (or polyfill of it), and prefer libs that implement a standard;</li>
+  <li>avoid <strong>locking</strong>: don’t use the lib API directly, <a href="/articles/framework-or-library/#business-api">wrap it in your own app API</a>.</li>
+</ul>
+<p>Oh, and don’t be fooled by frameworks documentation or <a href="https://www.freecodecamp.org/news/is-react-a-library-or-a-framework/">articles</a> that would claim that they are not a framework (because they would be “unopinionated”, or not defining a “complete application“, etc.): as soon as they imply a contract, they are.</p>
+<h3 id="patterns">Patterns</h3>
+<p><a href="https://www.youtube.com/watch?v=VvOsegaN9Wk&amp;t=804s">As Holovaty says</a>, the option to just applying <a href="https://en.wikipedia.org/wiki/Software_design_pattern">patterns</a> to structure your software (instead of using frameworks) is not considered enough.</p>
+<p>Those patterns are well-known and are not specific to vanilla development. <strong>They are themselves self-documenting</strong> since they are <em>quickly recognized</em> by experienced developers (providing you <a href="/articles/programming-naming/#be-shareable">name them correctly</a>).</p>
+<p>To name a few:</p>
+<ul>
+  <li>splitting <a href="https://en.wikipedia.org/wiki/Model%E2%80%93view%E2%80%93controller"><strong>Model, View and Controller (MVC)</strong></a>;</li>
+  <li><a href="https://en.wikipedia.org/wiki/Factory_method_pattern"><strong>factories</strong></a> to create objects depending on configuration;</li>
+  <li><a href="https://en.wikipedia.org/wiki/Observer_pattern"><strong>observers</strong></a> to ease <a href="https://en.wikipedia.org/wiki/Reactive_programming">reactive programming</a>;</li>
+  <li><a href="https://en.wikipedia.org/wiki/Iterator_pattern"><strong>iterators</strong></a> to virtualize collections (lazy load their elements);</li>
+  <li><a href="https://en.wikipedia.org/wiki/Proxy_pattern"><strong>proxies</strong></a> for lazy loading, security checks, etc. but also reactive programming using <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy">dynamic proxies</a> (AOP);</li>
+  <li><a href="https://en.wikipedia.org/wiki/Command_pattern"><strong>commands</strong></a> to encapsulate operations that might be triggered from various contexts.</li>
+</ul>
+<p>This list is not exhaustive, nor required: you are free to use what fits your needs, but when one pattern provides a typical solution to a typical problem of your app, you should definitely apply it. More generally, anything that fulfills <a href="https://en.wikipedia.org/wiki/SOLID">SOLID</a> principles and a good <a href="https://en.wikipedia.org/wiki/Cohesion_%28computer_science%29">cohesion</a> is good for your app flexibility and maintainability.</p>
+<h3 id="updating">Updating</h3>
+<p>When interviewing developers about what would be their primary concerns when trying to build a vanilla application, most of them reply that it would be complicated to implement model change detection and subsequent updates in the relevant “views” of the app. This is a typical <a href="https://en.wikipedia.org/wiki/Law_of_the_instrument">law of the instrument</a> effect, which makes you think in a framework way, whereas not being a framework actually implies much more simple needs:</p>
+<ol>
+  <li>The “views” are just DOM elements. You can abstract them of course (and you should) but in the end they are just that.</li>
+  <li>Updating them is just a matter of <code>viewElement.replaceChild(newContent)</code>. That’s it. No unnecessary update of a larger DOM scope, no unwanted redraw or scrolling. There are several ways to update the DOM, from <a href="https://gomakethings.com/four-different-ways-to-inject-text-and-html-into-an-element-with-vanilla-javascript/">inserting text</a> to <a href="https://gomakethings.com/five-more-ways-to-inject-html-into-the-dom-with-vanilla-javascript/">manipulating real DOM objects</a>. Just pick the one that fits your need.</li>
+  <li>“Detecting” when updating is required is usually not necessary in a vanilla app, since most often you just <em>know</em> what is to be updated following an event as you can just do it imperatively. You grab your DOM target and update it, period. In some cases of course you might want to do a more generic update by reversing the dependency and notifying observers (see below) that will update themselves.</li>
+</ol>
+<h3 id="templates">Templates</h3>
+<p>Another feature that developers fear to miss is the ability to write HTML snippets with dynamics parts, even listeners, etc.</p>
+<p>First of all the DOM API (<code>document.createElement("button")</code>, etc.) is not that hard, and actually more powerful than any template language since this allows you full access to the API. It can be tedious to build long HTML fragments but, hey, if they are that long, it’s probably that you need to split it in more fine grained components.</p>
+<p>It is true, however, that viewing those elements as a template improves readability. So how to have them? There are actually multiple ways:</p>
+<ul>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_templates_and_slots"><strong>HTML Templates</strong></a> are now available in browsers (since 2017 at worse). They provide the ability to build a reusable, off-screen, HTML<code>&lt;template&gt;</code> snippet. This is this actually a part of Web Components and yes, they can support transclusion through <code>&lt;slot&gt;</code>.</li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals"><strong>Template literals</strong></a> are available in JavaScript since ES6 (2015). They allow you to easily embed values inside a string. That be enough to embed primitives (numbers, strings, including other HTML code, etc.) but not more sophisticated elements like DOM elements on which you registered listeners for instance.</li>
+  <li>A <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals"><strong>tagged template literal function</strong></a> can help embedding complex values like DOM Nodes into such a template that would result in a Node itself. ObservableHQ has devised a <a href="https://observablehq.com/@observablehq/htl">pretty handy one</a> that allows you to write things like <code><strong>html`</strong>&lt;header&gt;${<strong>stringOrNode</strong>}&lt;/header&gt;</code> or to do more complex templating like <code><strong>html`</strong>&lt;ul&gt;${<strong>items.map(item =&gt; </strong>`&lt;li&gt;<strong>${item.title}</strong>&lt;/li&gt;}&lt;/ul&gt;</code> .</li>
+</ul>
+<p>What about conditionals or loops in a template? Aside the fact that this might have never been a good idea (UIs should be dumb and not contain logic), you can (and should) just do it JS, then insert the result in your template, using one of the techniques above.</p>
+<h3 id="events">Events</h3>
+<p>Ok now we have basic templates, but how to bind events to DOM Nodes inside them? There are also several alternatives:</p>
+<ul>
+  <li><strong>HTML event handlers</strong> (<code>&lt;button <strong>onclick</strong>="myClickHandler(event)“&gt;</code>) can be inserted in any HTML source, but they not very practicable, since they require the specified handlers to be available on the specified scope.</li>
+  <li><strong>Event handlers API</strong> (<code>button.<strong>addEventListener</strong>("click", myClickHandler)</code>) can be used on any node created through the DOM API or an HTML tagged template literal function.</li>
+</ul>
+<p>Now what about custom/business events? What if I need to react to some event triggered by a component of my app. There are also multiple options for that:</p>
+<ul>
+  <li><strong>Custom events</strong>: You can create you own events classes extending <code>EventTarget</code> and dispatch or listen to them, just like any “standard” event.</li>
+  <li><strong>EventEmitter</strong> is theoretically an option (exists in Node and as libs in the browser), but is rarely used.</li>
+  <li><strong>Observer pattern</strong>: <a href="https://benlesh.medium.com/learning-observable-by-building-observable-d5da57405d87">You can build your own</a> but <a href="https://rxjs.dev/">RxJs</a> is the de facto-standard for doing such reactive programming: build a <code>Subject</code> then notify all subscribers of a new value so they can react to it.</li>
+</ul>
+<h3 id="components">Components?</h3>
+<p>Whereas vanilla development is not about writing any complex infrastructure to host components (a.k.a. containers), it is still a good idea design software items as <em>reusable </em>(i.e. context-independent) if they can occur multiple times in your system. Whatever the technology you use, <a href="/articles/design-srp/">well-grained</a> <strong>abstractions </strong>remain useful, whether they are business or technical: it’s always a good idea to group data and rules pertaining to the same business concept into a <em>reusable</em> object or to build a widget that can be instantiated in multiple places in your app.</p>
+<p>There are a number of ways to create components, depending on what you need. As soon as 2017, Mev-Rael <a href="https://medium.com/bunnyllc/vanilla-js-components-8d20c58b69f4">proposed a number of technical tips</a> to handle state, custom properties and views for vanilla JavaScript components. Again, don’t feel constrained to stick to a given recommended technique but think about your need first then pick the ones that fits with it.</p>
+<p>Aside standard widget components (which would typically be implemented as standard <a href="https://www.webcomponents.org/"><strong>Web Components</strong></a>), any component should typically be able to:</p>
+<ul>
+  <li><strong>split its logic and its view</strong> (through a MVC typically). Mixing the two usually makes the code less maintainable, and less flexible (for instance, should you want to display a record in both detailed or tabular form, your RecordComponent would just need to use either a DetailRecordView or a RowRecordView).</li>
+  <li><strong>read inputs</strong> to parameterize its behavior or its view.</li>
+  <li><strong>trigger events</strong> to notify parties that something occurred in the component (following a user interaction typically).</li>
+  <li><strong>synchronize</strong>: your component should be able to redraw if some event occurs. This can be achieved quite easily using reactive libraries such as <a href="https://rxjs.dev/">RxJS</a>.</li>
+</ul>
+<p>In any case, whatever the design strategy you choose, you component (or more specifically its associated “view”) must be able to provide some HTML rendering result. A string containing HTML code could be used, but an actual <code>HTMLElement</code> (or just <code>Element</code>) is usually a better choice (easier to read/update rather than parsing, allowing to bind event handlers on it) and a more performant one (no parsing required).</p>
+<p>Also, you might want to use <strong>external components</strong> from third-party libraries. For sure, proprietary frameworks, because of their popularity, benefit from a larger number of libraries and components developed by their community. Although most of them are actually not so different from what they would be if they’d had been implemented in pure Javascript (like this was the case at JQuery times) they do suffer from lack of interoperability, and you find yourself looking for either vanilla or Web components.</p>
+<p>Hopefully such libraries exist, such as the <a href="https://vanillajstoolkit.com/">Vanilla JS Toolkit</a>, even if less common. Regarding standards ones, WebComponents.org list <a href="https://www.webcomponents.org/elements">2000+ elements</a>. There’s even <a href="https://github.com/vanillawc/.github">vanilla web components</a>, but the vanilla aspect is less relevant here (more about implementation lightweightness than interoperability).</p>
+<h3 id="routing">Routing</h3>
+<p>Managing routes in a SPA today requires using the web <a href="https://developer.mozilla.org/en-US/docs/Web/API/History_API">History API</a>. Whereas <a href="https://krasimirtsonev.com/blog/article/A-modern-JavaScript-router-in-100-lines-history-api-pushState-hash-url">this is less complex that you imagine</a>, you might want to delegate this to a simple router library such as <a href="https://github.com/krasimir/navigo">Navigo</a>.</p>
+<p>All you have to do, then, is to replace an DOM element by another (using <code>replaceChildren()</code> or <code>replaceWith()</code>) when a route is reached.</p>
+<h3 id="lazy-loading">Lazy loading</h3>
+<p>Loading JavaScript code on demand is a legit concern for any web app. You don’t want to load the full code of your app to display a login form.</p>
+<p>As soon as 2009, before the advent of web frameworks, James Burke (a <a href="https://dojotoolkit.org/">Dojo</a> developer) shipped <a href="https://requirejs.org/">RequireJS</a> (initially “RunJS”) to tackle that problem. Since then, more modern techniques have emerged, with the advent of modules. Since ES6 (2015) those can be loaded <em>dynamically</em>. Yes, at runtime. This works in Node, but in browsers too, since at least 4 years now:</p>
+<pre><code class="language-ts">{WelcomeModule} = <strong>await import</strong>("./welcome/ModuleImpl")
+module = new WelcomeModule()</code></pre>
+<p>How to insulate the modules in dedicated files? Bundlers like <a href="https://webpack.js.org/">Webpack</a> can do the chunks for you.</p>
+<p><em>Beware that you should only use constants in the import path</em>, though: otherwise, the bundler cannot guess what you will load and will package the whole set of possible files in a single chunk. For instance <code>await import(`./welcome/<strong>${moduleName}</strong>`)</code> will bundle everything in the specified directory, given that your bundler doesn’t know what the moduleName variable will hold at runtime.</p>
+<h3 id="native-apps">Native apps</h3>
+<p>More and more frameworks provide a way to run or migrate/compile their apps for native platforms (such as <a href="https://reactnative.dev/">React native</a> which satisfied developers who wanted to cross the native border more <a href="https://medium.com/@wabbass33/after-3-5-years-of-working-at-wix-mobile-r-d-infrastructure-team-and-as-an-ex-owner-of-faa6bd68015b">than the ones wanting to get native quality</a>) in order to deploy them as standalone apps on <strong>Android</strong> or <strong>iOS</strong> mobile systems.</p>
+<p>Aside the fact that you should also consider writing a real native app, note that more general solutions also existed to embed webapps in native containers before the advent of frameworks. This used to be PhoneGap (<a href="https://blog.phonegap.com/update-for-customers-using-phonegap-and-phonegap-build-cc701c77502c">now discontinued</a>)/Apache Cordova ; this is now <a href="https://nativescript.org/">NativeScript</a> (which supports frameworks like Angular, but also vanilla apps) or native webapp wrappers like <a href="https://www.electronjs.org/">Electron</a> or its lightweight successors like <a href="https://tauri.studio/">Tauri</a>.</p>
+<h3 id="server-side-rendering">Server-Side Rendering</h3>
+<p>A number of frameworks have the benefit of being <strong>isomorphic</strong>: you run a similar code both on front and back end, thus making SEO-friendly server-side rendering (SSR) easy to implement.</p>
+<p>This can be a cool and (albeit complex) convenient feature, but you should also keep in mind that its also about <strong><em>extending your framework locking</em></strong> up to the server. So you should think twice before inserting such another level of framework locking in your app: think about the impact on your project, infrastructure, required clients technologies, etc.</p>
+<p>Hopefully you can also do this without a framework.</p>
+<p><strong>Rendering from the server</strong></p>
+<p>Using a vanilla implementation strategy, it seems pretty easy at first: isn’t it about just returning HTML? You already have the components to do that. Yes, but:</p>
+<ul>
+  <li>You need a <strong>server-side DOM API</strong>, as there is no DOM API on the server side by default (<a href="https://github.com/jsdom/jsdom">JSDOM</a> — maintained, among others, by <a href="https://github.com/domenic">Domenic Denicola</a> — or the optimized <a href="https://github.com/capricorn86/happy-dom">Happy DOM</a> are good choices for that).</li>
+  <li>Your rendering components must take care to <strong>never assume if the DOM is client side or server side</strong>, that is, <em>never assume working on a global DOM because on server side you need a DOM per request</em>. To do so, you’ll want to always pick your DOM objects (<code>window</code>, <code>document</code> and types like <code>Node</code>, <code>HTMLElement</code>, <code>NodeFilter</code>) from a (client or server) app context, not directly.</li>
+  <li><strong>share your rendering components in a shared package</strong> between client and server apps. There are multiple strategies to do so, like publishing it in a package repository, but the most flexible one is probably to have your apps packages reference its module in a <em>monorepo</em>.</li>
+</ul>
+<p><strong>Adding interactivity</strong></p>
+<p>However, once your HTML elements are translated to string, you loose all event handlers that you might have set up on those. To restore the missed interactivity of your web page you need some “<strong>hydratation”</strong> step, that is, inject scripts will execute once on the client side. <a href="https://www.builder.io/blog/why-progressive-hydration-is-harder-than-you-think">Frameworks have a hard time doing this well <em>because of their very general-purpose nature</em></a>. Like for shadow DOM, they constantly try to <a href="https://dev.to/this-is-learning/why-efficient-hydration-in-javascript-frameworks-is-so-challenging-1ca3">improve their algorithms to support this in the most clever way</a> while the problem become far more simpler if narrowed to your app’s case.</p>
+<p>For sure, doing the same in a vanilla server app also means injecting JS script(s) into your response (either referenced or inlined, depending on how much you want your hydratation to be “progressive”, like including the code required for the Web Components embedded in your HTML response to work on client side).</p>
+<p>However the vanilla approach gives you here full control on <em>what</em> do attach, <em>where</em> and <em>when</em>: you can start delivering pure HTML only, then load basic interactivity JavaScript, then load more (depending on user actions or not), etc.</p>
+<p>As for any matter discussed in this article, it’s simpler because it’s app code, not generic code.</p>
+<h3 id="i18n">I18N</h3>
+<p>Internationalization have been handled by libraries for many years now (and finally integrated within frameworks). You can easily integrate one of those libs but this could also be a good candidate for an in-house implementation, which would allow more simple and efficient messages types than a general-purpose lib can.</p>
+<p>It’s just as simple as that:</p>
+<pre><code class="language-ts">interface WelcomeMessages {
+  title: string
+  greetings(user: string, unreadCount: number): string
+}</code></pre>
+<pre><code class="language-ts">class WelcomeMessage_en <strong>implements WelcomeMessage</strong> {
+  title = "Welcome !",
+  greetings = (user, unreadCount) =&gt; `Welcome ${user}, you have ${unreadCount} unread messages.`
+}</code></pre>
+<pre><code class="language-ts">class WelcomeMessage_fr <strong>implements WelcomeMessage</strong> {
+  title = "Bienvenue !",
+  greetings = (user, unreadCount) =&gt; `Bienvenue ${user}, vous avez ${unreadCount} nouveaux messages.`
+}</code></pre>
+<p>Note that this provides you:</p>
+<ul>
+  <li><strong>type checking</strong>: every message has a static type (and several implementations/translations), so your IDE can check if you’re using a valid message property or not, and provide you auto-completion.</li>
+  <li>translation <strong>exhaustivity</strong> check: you can’t compile until all interface keys are implemented in all languages.</li>
+</ul>
+<p>All you have is to (load and) instantiate the message class that is relevant to you user’s locale. General purpose libs can’t provide such business-specific types.</p>
+<h3 id="tools">Tools</h3>
+<p>If you want to free yourself from dependency on a too constraining software stack, it is likely that you’d want to do the same with your tools: you don’t want to depend on them (their limitations, their performance, their bugs, their versions) to be able to move forward. You don’t want tot get stuck with a build problem that you cannot solve (or need hours or days to solve) because you do not own it (especially when using trendy but recent build tools which are not fully battle-tested yet).</p>
+<p>That said, you will hardy avoid those tools. Most often your production code will have to be <strong>bundled</strong> in a clever way, involving minification, obfuscation, code splitting, tree shaking, lazy loading, style inclusion, etc. and there is little doubt that existing packagers such as <a href="https://webpack.js.org">Webpack</a>, <a href="https://parceljs.org">Parcel</a>, <a href="https://github.com/evanw/esbuild">ESBuild</a> or <a href="https://vitejs.dev/">Vite</a> will do it better that you could.</p>
+<p>All you can do about it is:</p>
+<ul>
+  <li>Use <strong>less transformations as possible</strong>. For instance, using TypeScript might a good thing but implies an additional level of complexity that has to be handled by your tooling chain. Maybe your CSS also, especially with the latest modern versions, is not worth using preprocessors like <a href="https://sass-lang.com/">Sass</a>.</li>
+  <li>Use <strong>less tools as possible</strong>. The more you add, the more one can fail / not support your needs.</li>
+  <li>When using one, use the <strong>most popular tool</strong> so what you need is more likely to be supported by such a battle-tested software (and so you won’t be stuck in a position of “change need or change tool”). Moving to the latest hyped bundler too early might save you a few build seconds that might be compensated by the time devoted understanding the new beta documentation, handling bugs or lack of support.</li>
+</ul>
+<h2 id="the-biggest-challenge">The biggest challenge</h2>
+<p>In the end, the biggest difficulty here is <em>not a technical one</em>. It is about people:</p>
+<ul>
+  <li><strong>Yourself</strong>, to accept to step out of your comfort zone. Hopefully you’ll see that, after all, going vanilla is not so hard and the framework stuff that you used to leverage is more over-complex than magic. Also, you will probably discover new APIs (WebComponents, ES6 Modules, Proxies, <code>MutationObserver</code>…), and that the web is more modern and powerful that you thought.</li>
+  <li><strong>Others </strong>to convince them. They will be reluctant to do so, because anybody is reluctant to change for a journey they never attempted.</li>
+</ul>
+<p>Regarding that latter challenge, you will be told** that:</p>
+<ul>
+  <li>“you’re going to write <strong>your own framework</strong>”: no, you’re going to write an app instead of a framework.</li>
+  <li>“you’re going to <strong>write <em>more</em> code</strong>”: maybe, maybe not so much (depending on your use of libraries) as this has to be compared with the boilerplate code required by frameworks. In any case, the overall loaded code size will be smaller,</li>
+  <li>“you’re going to <strong>reinvent the wheel constantly</strong>”: of course not: not using a framework is just choosing to not comply with its predefined rules (configuration, lifecycle, refresh mechanism, etc.) but it’s not forgetting DRY principles and, as stated above, you can still (and should) use battle-tested third-party libraries.</li>
+  <li>“you will <strong>write more code for every feature</strong>”: no, you’ll just use your own rules instead of the framework boilerplate.</li>
+  <li>“there will be <strong>no documentation</strong>”: no documentation about the framework for sure (since there’s isn’t any) but, as for<em> any</em> software development, you are still expected to document your app. Notably, the use of patterns will help to auto-document your software design. Your app’s code documentation is the one you care about ; having an additional framework’s documentation is just the consequence of having a framework.</li>
+  <li>“there will be <strong>no constraints or patterns to guide the developer</strong>”: no, nothing prevents you to enforce constraints if you need it (you just have to define contracts). The difference is that they will be the constraints of your choice, tailored for your app.</li>
+  <li>“<strong>you will miss performance improvements</strong>” such as the once-hyped Virtual Dom (<a href="https://svelte.dev/blog/virtual-dom-is-pure-overhead">which is today challenged</a>, including by subsequent frameworks like Svelte or Aurelia): no, as those “performance improvements” are actually more need by the general-purpose nature of frameworks, not by custom apps. On the opposite, general purpose framework will more likely miss a number of performance improvements that a custom code can implement.</li>
+  <li><strong>“You get this problem because you didn’t use a framework” </strong>Every difficulty (bug, delay, recruitment, etc) will be blamed on that unorthodox choice. Because most developers’ experience is that everything that has worked was using a framework, not using them will be assumed risky by default. This assumption will be considered as confirmed as soon as a problem will arise, whether it is related to not using a framework or not. They will forget all the similar issues they had when using framework.</li>
+  <li><strong>“We can’t find developers”</strong>: You’ll be told that it’s difficult to find developers who can develop vanilla code. That’s both true and false. True because a lot of developers (not speaking about managers) will find themselves more comfortable using known recipes such as frameworks. Candidates might feel a bit scared about building a webapp from scratch if they never did it once, or if they don’t know the basic web APIs well. False because, if you want to build quality apps, you should not look for this kind of developers. For sure it is currently easier to find any React developer, but what you need is not a React developer, but a good developer.</li>
+  <li><strong>“You won’t get the code quality of frameworks”</strong>. For sure frameworks or libraries are usually written by major industry players or experienced developers. However, as we saw above, the code of frameworks is mostly related to framework-specific activities (components lifecycle, general-purpose refresh and optimizations, tooling, etc.), not your app. Furthermore, you can still make bad design choices and write poor code using frameworks. The quality of your application always depends more on the quality of your team, than the lack of blueprints.</li>
+  <li><strong>“You won’t get same performance as frameworks”</strong>: No, we’ll get better performance. The marketed argument that framework include sophisticated technologies that can “improve performance” such as the “virtual DOM” (which allowed to bufferize DOM changes in order to limit their changes on it) is off-topic, as it relates to solving the performance drawbacks of a general-purpose solution. When the developer updates the DOM by him/herself, (s)he can get the best performance because (s)he will now if it’s worth bufferizing/caching it or if it’s pure overhead.</li>
+</ul>
+<figure>
+  <img alt="With no surprise, the most performant frameworks are the ones that adds less layers above vanilla code. Frameworks “optimizations” are more about compensating frameworks overhead." height="329" loading="lazy" src="/media/articles/design-noframework/8.webp" width="681">
+  <figcaption>With no surprise, the <a href="https://engineering.linecorp.com/en/blog/the-baseline-for-web-development-in-2022/#id-1/26ArticleEnglish-Comparingframeworkperformanceinlabtests">most performant frameworks</a> are the ones that adds less layers above vanilla code. Frameworks “optimizations” are more about compensating frameworks overhead.</figcaption>
+</figure>
+<h2 id="conclusion">Conclusion</h2>
+<p>The vanilla approach to build a web app is <strong><em>not</em> about building your own framework</strong>. It is about building an app without a general purpose engine, to:</p>
+<ul>
+  <li><strong>avoid loose of control and the implied constraints</strong> (locking, upgrade cost, etc.)</li>
+  <li><strong>allow optimizations</strong> (performance, size, design).</li>
+</ul>
+<p>This implies writing <strong>only app-specific code</strong> (business and technical), including with the use of <strong>libraries</strong>. The only framework you should really focus on is <em>your </em>framework, the one which is application specific. This is the true “focus on your business” approach, and the most efficient one.</p>
+<p>The good news is that <strong>it isn’t as hard as you may think</strong>, especially when using modern standards (evergreen browsers leveled up when necessary by polyfills).</p>
+<hr>
+<p>*The “tax and silo” drawbacks of frameworks are not coined by me. I found them <a href="https://github.com/carbon-design-system/carbon-web-components#readme">mentioned by Akira Sud, the lead developer of IBM’s Carbon Design System</a>.</p>
+<hr>
+<p><em>This article has been </em><a href="https://www.infoq.cn/article/x88fhdBUd6QVMi2MpemQ"><em>translated by InfoQ China</em></a><em> and discussed on </em><a href="https://news.ycombinator.com/item?id=30568699"><em>HackerNews</em></a><em> and </em><a href="https://www.reddit.com/r/programming/comments/t7un48/building_a_web_app_with_no_framework/"><em>Reddit</em></a><em>.</em></p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

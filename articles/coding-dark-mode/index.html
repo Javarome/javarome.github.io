@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Coding: Dark mode — Jérôme Beau</title>
+  <meta content="Honouring the user's system preference through standard media queries instead of reinventing a switch." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/coding-dark-mode/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Coding: Dark mode" property="og:title">
+  <meta content="Honouring the user's system preference through standard media queries instead of reinventing a switch." property="og:description">
+  <meta content="https://javarome.com/articles/coding-dark-mode/" property="og:url">
+  <meta content="https://javarome.com/media/articles/coding-dark-mode/1.webp" property="og:image">
+  <meta content="2024-06-04" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Coding: Dark mode</h1>
+<p class="post-subtitle">Don’t do it the dark way</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-04">June 4, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<p>Dark mode has been around for more than a decade now. It was first introduced in <strong>desktop OS</strong>: MacOS X Yosemite in June 2014, then generalized and in Windows 10 in 2016.</p>
+<figure>
+  <img alt="Display options in MacOS system settings" height="222" loading="lazy" src="/media/articles/coding-dark-mode/1.webp" width="678">
+  <figcaption>Display options in MacOS system settings</figcaption>
+</figure>
+<p>That year and the year later, the next logical feature was shipped: a “<strong>Night Shift</strong>” option to <em>automatically</em> switch between dark and light modes, depending on the hour of the day, that is, the expected lighting of the environment.</p>
+<figure>
+  <img alt="The night shift MacOS feature allows to specify switch at manual or automated (sunset/sunrise) times." height="336" loading="lazy" src="/media/articles/coding-dark-mode/2.webp" width="610">
+  <figcaption>The night shift MacOS feature allows to specify switch at manual or automated (sunset/sunrise) times.</figcaption>
+</figure>
+<p>Finally, in 2019, it became available in <strong>mobile OS</strong>: iOS 13 and Android 10… and Windows 10:</p>
+<figure>
+  <img alt="The Night light setting introduced in Windows 10 in 2019" height="641" loading="lazy" src="/media/articles/coding-dark-mode/3.webp" width="478">
+  <figcaption>The Night light setting introduced in Windows 10 in 2019</figcaption>
+</figure>
+<p>Then, the <strong>browsers</strong>.</p>
+<h2 id="why">Why?</h2>
+<p>A number of motivations have been stated to use a dark mode:</p>
+<ul>
+  <li><strong>ocular fatigue</strong>: There is a myth about dark mode helping reduce <a href="https://en.wikipedia.org/wiki/Eye_strain">eye strain</a>. As often, the truth is rather that “it depends” on the screen environment, since the real goal is to avoid too much contrast with it. So if you’re in a dark room or about to go to sleep, dark mode and “night shift” colors will be better. But if you’re in a lighted office, <a href="https://www.thecreativemomentum.com/blog/should-your-website-consider-dark-mode">light mode will be more comfortable to your eyes</a> (and is <a href="https://gizmodo.com.au/2014/10/the-surprising-reason-computer-screens-arent-green-on-black-anymore/">usually providing a quicker and easier reading experience</a>).</li>
+  <li><strong>blue light</strong>: when using dark mode, you limit the amount of “blue light”, which is reputed to prevent ease of sleep. “Night shift” OS settings have been added to fix this, by converting OS colors to warmer tones deprieved of that infamous blue light.</li>
+  <li><strong>energy consumption</strong>: OLED screens can consume <a href="https://arstechnica.com/gadgets/2009/08/this-september-oled-no-longer-three-to-five-years-away/">three to six times less energy displaying dark background than light ones</a>, which is reputed to improve your screen’s lifetime. However, this will not be the case using “<a href="https://en.wikipedia.org/wiki/AMOLED">AMOLED</a> Black” color schemes for instance.</li>
+  <li><strong>geek trend/hype</strong>: At the beginning, software engineers typed a lot on commands on a console, looking at CRT screens of a greenish dark hue. Today, a cultural reminiscence of this era drives some developers to feel like pro hackers when typing on dark screens (sometimes using a old-but-fashioned clicking keyboard).</li>
+</ul>
+<p>Speaking about culture, note that an <a href="https://hodigital.blog.gov.uk/2020/07/23/not-a-black-and-white-issue-using-racially-neutral-terms-in-technology/">effort to use more racially-neutral terms in technology</a> may have contributed to using “dark vs light” terms instead of “black vs white”.</p>
+<h2 id="what">What</h2>
+<p>As we said, dark mode was <a href="https://www.wired.com/story/dark-mode-ios-android-mac-windows/">in the OS</a> years before it landed in browsers.</p>
+<p>Before this, websites started to feature their own independent dark mode switches:</p>
+<figure>
+  <img alt="A typical light/dark mode switch." height="600" loading="lazy" src="/media/articles/coding-dark-mode/4.webp" width="800">
+  <figcaption>A typical light/dark mode switch.</figcaption>
+</figure>
+<p>However, those application-level dark mode settings led to:</p>
+<ul>
+  <li>specifying your preferred mode <strong>for each site, manually</strong>;</li>
+  <li>allowing application dark mode settings to be <strong>out of sync</strong> with your OS preferences, especially according to “night switch” settings (since application-level dark modes don’t use to change automatically with time).</li>
+</ul>
+<figure>
+  <img alt="A more rational labelling of the light/dark switch, clarifying which one should be used, depending on the amount of surrounding light in the day. But then, couldn’t this be automated?" height="320" loading="lazy" src="/media/articles/coding-dark-mode/5.webp" width="320">
+  <figcaption>A more rational labelling of the light/dark switch, clarifying which one should be used, depending on the amount of surrounding light in the day. But then, couldn’t this be automated?</figcaption>
+</figure>
+<p>With the advent of the <code><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme">prefers-color-scheme</a>: dark</code> media query, one would have thought that websites would migrate to stick to it instead of spending time/money in reproducing the OS feature (in a worse, unsynchronized way).</p>
+<h3 id="reinventing-the-wheel">Reinventing the wheel</h3>
+<p>That did not happen. Instead, websites either:</p>
+<ul>
+  <li>just <strong>didn’t use it</strong>, sticking with their own app settings;</li>
+  <li><strong>added a third “system” </strong>option to sync with it. This could be either seen as an improvement or, in the opposite way, allowing the silly option of <em>not applying your own system settings</em>.</li>
+</ul>
+<figure>
+  <img alt="App settings allowing to select dark/light or system setting (dark at the time of the video)" height="516" loading="lazy" src="/media/articles/coding-dark-mode/6.webp" width="266">
+  <figcaption>App settings allowing to select dark/light or system setting (dark at the time of the video)</figcaption>
+</figure>
+<p>So you get the point: <strong>the only sensible option is to sync with OS settings, and <em>get rid</em> of any other app-specific dark/light settings. </strong>Just like language settings, <em>there is no reason why you would want to use another setting in an specific app or another </em>(and yes, language switches are as dumb as dark mode switches in apps and websites).</p>
+<h2 id="how">How</h2>
+<p>So we now know that all we have to do is to stick with OS settings. How can we do this in a web app?</p>
+<p>As stated above, the <code>prefers-color-scheme</code> media query allows to apply specific styling when light or dark mode is enabled.</p>
+<h3 id="colors">Colors</h3>
+<p>Such a directive can then be used to change “light” and “dark” colors. Should it have been available before 2014, this would have led to duplicating a lot of code styles:</p>
+<pre><code class="language-scss">body {
+  color: black;
+  background-color: white;
+}
+
+.button { border-color: black; }
+.title { 
+  color: white;
+  background-color: black; 
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color: white;
+    background-color: black;
+  }
+  .some-class { border-color: white; }
+  .title {
+    color: black;
+    border-color: white; 
+  }
+}</code></pre>
+<p>Hopefully, since then, we can use <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties">CSS Custom properties</a> to just change the values:</p>
+<pre><code class="language-scss">:root {
+  --color: black;
+  --background-color: white;
+}
+
+body {
+  color: var(--color);
+  background-color: var(--background-color);
+}
+.button { border-color: var(--color); }
+.title { 
+  color: var(--background-color); 
+  background-color: var(-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color: white;
+    --background-color: black;
+  }
+}</code></pre>
+<p>You can view the color variables declared in the <code>:root</code> selectors above as your light and dark palettes (but of course custom properties are not limited to color values). Keep in mind that both those color sets must be <a href="https://www.w3.org/TR/WCAG22/">accessible</a> as it may impact your website ranking.</p>
+<p>You could even use <code>currentcolor</code> instead of some <code>--color</code> variables, and reduce the code, thanks to the fact that <code>currentcolor</code> may be <em>inherited</em>.</p>
+<p>But this is is not the most synthetic form of a dark/light style. Let’s see how theming can help.</p>
+<h3 id="theme">Theme</h3>
+<p>With the code above, your web page will now sync its colors with the OS settings, including night shift.</p>
+<p>But what about native components like input fields, buttons, scroll bars, etc.?</p>
+<figure>
+  <img alt="Enforcing dark mode custom colors does not impact “native” web components (top), unless you specify a dark color scheme (bottom)" height="478" loading="lazy" src="/media/articles/coding-dark-mode/7.webp" width="501">
+  <figcaption>Enforcing dark mode custom colors does not impact “native” web components (top), unless you specify a dark color scheme (bottom)</figcaption>
+</figure>
+<p>They will remain the same, unless you <em>add a </em><code>color-scheme</code><em> property</em> to ask those native components to switch to their native <code>dark</code> colors:</p>
+<pre><code class="language-scss">@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+}</code></pre>
+<p>Finally, you can alternatively switch to another <code>light dark</code> color scheme, which provides <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark">built-in support for light and dark values</a>:</p>
+<pre><code class="language-scss">:root {
+  color-scheme: light dark;
+}
+
+body {
+  color: light-dark(black, white);
+  background-color: light-dark(white, black);
+}
+.button { border-color: light-dark(black, white); }
+.title { 
+  color: light-dark(white, black); 
+  background-color: light-dark(black, white);
+}</code></pre>
+<p>This schema will allow you to both request native components to use their relevant native scheme, and to specify both color values in a single line.</p>
+<p>Note that, while color <em>constants</em> are used again in the example above, you can perfectly keep on using custom properties instead. This would be a good choice, actually, to keep you from replacing strings instead of just changing variable values.</p>
+<h3 id="images">Images</h3>
+<p>Another common need when implementing dark mode is the ability to change image: even with some background transparency, the non-transparent colors will rarely fit well in both modes.</p>
+<p>To do so, a convenient way is to use background images. Why, because they can be specified as CSS properties, and so can change depending on media queries:</p>
+<pre><code class="language-scss">.logo {
+  height: 64px;
+  width: 64px;
+  background-size: contain;
+  background-image: url('assets/logo.png');
+}
+
+@media (prefers-color-scheme: dark) {
+  .logo {
+    background-image: url('assets/logo_dark.png');
+  }
+}</code></pre>
+<p>Now the images will switch as soon as dark or light mode will be selected, or when night switch activates.</p>
+<p>If you can’t use a background image, you’ll probably have to use code to set proper image elements in the DOM (see below).</p>
+<h3 id="code">Code</h3>
+<p>Sometimes you would like to do more than switching colors or background images depending on the theme: you would like to detect mode change from the webapp code in order to execute appropriate code.</p>
+<p>Hopefully, <strong>media queries are also available from JavaScript</strong>, and their result can be queried:</p>
+<pre><code class="language-ts">const preferDark = window.matchMedia("(prefers-color-scheme: dark)")
+const img = preferDark.matches ? darkImage : lightImage</code></pre>
+<p>However this will check the OS dark mode preference only <em>once</em>, which will not be enough to get sync with a Night Shift-triggered change. To make sure you’re always sync with the user settings, you need to listen to <strong>live changes</strong> of it, through the relevant listener:</p>
+<pre><code class="language-ts">setDarkMode (darkMode) =&gt; img = darkMode ? darkImage : lightImage
+
+const preferDark = window.matchMedia("(prefers-color-scheme: dark)")
+preferDark.addEventListener("change", event =&gt; setDarkMode(event.matches))
+setDarkMode(preferDark.matches) // Initial setting</code></pre>
+<h2 id="testing">Testing</h2>
+<p>Manual testing dark and light mode is quite straightforward: open your webpage and change your browser/OS settings. Straightforward… but not so convenient. When you’re building a design system typically, you don’t want to ask your components catalog users to switch to dark mode in their OS settings.</p>
+<p>Instead, you can ask the browser to enforce a mode, programmatically. For instance, let say you want your whole page to switch to dark, light and system mode when you add a <code>dark</code>, <code>light</code> or <code>system</code> class to your HTML page. All you have to do is:</p>
+<pre><code class="language-scss">html {
+  &amp;.dark {
+    color-scheme: dark;
+  }
+
+  &amp;.light {
+    color-scheme: light;
+  }
+
+  &amp;.system {
+    color-scheme: 'auto';
+  }
+}</code></pre>
+<p>Here the <code>'auto'</code> string is just a hack: an unsupported value that will make the browser fall back to system values.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Dark or light is neither good or bad, as it depends on environment and user preferences. Support for dark mode (or <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-contrast">high contrast</a>, or <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion">reduced motion</a>, or whatever) in web apps should rely on <strong>media queries — </strong>not applicative reinvention of them — in order to honor such user preferences (including scheduled ones like Night Shift).</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

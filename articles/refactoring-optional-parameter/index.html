@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Programming: Optionality and Defaults — Jérôme Beau</title>
+  <meta content="Optional parameters look simple but hide several contracts in one: what they cost, and what to use instead." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/refactoring-optional-parameter/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Programming: Optionality and Defaults" property="og:title">
+  <meta content="Optional parameters look simple but hide several contracts in one: what they cost, and what to use instead." property="og:description">
+  <meta content="https://javarome.com/articles/refactoring-optional-parameter/" property="og:url">
+  <meta content="https://javarome.com/media/articles/refactoring-optional-parameter/1.webp" property="og:image">
+  <meta content="2020-06-25" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Programming: Optionality and Defaults</h1>
+<p class="post-subtitle">Ambiguity is a complexity</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-06-25">June 25, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Do the Right thing." height="900" loading="lazy" src="/media/articles/refactoring-optional-parameter/1.webp" width="1600">
+  <figcaption>Do the Right thing.</figcaption>
+</figure>
+<p>Suppose you are signing a contract with <em>optional</em> clauses. Would you care about those? Most of us would probably even bother reading them: if it’s optional, we don’t feel compelled to comply with it.</p>
+<h2 id="prototype-in-disguise">Prototype in disguise</h2>
+<p>Actually optionality is about <strong>assigning values by default</strong>, i.e. when no explicit ones are provided. For instance, this function implies that its two last parameters are optional:</p>
+<pre><code class="language-ts">formatPeople (people, withLast = true, withFirst?)</code></pre>
+<p>It is the same as:</p>
+<pre><code class="language-ts">formatPeople (people, withLast = true, withFirst = undefined)</code></pre>
+<p>Of course nothing is really optional by nature as the function needs all the values. It is just optional to <em>provide</em> some arguments, because those have <em>default</em> values. So this is just <a href="https://en.wikipedia.org/wiki/Prototype_pattern">prototyping</a>: creating a set of values by merging a prototype (<code>{withLast: <strong>true</strong>, withFirst: <strong>undefined</strong>}</code>) with the provided ones.</p>
+<p>Now if we look at the possible calls of this function, we are able to call:</p>
+<pre><code class="language-ts">formatPeople (people1, true, true)
+formatPeople (people1, true)
+formatPeople (people1)</code></pre>
+<p>Another way of implementing it is like below:</p>
+<pre><code class="language-ts">defaultOptions = {   // Prototype
+  withFirst: undefined, 
+  withLast: undefined
+}  
+ 
+formatPeople (people, options) {
+  options = {...defaultOptions, options}
+  const first = options.withFirst ? people.firstName : ''
+  const last = options.withLast ? people.lastName : ''  
+  formatted = `${first}${first &amp;&amp; last ? ' ' : ''}${last}`
+  return formatted
+}
+formatPeople (people1, {firstName: true})</code></pre>
+<h2 id="unspoken-magic-values">Unspoken magic values</h2>
+<p>Here a number of problems appear:</p>
+<ul>
+  <li><strong>the caller might not know</strong> which value is the default (here the optional <code>true</code> could be any type, including un-guessable complex types encapsulated or inlined in the code) and so not <em>understand</em> what that value implies (you can see it every time a newbie developer tries to understand why some HTML elements react differently to the same CSS — it’s because of the different display defaults of each of them). Actually the caller might not know the very existence of some option, as not constrained to provide it. <em>In the example above, the caller might not know that </em><code><em>{gender: true}</em></code><em> can be specified or even that </em><code><em>lastName</em></code><em> can be unset.</em></li>
+  <li><strong>contract becomes unclear</strong> as providing a value unset (unspecified key or key but empty value) can be interpreted in different ways: set the value to empty or use the default value. <em>In the example above, specifying </em><code><em>{firstName: true}</em></code><em> could mean both concatenating both first and (default) </em><code><em>lastName</em></code><em>, or just display the </em><code><em>firstName</em></code><em>. </em>Similarly, providing a subset of values (i.e. a complementary subset of unset values) might be interpreted either as an override of all default values or just the ones from the subset.</li>
+  <li><strong>you <em>assume</em> what should be the default</strong>, whereas it can depend on some context such as the use case. Maybe by making one client usage easier (by avoiding to provide a couple of arguments) you’re making another client usage harder. The truth is that you cannot decide and shouldn’t. Simplifying calls depending on the use case is a responsibility of the caller layer, not you.</li>
+  <li><strong>you may mis-refactor</strong>: suppose you want to add a parameter to a call that has an optional one: if of the same type, you additional parameter may be understood as the optional one.</li>
+</ul>
+<p>Here is a better (more explicit, clearer and finally <a href="/articles/design-what-is-simple/">simpler</a>) version:</p>
+<pre><code class="language-ts">formatPeople (people, options) {
+  const first = options.firstName ? people.firstName : ''
+  const last = options.lastName ? people.lastName : ''  
+  return `${first}${first &amp;&amp; last ? ' ' : ''}${last}`
+}
+formatPeople (people1, {firstName: false, lastName: true})</code></pre>
+<h3 id="a-not-so-free-construction">A not-so-free construction</h3>
+<p>Another typical place when default values are used is constructors, as you want to ease calling them when it’s about initializing some “default” state.</p>
+<pre><code class="language-ts">class Document {
+  
+  constructor(
+    private title: string, 
+    private id = newId(), 
+    private children = [], 
+    private manager = new DocumentManager()
+  ) {
+  }
+}</code></pre>
+<p>This may be quite handy for a number of use case, but this is quite dangerous as allowing:</p>
+<pre><code class="language-ts">newDoc = new Document("Some title")</code></pre>
+<p>may let other developers:</p>
+<ul>
+  <li>overlook that other parameters may be required in their use case ;</li>
+  <li>don’t realize the <em>cost</em> of instantiating a <code>DocumentManager</code> each time.</li>
+</ul>
+<blockquote>But I don’t want to provide all parameters all the time</blockquote>
+<p>would you say. No you shouldn’t. Instead, you should keep your constructor strictly requiring all its state, then embed your specific construction inside a <strong>factory</strong>, that will make the default instantiation more explicit:</p>
+<pre><code class="language-ts">customDoc = docFactory.create("Some title", "12", [], sharedManager)
+standaloneDoc = docFactory.createStandalone("Some title")</code></pre>
+<p>With such as signature, other developer get a hint that the creation is not a regular one, but to instantiate a specific flavor of documents (carrying their own manager). It would also be an opportunity to properly document the <code>createStandalone()</code> API (what it does differently, why it is needed, etc.).</p>
+<h2 id="accepts-everything-possibly-do-nothing">Accepts everything, possibly do nothing</h2>
+<p>A typical implementation of optionality is a function that will perform only if a parameter has a specific value (a “valid” / supported value, which most of the time is anything but something falsy such as <code>null</code> or <code>undefined</code>):</p>
+<pre><code class="language-ts">function f (param?) {
+   if (param) {  // Or if (!param) return
+      // All code
+   }   
+}</code></pre>
+<p>This is often motivated by laziness to avoid checking the value of a parameter from the outside, at each call.</p>
+<p>However, this can lead to a bunch of ambiguities:</p>
+<pre><code class="language-ts">f(x)
+y = null
+f(y)  // How do I know if it won't do anything?
+f()   // Should not be allowed, but it is</code></pre>
+<p>“But checking inside is more robust”, some would say. For sure, that makes sure the processing will always occur on valid values only. But this also makes sure that you will check for nothing (in cases where you know the value is valid) most of the time (assuming valid values are most common that invalid ones) and that <em>no error will be raised in case of invalid values</em>. That’s a silent failure implementation that may lead to painful bug hunting. Should you do that, at least throw an error (or at worse log it) in the invalid case.</p>
+<p>All of this share the same drawback: you need to see the implementation to know how it will behave. Or read the docs, should you say, but checking the developer knows what (s)he is doing is not implemented by compilers yet.</p>
+<p>To avoid all those drawbacks, just remove the optionality to make things clearer:</p>
+<pre><code class="language-ts">function f (param) {
+   // handle param
+}
+if (x) {
+   f (x)
+}</code></pre>
+<p>And, of course, you may even avoid the <code>if (x)</code> check if your code flow (and so your compiler) knows that it cannot be the case.</p>
+<p>Note that this can even get worse if the check can completely invalidates the building and convey of other parameters:</p>
+<pre><code class="language-ts">function f (param1, param2?) {
+   if (param2) {                 
+      // handle params
+   }   
+}
+x = buildX()    // costly
+y = undefined
+f(x, y)   // You built x for nothing</code></pre>
+<h2 id="signing-two-contracts-at-a-time">Signing two contracts at a time</h2>
+<p>Even now and then, I stumble on this type of code:</p>
+<pre><code class="language-ts">function f (param1, param2?) {
+   handleParam1(param1)       // Could be at function end as well
+   if (param2) {
+      handleParam2(param2) 
+   }   
+}</code></pre>
+<p>This has the following drawbacks for the function:</p>
+<ul>
+  <li>the <strong>contract is more obscure</strong>. Notably, as for any function with optional parameter, this allows calling <code>f (p1)</code> without even knowing that a <code>p2</code> was allowed and, more dangerously, without knowing what not having <code>p2</code> implies.</li>
+  <li>the <strong>implementation is more complex</strong> because of the case management (you can imagine more complex handling and more diverse cases values).</li>
+</ul>
+<p>To refactor this, we have to identify that this is actually an attempt to implement <a href="/articles/design-srp/"><em>two use cases in one function</em></a>. The author probably <a href="/articles/design-what-is-simple/">found it “simple”</a> as a “if” patch seemed easy to <em>write</em>, but the result is something that is not easy to <em>read</em> or even <em>use</em>. Always be wary about adding “<strong>ifs</strong>”.</p>
+<p>So let’s write the two functions instead:</p>
+<pre><code class="language-ts">function f1 (param1) {
+   handleParam1(param1)      
+}
+function f2 (param1, param2) {
+   f1(param1)
+   handleParam2(param2)      
+}</code></pre>
+<p>Et voilà! Two clear contracts so you know which one suits your need and (provided you don’t evaluate simplicity through the number of lines), the code is now <a href="/articles/design-what-is-simple/"><strong>simpler</strong></a>:</p>
+<ul>
+  <li>no more optionality</li>
+  <li>no more case management</li>
+</ul>
+<h2 id="optionality-in-oop">Optionality in OOP</h2>
+<p>Object-Oriented Programming benefits from optionality capabilities of the underlying language, but there are some specific use cases of optionality in OOP.</p>
+<h3 id="attributes-are-not-supposed-to-be-optional">Attributes are not supposed to be optional</h3>
+<p>It is quite common to see optional attributes in object classes:</p>
+<pre><code class="language-ts">class Document {
+  constructor (
+    readonly title: string, 
+    protected deletionDate?: Date
+  ) {}
+}
+
+doc = new Document("New doc")</code></pre>
+<p>However an object is supposed to maintain a complete <strong>state</strong> so all its attributes are required. As a result, all of them are expected to be set in constructor, directly (through parameters) or indirectly (in code) and some linters will require you to do so.</p>
+<p>The confusion here is (again) about optionality versus having <code>undefined</code> (or <code>null</code>) value, which is still required:</p>
+<pre><code class="language-ts">class Document {
+  constructor (
+    readonly title: string, 
+    protected deletionDate: Date | undefined
+  ) {}
+}
+
+doc = new Document("New doc", undefined)</code></pre>
+<p>Should you want to avoid providing <code>undefined</code> to fresh new documents, just implement that syntaxic sugar you expect:</p>
+<pre><code class="language-ts">function newDocument (title: string) {
+  return new Document (title, undefined)
+}
+doc = newDocument("New doc")</code></pre>
+<h3 id="serialization-mapping">Serialization mapping</h3>
+<p>Another case is mapping some non-object data structure with an object model that involves inheritance. For instance you may want your objects data to persist in a non object database (such as a relational table) or to fetch/send them over the wire in some format (JSON or other).</p>
+<p>The challenge here is to encode type variations: not only the type of the object, but also the attributes that are specific to such a type. For instance, the following object model:</p>
+<pre><code class="language-ts">class Document {
+  title: string
+}
+class Biography extends Document {
+  people: string
+}
+class Invoice extends Document {
+  companyId: number
+}</code></pre>
+<p>could be encoded like this:</p>
+<pre><code class="language-ts">type JsonDocument = {
+  type: "bio" | "invoice"
+  title: string
+  people?: string
+  company_id?: number
+}</code></pre>
+<p>Using such a “single table” mapping requires that you allow <code>people</code> to be <code>undefined</code> if the type is <code>"invoice"</code> or <code>company_id</code> to be <code>undefined</code> if the type is <code>"bio"</code>.</p>
+<p>However the exclusive nature of those options is not defined here, so that a <code>JsonDocument</code> can hold an inconsistent state such as a <code>"invoice"</code> with no <code>company_id</code> (as it is optional) or even with a <code>people</code> value:</p>
+<pre><code class="language-ts">parse (jsonDoc: JsonDocument): Document {
+  let doc: Document
+  switch (jsonDoc.type) {
+    case "bio":
+      const people = jsonDoc.people
+      if (!people) {  // Won't compile without that check
+        throw Error("Bio's people field expected")
+      }
+      doc = new Biography (people)
+      break
+    case "invoice":
+      const companyId = jsonDoc.company_id
+      if (!companyId) {  // Won't compile without that check
+        throw Error("Invoice's company_id field expected")
+      }
+      doc = new Invoice (companyId)
+      break
+    default:
+      throw Error("Unsupported doc type: " + jsonDoc.type)
+  }
+  return doc
+}</code></pre>
+<p>How to improve this? We can define different types that clearly define the expectations of each case:</p>
+<pre><code class="language-ts">interface JsonDocument {
+  type: "bio" | "invoice"
+  title: string
+}
+interface JsonBio extends JsonDocument {
+  people: string
+}
+interface JsonInvoice extends JsonDocument {
+  company_id: number
+}</code></pre>
+<p>Then enforce the type depending on what type you read:</p>
+<pre><code class="language-ts">parse (jsonDoc: JsonDocument): Document {
+  let doc: Document
+  switch (jsonDoc.type) {
+    case "bio":
+      const jsonBio = jsonDoc as JsonBio
+      doc = new Biography (jsonBio.people)
+      break
+    case "invoice":
+      const jsonInvoice = jsonDoc as JsonInvoice
+      doc = new Invoice (jsonInvoice.company_id)
+      break
+    default:
+      throw Error("Unsupported doc type: " + jsonDoc.type)
+  }
+  return doc
+}</code></pre>
+<p>No more optionality here, you only have to handle well-defined cases.</p>
+<h2 id="refactoring-failures">Refactoring failures</h2>
+<p>Another drawback of using optional parameters is that it prevents IDEs to perform a number of refactorings, because they can’t guess what you intend to do. Consider for instance the following function:</p>
+<pre><code class="language-ts">function f (id, name?) {
+   // ...     
+}
+f (1, "jerome")</code></pre>
+<p>Now suppose that you want to add another parameter to this function. <a href="https://www.jetbrains.com/help/idea/change-signature.html">Modern IDEs will take care of updating the existing calls</a> for you with a default value for that new parameter… unless the calls already fit with the new signature, which will be the case by confusing the new parameter with the optional one:</p>
+<pre><code class="language-ts">function f (id, address, name?) {
+   // ...     
+}
+f (1, "jerome") // &lt;-- "jerome" fits, but is not the address!</code></pre>
+<p>Another usual limitation is that you cannot add non-optional parameters after optional ones, like below:</p>
+<pre><code class="language-ts">function f (id, address, name?, mandatory) {  // Error
+   // ...     
+}
+f (1, "paris", "jerome")</code></pre>
+<p>In such a case the compiler will report an error as it won’t be able to assign the value “jerome” because it could fit either <code>name</code> or <code>mandatory</code> (assuming <code>name</code> is <em>not</em> provided).</p>
+<p>A more clear and refactorable signature would then be:</p>
+<pre><code class="language-ts">function f (id, address, name | undefined, mandatory) {
+   // ...     
+}
+f (1, "paris", "jerome", "mandatory")
+f (1, "paris", undefined, "mandatory")</code></pre>
+<p>This would then allow you to easily refactor the arguments order of the function, without loosing the calls arguments matching:</p>
+<pre><code class="language-ts">function f (id, address, mandatory, name | undefined) {
+   // ...     
+}
+f (1, "paris", "mandatory", "jerome")
+f (1, "paris", "mandatory")</code></pre>
+<h2 id="so-how-to-avoid-it">So how to avoid it?</h2>
+<p>The solution seems pretty straightforward, but could be broke down in two steps.</p>
+<h3 id="remove-optional-qualifiers">Remove optional qualifiers</h3>
+<p>Take this example of an error handler that can be set:</p>
+<pre><code class="language-ts">class App {
+
+   private _errorHandler?: ErrorHandler = undefined
+
+   set errorHandler(newHandler: ErrorHandler) {
+     this._errorHandler = newHandler
+   }
+
+   handleError(error) {
+     if (!this._errorHandler) {
+       throw error
+     }
+     this._errorHandler.handle(error)
+   }
+}</code></pre>
+<p>As you can see, since the field can be defined or not, you have to handle both cases. As you have understood, the problem is less to implement all cases — you’ll always have to — than to implement them<em> at the same place</em>.</p>
+<p>So have a cleaner, more readable and flexible implementation, all you need is to implement your “undefined” as one of the possible cases. That way, it will be <em>always</em> defined:</p>
+<pre><code class="language-ts">class DefaultErrorHandler implements ErrorHandler {
+  handle(error) {
+    throw error
+  }
+}
+
+class App {
+  constructor(private _errorHandler: ErrorHandler 
+    = new DefaultErrorHandler()) {}
+  set errorHandler(newHandler: ErrorHandler) {
+    this._errorHandler = newHandler
+  }
+  handleError(error) {
+    this._errorHandler.handle(error)
+  }
+}</code></pre>
+<h3 id="avoid-defaults">Avoid defaults</h3>
+<p>Now what if you want to avoid default values as well? Just remove the default value and, instead of:</p>
+<pre><code class="language-ts">new App()</code></pre>
+<p>Just do:</p>
+<pre><code class="language-ts">new App(new DefaultErrorHandler())</code></pre>
+<p>Is it that hard? Now caller becomes far more aware that there is an error handler, and what its implementation will do, until a new one is set.</p>
+<h3 id="what-about-functions">What about functions?</h3>
+<p>The same rule can be applied on function arguments like below:</p>
+<pre><code class="language-ts">function f (param?: number) {}
+f(12)         // works
+f(undefined)  // works too
+f()           // works as well</code></pre>
+<p>Just mandate providing values, including <code>undefined</code>:</p>
+<pre><code class="language-ts">function (param: string | undefined) {}
+f(12)         // works
+f(undefined)  // works too
+f()           // not allowed</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p>Optionality is a shorthand for default values which, while claiming to simplify things, are often actually complexifying them:</p>
+<ul>
+  <li><strong>for the caller</strong> by <em>hiding parts of contracts </em>and so making them unclear.</li>
+  <li><strong>for the developer</strong> by requiring to <em>implement different contracts in a single place</em> (thus leading to more complex code that is both less-readable and harder to <a href="/articles/project-testing/">test</a>). It seems easier to use optionality at first but, as code get more and more complex, leads to code that is harder to maintain. Code <a href="/articles/design-what-is-simple/">simplicity</a> is a <em>local</em> virtue in software engineering. It is <em>not</em> related to a <em>global</em> number of lines of even global number of functions, but rather to the <em>clarity</em> and <em>unicity</em> of contracts.</li>
+</ul>
+<p>They can be replaced by multiple contracts that will be clearer and easier to implement and optimize.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

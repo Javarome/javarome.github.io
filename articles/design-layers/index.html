@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Design: Layers — Jérôme Beau</title>
+  <meta content="Why and how to split an application into layers, on the client, on the server, or on both with the same design." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/design-layers/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Design: Layers" property="og:title">
+  <meta content="Why and how to split an application into layers, on the client, on the server, or on both with the same design." property="og:description">
+  <meta content="https://javarome.com/articles/design-layers/" property="og:url">
+  <meta content="https://javarome.com/media/articles/design-layers/1.webp" property="og:image">
+  <meta content="2024-06-19" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Design: Layers</h1>
+<p class="post-subtitle">You always build on top of something</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2024-06-19">June 19, 2024</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Each layer of the skin have a responsibility: the cuticle (1) strengthen and protect the hair shaft, the soft layer (2), the network of nerves (4) vehicle sensations, the dermis (5) allows to sense heat, and three nerves (6) divide from the network to communicate information deeper." height="774" loading="lazy" src="/media/articles/design-layers/1.webp" width="1024">
+  <figcaption>Each layer of the skin have a responsibility: the cuticle (1) strengthen and protect the hair shaft, the soft layer (2), the network of nerves (4) vehicle sensations, the dermis (5) allows to sense heat, and three nerves (6) divide from the network to communicate information deeper.</figcaption>
+</figure>
+<p>Maybe you have been wondering once and a while: “Why splitting those instructions in multiple layers calls? It would be <a href="/articles/design-what-is-simple/">simpler</a> to aggregate them!”</p>
+<h2 id="why-layering">Why layering?</h2>
+<p>Layers allow to <a href="/articles/design-srp/">separate concerns</a> in a software architecture. By assigning a <strong>family</strong> of objects (such as “controllers”, “services”, etc.) to a layer, you’re defining a <em>common type</em> between them, either explicitly or implicitly. All objects from such a layer are expected to handle the same responsibility (like handling interactions, performing business calls, fetching data, etc.).</p>
+<p>Such a “normalization” of roles in your software have a number of benefits:</p>
+<ul>
+  <li>it makes <strong>easier to locate </strong>what software part is doing something, whether it is to fix, refactor or improve it. If there’s something to look about “user interaction” or “storage”, a “public” or a “private” API, you’ll know <em>where</em> to look, right away. Even if you need to create something new, you’ll know where to put it.</li>
+  <li>it allows to quickly <strong>spot a missing piece</strong> in the normalized architecture. If every business path has a controller and a service, why this new business item doesn’t have a service like the others?</li>
+  <li>it eases <strong>isomorphic design,</strong> since you can <em>use the same layering roles on both front and back ends</em> (with the same naming schemes). Those <em>shared</em> concepts can typically be provided to both ends from a “common” package.</li>
+  <li>it allows <strong>scaling</strong> and <strong>robustness</strong> by defining system parts which can be duplicated to handle more requests in parallel or to fail over.</li>
+</ul>
+<h2 id="how-to-layer">How to layer?</h2>
+<p>You can layer in two <strong>directions</strong>:</p>
+<ul>
+  <li><strong>Vertically</strong>: lower layers contain more basic, primary, sometimes atomic concepts, whereas higher layers contain most sophisticated and <em>abstract</em> ones, which usually <em>encapsulate</em> the lower layers.</li>
+  <li><strong>Horizontally</strong>: At a given <a href="/articles/abstraction/">abstraction</a> level, multiple concepts or processes can constitute a <a href="https://en.wikipedia.org/wiki/Chain-of-responsibility_pattern">chain of responsibilities</a> to produce some effect.</li>
+</ul>
+<figure>
+  <img alt="The two dimensions of layering" height="411" loading="lazy" src="/media/articles/design-layers/2.webp" width="845">
+  <figcaption>The two dimensions of layering</figcaption>
+</figure>
+<p>Examples of such layering can be found in many software architectures, such as:</p>
+<ul>
+  <li>the <a href="https://en.wikipedia.org/wiki/OSI_model"><strong>OSI model</strong></a> probably the most famous vertical layering of <a href="/articles/abstraction/">abstractions</a> in computer science, from hardware cables to the HTTP protocol and above :</li>
+</ul>
+<figure>
+  <img alt="The OSI network layering defines 7 abstraction layers but only 1 responsibility (to transfer data)" height="537" loading="lazy" src="/media/articles/design-layers/3.webp" width="277">
+  <figcaption>The OSI network layering defines 7 <a href="/articles/abstraction/">abstraction</a> layers but only 1 responsibility (to transfer data)</figcaption>
+</figure>
+<ul>
+  <li>the not-less-famous <a href="https://en.wikipedia.org/wiki/Model%E2%80%93view%E2%80%93controller"><strong>Model-View-Controller (MVC)</strong> pattern</a> where the controller layer acts as a <a href="https://en.wikipedia.org/wiki/Mediator_pattern">mediator</a>:</li>
+</ul>
+<figure>
+  <img alt="On the other way, the MVC pattern describes only 1 abstraction level, with 3 responsibilities collaborating" height="237" loading="lazy" src="/media/articles/design-layers/4.webp" width="761">
+  <figcaption>On the other way, the MVC pattern describes only 1 abstraction level, with 3 responsibilities collaborating</figcaption>
+</figure>
+<ul>
+  <li>Also, AI can use <a href="https://en.wikipedia.org/wiki/Deep_learning#Deep_neural_networks">DNN</a> which help to recognize <a href="/articles/abstraction/">abstractions</a>.</li>
+</ul>
+<h2 id="software-architecture">Software architecture</h2>
+<p>As you can guess, layering is also an essential aspect of architecture. In a client-server one, the MVC pattern usually maps like below, where view, controller and model responsibilities span horizontally, while <a href="/articles/abstraction/">abstractions</a> span vertically:</p>
+<figure>
+  <img alt="MVC applied to a client-server architecture: the client call goes down to the HTTP abstraction to issue a request, which is handled at the same abstraction level on the server side, then managed with the business rules of an higher abstraction level. Finally, that service abstraction asks a lower abstraction to perform storage operations." height="475" loading="lazy" src="/media/articles/design-layers/5.webp" width="823">
+  <figcaption>MVC applied to a client-server architecture: the client call goes down to the HTTP <a href="/articles/abstraction/">abstraction</a> to issue a request, which is handled at the same abstraction level on the server side, then managed with the business rules of an higher abstraction level. Finally, that service abstraction asks a lower abstraction to perform storage operations.</figcaption>
+</figure>
+<h3 id="client">Client</h3>
+<p>If you would zoom on the client side, you would also find a client-level controller (the one of the client UI system) and a model (a.k.a. the “view model”) built from an HTTP response. For instance:</p>
+<figure>
+  <img alt="An example of zooming on the client-side MVC, where the model is the a Data Transfer Object (DTO) exchanged between the client and the server. Because those common types definitions need to be synchronized between client and server, you would typically define them in a “common” package of a monorepo to be deployed with both client and server." height="540" loading="lazy" src="/media/articles/design-layers/6.webp" width="960">
+  <figcaption>An example of zooming on the client-side MVC, where the model is the a <a href="https://en.wikipedia.org/wiki/Data_transfer_object">Data Transfer Object (DTO)</a> exchanged between the client and the server. Because those common types definitions need to be synchronized between client and server, you would typically define them in a “common” package of a <a href="/articles/a-simple-vanilla-monorepo/">monorepo</a> to be deployed with both client and server.</figcaption>
+</figure>
+<p>Note that the JSON DTO might not be the model used by the view(s) in the end, which may required <a href="https://en.wikipedia.org/wiki/Adapter_pattern">adaptations</a> of it, depending on the view requirements.</p>
+<h3 id="server">Server</h3>
+<p>On the server side, a typically sequence of request handling through layers would like below:</p>
+<ol>
+  <li>the <strong>controller</strong> receives receiving HTTP interactions (instead of UI client interactions like clicks, text inputs, etc).</li>
+  <li>It <em>translates</em> them to calls to the <strong>service</strong> API of the “model” layer, which applies business rules.</li>
+  <li>the service layer calls a lower <strong>provider </strong><a href="/articles/abstraction/">abstraction</a>, which in turn <em>translates</em> business params into storage formats. <em>That provider is typically stateless and “dumb”, i.e. it never implements business rules, since it can be switched for another. </em>It typically calls ever lower abstractions such as one (or more) database(s), or a <a href="/articles/design-chain-of-responsibilities/">chain of (formatting, ciphering, logging, etc.) responsibilities</a> and, as a low-level layer, returns <code>null/undefined</code> values instead of throwing errors (since those edge values might be interpreted differently by the different upper layers).</li>
+</ol>
+<figure>
+  <img alt="Request handling through server layers" height="492" loading="lazy" src="/media/articles/design-layers/7.webp" width="814">
+  <figcaption>Request handling through server layers</figcaption>
+</figure>
+<p>Speaking about <em>translating</em> from some layer semantics to another, the above diagram gives you hints about what semantics should be used in each API:</p>
+<ul>
+  <li>the <strong>controller must translate to service semantics</strong> (i.e. translate HTTP requests to business objects parameters) because the call <em>crosses a responsibility layer</em> (horizontally).</li>
+</ul>
+<pre><code class="language-ts">class UserController {
+
+  constructor(private service: UserService) { }
+
+  handle (req: IncomingMessage) {
+    const user = JSON.parse(request.body) as User // Translates HTTP payload to User
+    switch (httpRequest.method) {
+       case "POST": return this.userService.create(user)
+    }
+  }
+}</code></pre>
+<ul>
+  <li>the <strong>service and provider use the same semantics</strong>, because they remain in the <em>same responsibility layer (</em>vertically). It is only about <a href="/articles/abstraction/">abstraction</a>, so the lower layer role is to <a href="https://en.wikipedia.org/wiki/Adapter_pattern">adapt</a> upper semantics to his own lower semantics:</li>
+</ul>
+<pre><code class="language-ts">class UserService {
+
+  constructor(private provider: UserProvider) { }
+
+  async create (user: User) {
+    if (await this.provider.exists(user)) {  // Same user semantics
+      throw new UserAlreadyExistsError(user.key)
+    } else {
+      await this.provider.insert(user)  // Same user semantics
+    }
+  }
+}</code></pre>
+<p>Why that? Because <strong>the provider can have multiple implementations</strong>, so <em>you can’t use implementation specifics</em> in such an encapsulating API. This will allow to switch your implementation to:</p>
+<ul>
+  <li>change your <strong>storage engine</strong> (happens but not so frequently) ;</li>
+</ul>
+<figure>
+  <img alt="Diagram: in the model layer, a user service inserts a user through the JSON or SQL user provider of the data layer, which write to the JSON or SQL storage layer." height="534" loading="lazy" src="/media/articles/design-layers/8.webp" width="446">
+</figure>
+<ul>
+  <li>easily unit <strong>test</strong> the service with a mock “memory” provider (instead of requiring the setup of a network or database provider);</li>
+  <li>use those layers in an <strong><em>isomorphic</em> architecture</strong> (happens very often nowadays). Nothing in the service code above is specific to a client or server side.</li>
+</ul>
+<h3 id="isomorphism">Isomorphism</h3>
+<p>This latter isomorphic design pushes the normalization up to using the same APIs on the front and back ends, but this can even go beyond that: thanks to our separation of business code and the lower provider layer, the <code>UserService</code> <em>implementation</em> can <em>shared</em> between both ends, and so be moved into the <code>common</code> package as a set of business rules which don’t need to change depending on where they are executed. Each instantiation of it will just use use either a client or a server provider:</p>
+<figure>
+  <img alt="Decoupling the UserProvider abstraction from the UserService abstraction allows to setup an isomorphic software architecture where both client and server use the same UserService API, but with different ways of providing the user (through HTTP and through a database read, respectively)." height="540" loading="lazy" src="/media/articles/design-layers/9.webp" width="960">
+  <figcaption>Decoupling the UserProvider <a href="/articles/abstraction/">abstraction</a> from the UserService abstraction allows to setup an isomorphic software architecture where both client and server <strong>use the same UserService API</strong>, but with different ways of providing the user (through HTTP and through a database read, respectively).</figcaption>
+</figure>
+<p>or, in code terms:</p>
+<pre><code class="language-ts">clientUserService = new UserService(new HTTPUserProvider("https://myserver"))</code></pre>
+<pre><code class="language-ts">serverUserService = new UserService(new JSONUserProvider("firestore:db1"))</code></pre>
+<p>This can <strong>save you code maintenance cost</strong>, since the same business code can be mutualized on client and server side. That means a smaller codebase, less bugs, and avoiding to implement the same business feature for both sides.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Layering helps to warrant a good <strong>maintainability</strong> of your software through normalization of a software architecture. Such a normalization, also helps to make such an architecture flexible to the point of implementing an <strong>isomorphic</strong> design.</p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Refactoring: Resource management — Jérôme Beau</title>
+  <meta content="Connections, files, memory: releasing resources in every case, even when something fails." name="description">
+  <meta content="Jérôme Beau" name="author">
+  <link href="https://javarome.com/articles/refactoring-resource-management/" rel="canonical">
+  <meta content="article" property="og:type">
+  <meta content="Refactoring: Resource management" property="og:title">
+  <meta content="Connections, files, memory: releasing resources in every case, even when something fails." property="og:description">
+  <meta content="https://javarome.com/articles/refactoring-resource-management/" property="og:url">
+  <meta content="https://javarome.com/media/articles/refactoring-resource-management/1.webp" property="og:image">
+  <meta content="2020-07-23" property="article:published_time">
+  <link href="/avatar.png" rel="icon">
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap"
+      rel="stylesheet">
+  <link href="/src/styles.css" rel="stylesheet">
+</head>
+<body>
+<main class="wrap">
+<article class="card post" lang="en">
+<header>
+<h1>Refactoring: Resource management</h1>
+<p class="post-subtitle">Set them free, always</p>
+<p class="post-meta">Jérôme Beau · <time datetime="2020-07-23">July 23, 2020</time></p>
+<div class="tags" id="post-tags"></div>
+</header>
+
+<figure>
+  <img alt="Never keeps the keys of a resource" height="695" loading="lazy" src="/media/articles/refactoring-resource-management/1.webp" width="1600">
+  <figcaption>Never keeps the keys of a resource</figcaption>
+</figure>
+<p>Resources (connections, files, memory) are typically non-shared objects. Two clients cannot write in the same file or memory area at the same time or perform concurrent transactions on the same connection. This is a matter of <strong>consistency</strong>, as concurrent writes may result in <a href="https://en.wikipedia.org/wiki/Write%E2%80%93write_conflict">lost updates</a>, and even concurrent write vs read could lead to a loss of <a href="https://en.wikipedia.org/wiki/Isolation_%28database_systems%29">isolation</a>. In all cases, you would loose <a href="https://en.wikipedia.org/wiki/Atomicity_%28database_systems%29">atomicity</a> as well.</p>
+<p>To avoid those problems resources are typically <strong>acquired</strong> (more or less exclusively depending on your read or write intent), then <strong>released</strong>: you extract a connection from a pool, you lock a file for writing, you allocate memory, and so on.</p>
+<p>The implication of this is that you must <em>make sure</em> that resources will <em>always</em> be cleaned up. That may sound as an easy end-of-usage statement… when all goes well.</p>
+<h2 id="error-management">Error management</h2>
+<p>Yes, you must ensure that resources are released even when an error occurs. Hopefully most languages (including JavaScript, Java, Python) now support <code><strong>finally</strong></code> blocks that ease such “in any case” handling.</p>
+<p>However, even when using it, here is what (too) many developers would write to warrant resource release:</p>
+<pre><code class="language-ts">let resource = null
+try {
+  resource = Resource.open()
+  resource.use()
+} catch (err) {
+  console.error(err)  
+} finally {
+  if (resource != null) {    // open() may have failed
+    resource.close()
+  }
+}</code></pre>
+<p><em>(Error handling is simplified here as a console message, but you’d want to implement it better by re-throwing a more insightful error or even not catching the original one, so that the caller will be able handle the failure at its own level)</em></p>
+<p>This code is incorrect, for two reasons:</p>
+<ul>
+  <li>it is needlessly complex and obscure ;</li>
+  <li>it contains a fatal flaw.</li>
+</ul>
+<h3 id="the-flaw">The flaw</h3>
+<p>“<a href="/articles/developers-bad-habits/">But it works</a>” may you say, as you have used it many times without a problem. Yes, it works in most cases, but not all. Actually, as <a href="https://www.michaelnygard.com/">Michael T. Nygard</a> related in his excellent book <a href="https://books.google.fr/books?id=Ug9QDwAAQBAJ&amp;pg=PT51&amp;dq=The+entire+globe-spanning,+multibillion+dollar+airline+with+its+hundreds+of+aircraft+and+tens+of+thousands+employees+was+grounded+by+one+programmer%27s+error:+a+single+uncaught+SQLException&amp;hl=fr&amp;sa=X&amp;ved=2ahUKEwi-8_XLhObqAhUNmRoKHT05AwIQ6AEwAHoECAIQAg#v=onepage&amp;q=The%20entire%20globe-spanning%2C%20multibillion%20dollar%20airline%20with%20its%20hundreds%20of%20aircraft%20and%20tens%20of%20thousands%20employees%20was%20grounded%20by%20one%20programmer%27s%20error%3A%20a%20single%20uncaught%20SQLException&amp;f=false"><em>Release It!</em></a>:</p>
+<blockquote>[That code] grounded an entire globe-spanning, multibillion dollar airline company with its hundreds of aircraft and tens of thousands of employees.</blockquote>
+<p>Why? Because <code>resource.close()</code> can raise an error too. Some developers caring about this may actually make it <em>even more</em> cumbersome:</p>
+<pre><code class="language-ts">let resource = null
+try {
+  resource = Resource.open()
+  resource.use()
+} catch (err) {
+  console.error(err)
+} finally {
+  if (resource != null) {
+    try {
+      resource.close()
+    } catch (closeError) {
+      console.error('Could not close', closeError) 
+    }
+  }
+}</code></pre>
+<p>I’ve seen this code too often, especially as (now old) Java code*, and this is why I’m using it as a code test for technical interviews.</p>
+<h3 id="the-clean-way">The clean way</h3>
+<p>As often, the cause of problems here is a <a href="/articles/design-srp/">mix of responsibilities</a>. You should <em>not </em><strong>do 2 things at a time</strong>:</p>
+<ol>
+  <li><strong>acquiring the resource and using it</strong> in the same <code>try {}</code> block. Instead you should try to acquire the resource and, if this succeeds, try to use it.</li>
+  <li><strong>handling errors and releasing resource</strong> at the same level and in the same <code>finally {}</code> block.</li>
+</ol>
+<p>Instead you should separate the error handling contract from the resource release contract:</p>
+<pre><code class="language-ts">try {                             // Error handling start
+  var resource = Resource.open()
+  try {                           // Resource handling start
+    resource.use()
+  } finally {
+    resource.close()              // We know resource is there
+  }
+} catch (err) {
+  console.error(err)              // Any error handled here
+}</code></pre>
+<p>Et voilà! Here we clearly <a href="/articles/design-what-is-simple/">simplified</a> handling by separating the two contracts:</p>
+<ul>
+  <li><strong>error handling</strong> is most enclosing one, as anything can cause an error ;</li>
+  <li><strong>resource management</strong> is enclosed in error handling, so that it doesn’t need to care about errors. It only cares about using an <em>already-acquired</em> resource (if the acquisition fails, the code will interrupt to immediately execute the outer catch block) and so the closing block doesn’t have to wonder if the resource can be null at this time.</li>
+</ul>
+<hr>
+<p><em>*Because a lot of developers had a hard time managing this properly, Java 7 has since then introduced a new “</em><a href="https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html"><em>try with resource</em></a><em>” (a.k.a. Automatic Resource Block Management) syntax that helps warrant auto-closing of any resource that correctly implement the </em><code><em>AutoCloseable</em></code><em> interface.</em></p>
+</article>
+</main>
+
+<script src="/src/article.js" type="module"></script>
+</body>
+</html>
